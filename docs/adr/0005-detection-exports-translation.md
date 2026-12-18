@@ -83,7 +83,7 @@ the app builds from the database, so every format is testable offline:
 | Markdown, TXT, SRT, WebVTT, JSON | hand-written / serde_json |
 | CSV | `csv` (MIT/Unlicense) with a UTF-8 BOM and formula defusing |
 | XLSX | `rust_xlsxwriter` (MIT/Apache-2.0), cells written as strings |
-| DOCX | `docx-rs` (MIT) |
+| DOCX | `docx-rs` (MIT); since 0.8.0 Wisp's own OOXML writer on `zip` 9 (docx-rs pulled in zip 8, which has security advisories) |
 | PDF | Typst 0.15 as a library (`typst`, `typst-pdf`, `typst-kit` scan-fonts; Apache-2.0) |
 | ZIP | `zip` (MIT), deflate only |
 | WAV | streamed by hand (44-byte header) |

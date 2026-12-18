@@ -40,7 +40,6 @@ Their license is the one named; the standard text is at https://spdx.org/license
 - dispatch2 0.3.1 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - dlopen2 0.8.2 (MIT) — https://github.com/OpenByteDev/dlopen2
 - dlopen2_derive 0.4.3 (MIT) — https://github.com/OpenByteDev/dlopen2
-- docx-rs 0.4.22 (MIT) — https://github.com/bokuweb/docx-rs
 - glidesort 0.1.2 (MIT OR Apache-2.0) — https://github.com/orlp/glidesort
 - gloo-timers 0.3.0 (MIT OR Apache-2.0) — https://github.com/rustwasm/gloo/tree/master/crates/timers
 - jni 0.22.5 (MIT OR Apache-2.0) — https://github.com/jni-rs/jni-rs
@@ -596,7 +595,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### adler2 2.0.1 (0BSD OR MIT OR Apache-2.0), anyhow 1.0.105 (MIT OR Apache-2.0), async-channel 2.5.0 (Apache-2.0 OR MIT), async-executor 1.14.1 (Apache-2.0 OR MIT), async-io 2.6.0 (Apache-2.0 OR MIT), async-lock 3.5.0 (Apache-2.0 OR MIT), async-process 2.6.0 (Apache-2.0 OR MIT), async-recursion 1.2.0 (MIT OR Apache-2.0), async-signal 0.2.15 (Apache-2.0 OR MIT), async-task 4.8.0 (Apache-2.0 OR MIT), async-trait 0.1.92 (MIT OR Apache-2.0), atomic-waker 1.1.2 (Apache-2.0 OR MIT), biblatex 0.12.0 (MIT OR Apache-2.0), blocking 1.7.0 (Apache-2.0 OR MIT), camino 1.2.6 (MIT OR Apache-2.0), cargo-platform 0.3.3 (MIT OR Apache-2.0), cargo_metadata 0.23.1 (MIT), citationberg 0.7.0 (MIT OR Apache-2.0), concurrent-queue 2.5.0 (Apache-2.0 OR MIT), displaydoc 0.2.7 (MIT OR Apache-2.0), dtoa 1.0.11 (MIT OR Apache-2.0), dyn-clone 1.0.20 (MIT OR Apache-2.0), endi 1.1.1 (MIT), erased-serde 0.4.12 (MIT OR Apache-2.0), event-listener 5.4.2 (Apache-2.0 OR MIT), event-listener-strategy 0.5.4 (Apache-2.0 OR MIT), fastrand 2.5.0 (Apache-2.0 OR MIT), futures-lite 2.7.0 (Apache-2.0 OR MIT), hayagriva 0.10.1 (MIT OR Apache-2.0), hermit-abi 0.5.3 (MIT OR Apache-2.0), itoa 1.0.19 (MIT OR Apache-2.0), lazy_static 1.5.1 (MIT OR Apache-2.0), linux-raw-sys 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), num_enum 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), num_enum_derive 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), once_cell 1.21.4 (MIT OR Apache-2.0), ordered-stream 0.2.0 (MIT OR Apache-2.0), parking 2.2.1 (Apache-2.0 OR MIT), paste 1.0.15 (MIT OR Apache-2.0), pastey 0.2.3 (MIT OR Apache-2.0), pin-project-lite 0.2.19 (Apache-2.0 OR MIT), piper 0.2.5 (MIT OR Apache-2.0), polling 3.12.0 (Apache-2.0 OR MIT), portable-atomic 1.15.0 (Apache-2.0 OR MIT), portable-atomic-util 0.2.8 (Apache-2.0 OR MIT), proc-macro-crate 3.5.0 (MIT OR Apache-2.0), proc-macro2 1.0.107 (MIT OR Apache-2.0), quote 1.0.47 (MIT OR Apache-2.0), ref-cast 1.0.27 (MIT OR Apache-2.0), ref-cast-impl 1.0.27 (MIT OR Apache-2.0), rustc-hash 2.1.5 (Apache-2.0 OR MIT), rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), rustversion 1.0.23 (MIT OR Apache-2.0), semver 1.0.28 (MIT OR Apache-2.0), send_wrapper 0.6.0 (MIT/Apache-2.0), seq-macro 0.3.6 (MIT OR Apache-2.0), serde 1.0.230 (MIT OR Apache-2.0), serde-untagged 0.1.9 (MIT OR Apache-2.0), serde_core 1.0.230 (MIT OR Apache-2.0), serde_derive 1.0.230 (MIT OR Apache-2.0), serde_derive_internals 0.29.1 (MIT OR Apache-2.0), serde_derive_internals 0.30.0 (MIT OR Apache-2.0), serde_json 1.0.157 (MIT OR Apache-2.0), serde_path_to_error 0.1.20 (MIT OR Apache-2.0), serde_repr 0.1.21 (MIT OR Apache-2.0), serde_yaml 0.9.34+deprecated (MIT OR Apache-2.0), servo_arc 0.5.0 (MIT OR Apache-2.0), simd_cesu8 1.2.1 (Apache-2.0 OR MIT), syn 2.0.119 (MIT OR Apache-2.0), syn 3.0.10 (MIT OR Apache-2.0), thin-vec 0.2.21 (MIT OR Apache-2.0), thiserror 1.0.69 (MIT OR Apache-2.0), thiserror 2.0.21 (MIT OR Apache-2.0), thiserror-impl 1.0.69 (MIT OR Apache-2.0), thiserror-impl 2.0.21 (MIT OR Apache-2.0), typed-path 0.12.4 (MIT OR Apache-2.0), typed-path 0.13.0 (MIT OR Apache-2.0), typeid 1.0.3 (MIT OR Apache-2.0), unic-langid 0.9.6 (MIT OR Apache-2.0), unic-langid-impl 0.9.6 (MIT OR Apache-2.0), unic-langid-macros 0.9.6 (MIT OR Apache-2.0), unic-langid-macros-impl 0.9.6 (MIT OR Apache-2.0), unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0), unsafe-libyaml 0.2.11 (MIT), utf8-zero 0.8.1 (MIT OR Apache-2.0), wasi 0.11.1+wasi-snapshot-preview1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasip2 1.0.4+wasi-0.2.12 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasm-streams 0.5.0 (MIT OR Apache-2.0), wit-bindgen 0.57.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), x11 2.21.0 (MIT), x11-dl 2.21.0 (MIT), xdg-home 1.3.0 (MIT), zbus_names 3.0.0 (MIT), zmij 1.0.23 (MIT), zvariant_utils 2.1.0 (MIT), zvariant_utils 4.2.0 (MIT)
+### adler2 2.0.1 (0BSD OR MIT OR Apache-2.0), anyhow 1.0.105 (MIT OR Apache-2.0), async-channel 2.5.0 (Apache-2.0 OR MIT), async-executor 1.14.1 (Apache-2.0 OR MIT), async-io 2.6.0 (Apache-2.0 OR MIT), async-lock 3.5.0 (Apache-2.0 OR MIT), async-process 2.6.0 (Apache-2.0 OR MIT), async-recursion 1.2.0 (MIT OR Apache-2.0), async-signal 0.2.15 (Apache-2.0 OR MIT), async-task 4.8.0 (Apache-2.0 OR MIT), async-trait 0.1.92 (MIT OR Apache-2.0), atomic-waker 1.1.2 (Apache-2.0 OR MIT), biblatex 0.12.0 (MIT OR Apache-2.0), blocking 1.7.0 (Apache-2.0 OR MIT), camino 1.2.6 (MIT OR Apache-2.0), cargo-platform 0.3.3 (MIT OR Apache-2.0), cargo_metadata 0.23.1 (MIT), citationberg 0.7.0 (MIT OR Apache-2.0), concurrent-queue 2.5.0 (Apache-2.0 OR MIT), displaydoc 0.2.7 (MIT OR Apache-2.0), dtoa 1.0.11 (MIT OR Apache-2.0), dyn-clone 1.0.20 (MIT OR Apache-2.0), endi 1.1.1 (MIT), erased-serde 0.4.12 (MIT OR Apache-2.0), event-listener 5.4.2 (Apache-2.0 OR MIT), event-listener-strategy 0.5.4 (Apache-2.0 OR MIT), fastrand 2.5.0 (Apache-2.0 OR MIT), futures-lite 2.7.0 (Apache-2.0 OR MIT), hayagriva 0.10.1 (MIT OR Apache-2.0), hermit-abi 0.5.3 (MIT OR Apache-2.0), itoa 1.0.19 (MIT OR Apache-2.0), lazy_static 1.5.1 (MIT OR Apache-2.0), linux-raw-sys 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), num_enum 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), num_enum_derive 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), once_cell 1.21.4 (MIT OR Apache-2.0), ordered-stream 0.2.0 (MIT OR Apache-2.0), parking 2.2.1 (Apache-2.0 OR MIT), paste 1.0.15 (MIT OR Apache-2.0), pastey 0.2.3 (MIT OR Apache-2.0), pin-project-lite 0.2.19 (Apache-2.0 OR MIT), piper 0.2.5 (MIT OR Apache-2.0), polling 3.12.0 (Apache-2.0 OR MIT), portable-atomic 1.15.0 (Apache-2.0 OR MIT), portable-atomic-util 0.2.8 (Apache-2.0 OR MIT), proc-macro-crate 3.5.0 (MIT OR Apache-2.0), proc-macro2 1.0.107 (MIT OR Apache-2.0), quote 1.0.47 (MIT OR Apache-2.0), ref-cast 1.0.27 (MIT OR Apache-2.0), ref-cast-impl 1.0.27 (MIT OR Apache-2.0), rustc-hash 2.1.5 (Apache-2.0 OR MIT), rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), rustversion 1.0.23 (MIT OR Apache-2.0), semver 1.0.28 (MIT OR Apache-2.0), send_wrapper 0.6.0 (MIT/Apache-2.0), seq-macro 0.3.6 (MIT OR Apache-2.0), serde 1.0.230 (MIT OR Apache-2.0), serde-untagged 0.1.9 (MIT OR Apache-2.0), serde_core 1.0.230 (MIT OR Apache-2.0), serde_derive 1.0.230 (MIT OR Apache-2.0), serde_derive_internals 0.29.1 (MIT OR Apache-2.0), serde_derive_internals 0.30.0 (MIT OR Apache-2.0), serde_json 1.0.157 (MIT OR Apache-2.0), serde_path_to_error 0.1.20 (MIT OR Apache-2.0), serde_repr 0.1.21 (MIT OR Apache-2.0), serde_yaml 0.9.34+deprecated (MIT OR Apache-2.0), servo_arc 0.5.0 (MIT OR Apache-2.0), simd_cesu8 1.2.1 (Apache-2.0 OR MIT), syn 2.0.119 (MIT OR Apache-2.0), syn 3.0.10 (MIT OR Apache-2.0), thin-vec 0.2.21 (MIT OR Apache-2.0), thiserror 1.0.69 (MIT OR Apache-2.0), thiserror 2.0.21 (MIT OR Apache-2.0), thiserror-impl 1.0.69 (MIT OR Apache-2.0), thiserror-impl 2.0.21 (MIT OR Apache-2.0), typed-path 0.13.0 (MIT OR Apache-2.0), typeid 1.0.3 (MIT OR Apache-2.0), unic-langid 0.9.6 (MIT OR Apache-2.0), unic-langid-impl 0.9.6 (MIT OR Apache-2.0), unic-langid-macros 0.9.6 (MIT OR Apache-2.0), unic-langid-macros-impl 0.9.6 (MIT OR Apache-2.0), unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0), unsafe-libyaml 0.2.11 (MIT), utf8-zero 0.8.1 (MIT OR Apache-2.0), wasi 0.11.1+wasi-snapshot-preview1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasip2 1.0.4+wasi-0.2.12 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasm-streams 0.5.0 (MIT OR Apache-2.0), wit-bindgen 0.57.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), x11 2.21.0 (MIT), x11-dl 2.21.0 (MIT), xdg-home 1.3.0 (MIT), zbus_names 3.0.0 (MIT), zmij 1.0.23 (MIT), zvariant_utils 2.1.0 (MIT), zvariant_utils 4.2.0 (MIT)
 
 ```
 Permission is hereby granted, free of charge, to any
@@ -1303,7 +1302,7 @@ Apache License
    limitations under the License.
 ```
 
-### anyhow 1.0.105 (MIT OR Apache-2.0), async-trait 0.1.92 (MIT OR Apache-2.0), audio-codec-algorithms 0.8.1 (0BSD OR Apache-2.0), codex 0.3.0 (Apache-2.0), comemo 0.5.1 (MIT OR Apache-2.0), constant_time_eq 0.6.2 (CC0-1.0 OR MIT-0 OR Apache-2.0), dtoa 1.0.11 (MIT OR Apache-2.0), dyn-clone 1.0.20 (MIT OR Apache-2.0), ecow 0.2.6 (MIT OR Apache-2.0), erased-serde 0.4.12 (MIT OR Apache-2.0), glifo 0.1.1 (Apache-2.0 OR MIT), hypher 0.1.8 (MIT OR Apache-2.0), itoa 1.0.19 (MIT OR Apache-2.0), libc 0.2.191 (MIT OR Apache-2.0), litrs 1.1.0 (MIT OR Apache-2.0), mach2 0.6.0 (BSD-2-Clause OR MIT OR Apache-2.0), num_enum 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), num_enum_derive 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), paste 1.0.15 (MIT OR Apache-2.0), pastey 0.2.3 (MIT OR Apache-2.0), pdf-writer 0.15.0 (MIT OR Apache-2.0), proc-macro2 1.0.107 (MIT OR Apache-2.0), quote 1.0.47 (MIT OR Apache-2.0), ref-cast 1.0.27 (MIT OR Apache-2.0), ref-cast-impl 1.0.27 (MIT OR Apache-2.0), rustc-hash 2.1.5 (Apache-2.0 OR MIT), rustversion 1.0.23 (MIT OR Apache-2.0), ryu 1.0.23 (Apache-2.0 OR BSL-1.0), semver 1.0.28 (MIT OR Apache-2.0), seq-macro 0.3.6 (MIT OR Apache-2.0), serde 1.0.230 (MIT OR Apache-2.0), serde-untagged 0.1.9 (MIT OR Apache-2.0), serde_core 1.0.230 (MIT OR Apache-2.0), serde_derive 1.0.230 (MIT OR Apache-2.0), serde_derive_internals 0.29.1 (MIT OR Apache-2.0), serde_derive_internals 0.30.0 (MIT OR Apache-2.0), serde_json 1.0.157 (MIT OR Apache-2.0), serde_path_to_error 0.1.20 (MIT OR Apache-2.0), serde_repr 0.1.21 (MIT OR Apache-2.0), serde_yaml 0.9.34+deprecated (MIT OR Apache-2.0), subsetter 0.2.6 (MIT OR Apache-2.0), syn 2.0.119 (MIT OR Apache-2.0), syn 3.0.10 (MIT OR Apache-2.0), thin-vec 0.2.21 (MIT OR Apache-2.0), thiserror 1.0.69 (MIT OR Apache-2.0), thiserror 2.0.21 (MIT OR Apache-2.0), thiserror-impl 1.0.69 (MIT OR Apache-2.0), thiserror-impl 2.0.21 (MIT OR Apache-2.0), typed-path 0.12.4 (MIT OR Apache-2.0), typed-path 0.13.0 (MIT OR Apache-2.0), typeid 1.0.3 (MIT OR Apache-2.0), typst-assets 0.15.1 (Apache-2.0), unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-math-class 0.1.0 (MIT OR Apache-2.0), unscanny 0.1.0 (MIT OR Apache-2.0), utf8-zero 0.8.1 (MIT OR Apache-2.0), wasm-streams 0.5.0 (MIT OR Apache-2.0), xmp-writer 0.3.4 (MIT OR Apache-2.0)
+### anyhow 1.0.105 (MIT OR Apache-2.0), async-trait 0.1.92 (MIT OR Apache-2.0), audio-codec-algorithms 0.8.1 (0BSD OR Apache-2.0), codex 0.3.0 (Apache-2.0), comemo 0.5.1 (MIT OR Apache-2.0), constant_time_eq 0.6.2 (CC0-1.0 OR MIT-0 OR Apache-2.0), dtoa 1.0.11 (MIT OR Apache-2.0), dyn-clone 1.0.20 (MIT OR Apache-2.0), ecow 0.2.6 (MIT OR Apache-2.0), erased-serde 0.4.12 (MIT OR Apache-2.0), glifo 0.1.1 (Apache-2.0 OR MIT), hypher 0.1.8 (MIT OR Apache-2.0), itoa 1.0.19 (MIT OR Apache-2.0), libc 0.2.191 (MIT OR Apache-2.0), litrs 1.1.0 (MIT OR Apache-2.0), mach2 0.6.0 (BSD-2-Clause OR MIT OR Apache-2.0), num_enum 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), num_enum_derive 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), paste 1.0.15 (MIT OR Apache-2.0), pastey 0.2.3 (MIT OR Apache-2.0), pdf-writer 0.15.0 (MIT OR Apache-2.0), proc-macro2 1.0.107 (MIT OR Apache-2.0), quote 1.0.47 (MIT OR Apache-2.0), ref-cast 1.0.27 (MIT OR Apache-2.0), ref-cast-impl 1.0.27 (MIT OR Apache-2.0), rustc-hash 2.1.5 (Apache-2.0 OR MIT), rustversion 1.0.23 (MIT OR Apache-2.0), ryu 1.0.23 (Apache-2.0 OR BSL-1.0), semver 1.0.28 (MIT OR Apache-2.0), seq-macro 0.3.6 (MIT OR Apache-2.0), serde 1.0.230 (MIT OR Apache-2.0), serde-untagged 0.1.9 (MIT OR Apache-2.0), serde_core 1.0.230 (MIT OR Apache-2.0), serde_derive 1.0.230 (MIT OR Apache-2.0), serde_derive_internals 0.29.1 (MIT OR Apache-2.0), serde_derive_internals 0.30.0 (MIT OR Apache-2.0), serde_json 1.0.157 (MIT OR Apache-2.0), serde_path_to_error 0.1.20 (MIT OR Apache-2.0), serde_repr 0.1.21 (MIT OR Apache-2.0), serde_yaml 0.9.34+deprecated (MIT OR Apache-2.0), subsetter 0.2.6 (MIT OR Apache-2.0), syn 2.0.119 (MIT OR Apache-2.0), syn 3.0.10 (MIT OR Apache-2.0), thin-vec 0.2.21 (MIT OR Apache-2.0), thiserror 1.0.69 (MIT OR Apache-2.0), thiserror 2.0.21 (MIT OR Apache-2.0), thiserror-impl 1.0.69 (MIT OR Apache-2.0), thiserror-impl 2.0.21 (MIT OR Apache-2.0), typed-path 0.13.0 (MIT OR Apache-2.0), typeid 1.0.3 (MIT OR Apache-2.0), typst-assets 0.15.1 (Apache-2.0), unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-math-class 0.1.0 (MIT OR Apache-2.0), unscanny 0.1.0 (MIT OR Apache-2.0), utf8-zero 0.8.1 (MIT OR Apache-2.0), wasm-streams 0.5.0 (MIT OR Apache-2.0), xmp-writer 0.3.4 (MIT OR Apache-2.0)
 
 ```
 Apache License
@@ -1484,7 +1483,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ```
 
-### approx 0.5.1 (Apache-2.0), audioadapter 5.0.0 (MIT OR Apache-2.0), audioadapter-buffers 5.2.0 (MIT OR Apache-2.0), audioadapter-sample 5.2.0 (MIT OR Apache-2.0), ciborium 0.2.2 (Apache-2.0), ciborium-io 0.2.2 (Apache-2.0), ciborium-ll 0.2.2 (Apache-2.0), cmov 0.5.4 (Apache-2.0 OR MIT), cpal 0.18.2 (Apache-2.0), ctutils 0.4.9 (Apache-2.0 OR MIT), embed_plist 1.2.2 (MIT OR Apache-2.0), encoding_rs 0.8.44 ((Apache-2.0 OR MIT) AND BSD-3-Clause), flacenc 0.5.1 (Apache-2.0), hound 3.5.1 (Apache-2.0), kurbo 0.13.2 (Apache-2.0 OR MIT), lru-slab 0.1.3 (MIT OR Apache-2.0 OR Zlib), lzma-rust2 0.26.1 (Apache-2.0), multiversion_no_op 1.0.0 (Apache-2.0 OR MIT), ntapi 0.4.3 (Apache-2.0 OR MIT), peniko 0.6.1 (Apache-2.0 OR MIT), polycool 0.4.0 (MIT OR Apache-2.0), quinn 0.11.12 (MIT OR Apache-2.0), quinn-proto 0.11.19 (MIT OR Apache-2.0), quinn-udp 0.5.16 (MIT OR Apache-2.0), rustls-platform-verifier 0.7.1 (MIT OR Apache-2.0), serialize-to-javascript 0.1.2 (MIT OR Apache-2.0), serialize-to-javascript-impl 0.1.2 (MIT OR Apache-2.0), sherpa-onnx 2.0.4 (Apache-2.0), sherpa-onnx-sys 2.0.4 (Apache-2.0), siphasher 1.0.5 (MIT OR Apache-2.0), static_assertions 1.1.0 (MIT OR Apache-2.0), tinyvec 1.13.3 (Zlib OR Apache-2.0 OR MIT), ureq 3.6.0 (MIT OR Apache-2.0), ureq-proto 0.7.2 (MIT OR Apache-2.0), utf16_iter 1.1.0 (Apache-2.0 OR MIT), utf8_iter 1.1.0 (Apache-2.0 OR MIT), utf_types 1.0.0 (Apache-2.0 OR MIT), write16 1.0.0 (Apache-2.0 OR MIT), x11rb 0.13.2 (MIT OR Apache-2.0), x11rb-protocol 0.13.2 (MIT OR Apache-2.0), zeroize 1.9.2 (Apache-2.0 OR MIT), zeroize_derive 1.5.0 (Apache-2.0 OR MIT), zune-core 0.5.5 (MIT OR Apache-2.0 OR Zlib), zune-jpeg 0.5.17 (MIT OR Apache-2.0 OR Zlib)
+### approx 0.5.1 (Apache-2.0), audioadapter 5.0.0 (MIT OR Apache-2.0), audioadapter-buffers 5.2.0 (MIT OR Apache-2.0), audioadapter-sample 5.2.0 (MIT OR Apache-2.0), ciborium 0.2.2 (Apache-2.0), ciborium-io 0.2.2 (Apache-2.0), ciborium-ll 0.2.2 (Apache-2.0), cmov 0.5.4 (Apache-2.0 OR MIT), cpal 0.18.2 (Apache-2.0), ctutils 0.4.9 (Apache-2.0 OR MIT), embed_plist 1.2.2 (MIT OR Apache-2.0), flacenc 0.5.1 (Apache-2.0), hound 3.5.1 (Apache-2.0), kurbo 0.13.2 (Apache-2.0 OR MIT), lru-slab 0.1.3 (MIT OR Apache-2.0 OR Zlib), lzma-rust2 0.26.1 (Apache-2.0), ntapi 0.4.3 (Apache-2.0 OR MIT), peniko 0.6.1 (Apache-2.0 OR MIT), polycool 0.4.0 (MIT OR Apache-2.0), quinn 0.11.12 (MIT OR Apache-2.0), quinn-proto 0.11.19 (MIT OR Apache-2.0), quinn-udp 0.5.16 (MIT OR Apache-2.0), rustls-platform-verifier 0.7.1 (MIT OR Apache-2.0), serialize-to-javascript 0.1.2 (MIT OR Apache-2.0), serialize-to-javascript-impl 0.1.2 (MIT OR Apache-2.0), sherpa-onnx 2.0.4 (Apache-2.0), sherpa-onnx-sys 2.0.4 (Apache-2.0), siphasher 1.0.5 (MIT OR Apache-2.0), static_assertions 1.1.0 (MIT OR Apache-2.0), tinyvec 1.13.3 (Zlib OR Apache-2.0 OR MIT), ureq 3.6.0 (MIT OR Apache-2.0), ureq-proto 0.7.2 (MIT OR Apache-2.0), utf16_iter 1.1.0 (Apache-2.0 OR MIT), utf8_iter 1.1.0 (Apache-2.0 OR MIT), utf_types 1.0.0 (Apache-2.0 OR MIT), write16 1.0.0 (Apache-2.0 OR MIT), x11rb 0.13.2 (MIT OR Apache-2.0), x11rb-protocol 0.13.2 (MIT OR Apache-2.0), zeroize 1.9.2 (Apache-2.0 OR MIT), zeroize_derive 1.5.0 (Apache-2.0 OR MIT), zune-core 0.5.5 (MIT OR Apache-2.0 OR Zlib), zune-jpeg 0.5.17 (MIT OR Apache-2.0 OR Zlib)
 
 ```
 Apache License
@@ -1721,7 +1720,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### arrayvec 0.7.9 (MIT OR Apache-2.0), async-channel 2.5.0 (Apache-2.0 OR MIT), async-compression 0.4.54 (MIT OR Apache-2.0), async-executor 1.14.1 (Apache-2.0 OR MIT), async-io 2.6.0 (Apache-2.0 OR MIT), async-lock 3.5.0 (Apache-2.0 OR MIT), async-process 2.6.0 (Apache-2.0 OR MIT), async-recursion 1.2.0 (MIT OR Apache-2.0), async-signal 0.2.15 (Apache-2.0 OR MIT), async-task 4.8.0 (Apache-2.0 OR MIT), atomic-waker 1.1.2 (Apache-2.0 OR MIT), az 1.3.0 (MIT/Apache-2.0), base64 0.21.7 (MIT OR Apache-2.0), base64 0.22.1 (MIT OR Apache-2.0), base64 0.23.1 (MIT OR Apache-2.0), bitflags 2.13.2 (MIT OR Apache-2.0), blocking 1.7.0 (Apache-2.0 OR MIT), bumpalo 3.20.4 (MIT OR Apache-2.0), by_address 1.2.1 (MIT OR Apache-2.0), bzip2 0.6.1 (MIT OR Apache-2.0), camino 1.2.6 (MIT OR Apache-2.0), cfg-if 1.0.5 (MIT OR Apache-2.0), compression-codecs 0.4.49 (MIT OR Apache-2.0), compression-core 0.4.34 (MIT OR Apache-2.0), concurrent-queue 2.5.0 (Apache-2.0 OR MIT), core-foundation 0.10.1 (MIT OR Apache-2.0), core-foundation 0.9.4 (MIT OR Apache-2.0), core-foundation-sys 0.8.7 (MIT OR Apache-2.0), core-graphics 0.25.0 (MIT OR Apache-2.0), core-graphics-types 0.2.0 (MIT OR Apache-2.0), core_detect 1.0.0 (MIT/Apache-2.0), coreaudio-rs 0.14.2 (MIT/Apache-2.0), crossbeam-channel 0.5.17 (MIT OR Apache-2.0), crossbeam-deque 0.8.8 (MIT OR Apache-2.0), crossbeam-epoch 0.9.21 (MIT OR Apache-2.0), crossbeam-utils 0.8.23 (MIT OR Apache-2.0), data-url 0.3.2 (MIT OR Apache-2.0), dbus-secret-service 4.2.1 (MIT OR Apache-2.0), displaydoc 0.2.7 (MIT OR Apache-2.0), either 1.19.0 (MIT OR Apache-2.0), equivalent 1.0.3 (Apache-2.0 OR MIT), errno 0.3.15 (MIT OR Apache-2.0), euclid 0.22.14 (MIT OR Apache-2.0), event-listener 5.4.2 (Apache-2.0 OR MIT), event-listener-strategy 0.5.4 (Apache-2.0 OR MIT), fastrand 2.5.0 (Apache-2.0 OR MIT), flate2 1.1.11 (MIT OR Apache-2.0), fnv 1.0.7 (Apache-2.0 / MIT), form_urlencoded 1.2.3 (MIT OR Apache-2.0), futures-lite 2.7.0 (Apache-2.0 OR MIT), gethostname 1.1.0 (Apache-2.0), gif 0.14.2 (MIT OR Apache-2.0), glob 0.3.4 (MIT OR Apache-2.0), global-hotkey 0.8.0 (Apache-2.0 OR MIT), hash32 0.3.1 (MIT OR Apache-2.0), hashbrown 0.12.3 (MIT OR Apache-2.0), hashbrown 0.17.2 (MIT OR Apache-2.0), heapless 0.8.0 (MIT OR Apache-2.0), heck 0.5.0 (MIT OR Apache-2.0), hermit-abi 0.5.3 (MIT OR Apache-2.0), html5ever 0.40.1 (MIT OR Apache-2.0), httparse 1.10.1 (MIT OR Apache-2.0), hyper-rustls 0.27.11 (Apache-2.0 OR ISC OR MIT), idna 1.1.0 (MIT OR Apache-2.0), idna_adapter 1.2.2 (Apache-2.0 OR MIT), indexmap 1.9.3 (Apache-2.0 OR MIT), indexmap 2.15.0 (Apache-2.0 OR MIT), jni 0.21.1 (MIT/Apache-2.0), js-sys 0.3.107 (MIT OR Apache-2.0), keyboard-types 0.7.0 (MIT OR Apache-2.0), keyboard-types 0.8.3 (MIT OR Apache-2.0), lazy_static 1.5.1 (MIT OR Apache-2.0), libappindicator 0.10.0 (Apache-2.0 OR MIT), linux-raw-sys 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), lock_api 0.4.14 (MIT OR Apache-2.0), log 0.4.35 (MIT OR Apache-2.0), markup5ever 0.40.0 (MIT OR Apache-2.0), mime 0.3.18 (MIT OR Apache-2.0), muda 0.22.3 (Apache-2.0 OR MIT), num 0.4.3 (MIT OR Apache-2.0), num-bigint 0.4.8 (MIT OR Apache-2.0), num-complex 0.4.6 (MIT OR Apache-2.0), num-derive 0.4.2 (MIT OR Apache-2.0), num-integer 0.1.47 (MIT OR Apache-2.0), num-iter 0.1.46 (MIT OR Apache-2.0), num-rational 0.4.2 (MIT OR Apache-2.0), num-traits 0.2.19 (MIT OR Apache-2.0), once_cell 1.21.4 (MIT OR Apache-2.0), openssl-probe 0.2.2 (MIT OR Apache-2.0), ordered-stream 0.2.0 (MIT OR Apache-2.0), palette 0.7.7 (MIT OR Apache-2.0), palette_derive 0.7.7 (MIT OR Apache-2.0), palette_math 0.7.7 (MIT OR Apache-2.0), parking 2.2.1 (Apache-2.0 OR MIT), parking_lot 0.12.5 (MIT OR Apache-2.0), parking_lot_core 0.9.12 (MIT OR Apache-2.0), percent-encoding 2.3.2 (MIT OR Apache-2.0), piper 0.2.5 (MIT OR Apache-2.0), png 0.18.1 (MIT OR Apache-2.0), polling 3.12.0 (Apache-2.0 OR MIT), postcard 1.2.0 (MIT OR Apache-2.0), primal-check 0.3.4 (MIT OR Apache-2.0), proc-macro-hack 0.5.20+deprecated (MIT OR Apache-2.0), rayon 1.12.0 (MIT OR Apache-2.0), rayon-core 1.13.0 (MIT OR Apache-2.0), regex 1.13.2 (MIT OR Apache-2.0), regex-automata 0.4.19 (MIT OR Apache-2.0), regex-syntax 0.8.12 (MIT OR Apache-2.0), roxmltree 0.21.3 (MIT OR Apache-2.0), rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), rustls 0.23.49 (Apache-2.0 OR ISC OR MIT), rustls-native-certs 0.8.5 (Apache-2.0 OR ISC OR MIT), scopeguard 1.2.0 (MIT OR Apache-2.0), secret-service 4.0.0 (MIT OR Apache-2.0), security-framework 2.11.1 (MIT OR Apache-2.0), security-framework 3.7.0 (MIT OR Apache-2.0), security-framework-sys 2.17.0 (MIT OR Apache-2.0), send_wrapper 0.6.0 (MIT/Apache-2.0), serde_with 3.25.0 (MIT OR Apache-2.0), serde_with_macros 3.25.0 (MIT OR Apache-2.0), servo_arc 0.5.0 (MIT OR Apache-2.0), signal-hook-registry 1.4.9 (MIT OR Apache-2.0), simd_cesu8 1.2.1 (Apache-2.0 OR MIT), simplecss 0.2.2 (Apache-2.0 OR MIT), smallvec 1.16.6 (MIT OR Apache-2.0), socket2 0.6.7 (MIT OR Apache-2.0), stable_deref_trait 1.2.1 (MIT OR Apache-2.0), stacker 0.1.25 (MIT OR Apache-2.0), string_cache 0.11.0 (MIT OR Apache-2.0), svgtypes 0.16.2 (Apache-2.0 OR MIT), system-configuration 0.8.0 (MIT OR Apache-2.0), system-configuration-sys 0.6.0 (MIT OR Apache-2.0), tao-macros 0.1.4 (MIT OR Apache-2.0), tempfile 3.27.0 (MIT OR Apache-2.0), tendril 0.5.1 (MIT OR Apache-2.0), thread_local 1.1.10 (MIT OR Apache-2.0), tray-icon 0.27.0 (MIT OR Apache-2.0), ttf-parser 0.25.1 (MIT OR Apache-2.0), two-face 0.4.5 (MIT OR Apache-2.0), unic-langid 0.9.6 (MIT OR Apache-2.0), unic-langid-impl 0.9.6 (MIT OR Apache-2.0), unic-langid-macros 0.9.6 (MIT OR Apache-2.0), unic-langid-macros-impl 0.9.6 (MIT OR Apache-2.0), unicode-bidi 0.3.18 (MIT OR Apache-2.0), unicode-bidi-mirroring 0.4.0 (MIT/Apache-2.0), unicode-ccc 0.4.0 (MIT/Apache-2.0), unicode-normalization 0.1.26 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-properties 0.1.5 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-segmentation 1.14.0 (MIT OR Apache-2.0), unicode-vo 0.1.0 (MIT/Apache-2.0), url 2.5.9 (MIT OR Apache-2.0), uuid 1.29.3 (Apache-2.0 OR MIT), wasi 0.11.1+wasi-snapshot-preview1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasip2 1.0.4+wasi-0.2.12 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasm-bindgen 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-futures 0.4.80 (MIT OR Apache-2.0), wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-shared 0.2.130 (MIT OR Apache-2.0), web-sys 0.3.107 (MIT OR Apache-2.0), web_atoms 0.3.0 (MIT OR Apache-2.0), weezl 0.1.12 (MIT OR Apache-2.0), window-vibrancy 0.8.1 (Apache-2.0 OR MIT), wit-bindgen 0.57.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wry 0.58.2 (Apache-2.0 OR MIT), yaml-rust 0.4.5 (MIT/Apache-2.0)
+### arrayvec 0.7.9 (MIT OR Apache-2.0), async-channel 2.5.0 (Apache-2.0 OR MIT), async-compression 0.4.54 (MIT OR Apache-2.0), async-executor 1.14.1 (Apache-2.0 OR MIT), async-io 2.6.0 (Apache-2.0 OR MIT), async-lock 3.5.0 (Apache-2.0 OR MIT), async-process 2.6.0 (Apache-2.0 OR MIT), async-recursion 1.2.0 (MIT OR Apache-2.0), async-signal 0.2.15 (Apache-2.0 OR MIT), async-task 4.8.0 (Apache-2.0 OR MIT), atomic-waker 1.1.2 (Apache-2.0 OR MIT), az 1.3.0 (MIT/Apache-2.0), base64 0.21.7 (MIT OR Apache-2.0), base64 0.22.1 (MIT OR Apache-2.0), base64 0.23.1 (MIT OR Apache-2.0), bitflags 2.13.2 (MIT OR Apache-2.0), blocking 1.7.0 (Apache-2.0 OR MIT), bumpalo 3.20.4 (MIT OR Apache-2.0), by_address 1.2.1 (MIT OR Apache-2.0), bzip2 0.6.1 (MIT OR Apache-2.0), camino 1.2.6 (MIT OR Apache-2.0), cfg-if 1.0.5 (MIT OR Apache-2.0), compression-codecs 0.4.49 (MIT OR Apache-2.0), compression-core 0.4.34 (MIT OR Apache-2.0), concurrent-queue 2.5.0 (Apache-2.0 OR MIT), core-foundation 0.10.1 (MIT OR Apache-2.0), core-foundation 0.9.4 (MIT OR Apache-2.0), core-foundation-sys 0.8.7 (MIT OR Apache-2.0), core-graphics 0.25.0 (MIT OR Apache-2.0), core-graphics-types 0.2.0 (MIT OR Apache-2.0), coreaudio-rs 0.14.2 (MIT/Apache-2.0), crossbeam-channel 0.5.17 (MIT OR Apache-2.0), crossbeam-deque 0.8.8 (MIT OR Apache-2.0), crossbeam-epoch 0.9.21 (MIT OR Apache-2.0), crossbeam-utils 0.8.23 (MIT OR Apache-2.0), data-url 0.3.2 (MIT OR Apache-2.0), dbus-secret-service 4.2.1 (MIT OR Apache-2.0), displaydoc 0.2.7 (MIT OR Apache-2.0), either 1.19.0 (MIT OR Apache-2.0), equivalent 1.0.3 (Apache-2.0 OR MIT), errno 0.3.15 (MIT OR Apache-2.0), euclid 0.22.14 (MIT OR Apache-2.0), event-listener 5.4.2 (Apache-2.0 OR MIT), event-listener-strategy 0.5.4 (Apache-2.0 OR MIT), fastrand 2.5.0 (Apache-2.0 OR MIT), flate2 1.1.11 (MIT OR Apache-2.0), fnv 1.0.7 (Apache-2.0 / MIT), form_urlencoded 1.2.3 (MIT OR Apache-2.0), futures-lite 2.7.0 (Apache-2.0 OR MIT), gethostname 1.1.0 (Apache-2.0), gif 0.14.2 (MIT OR Apache-2.0), glob 0.3.4 (MIT OR Apache-2.0), global-hotkey 0.8.0 (Apache-2.0 OR MIT), hash32 0.3.1 (MIT OR Apache-2.0), hashbrown 0.12.3 (MIT OR Apache-2.0), hashbrown 0.17.2 (MIT OR Apache-2.0), heapless 0.8.0 (MIT OR Apache-2.0), heck 0.5.0 (MIT OR Apache-2.0), hermit-abi 0.5.3 (MIT OR Apache-2.0), html5ever 0.40.1 (MIT OR Apache-2.0), httparse 1.10.1 (MIT OR Apache-2.0), hyper-rustls 0.27.11 (Apache-2.0 OR ISC OR MIT), idna 1.1.0 (MIT OR Apache-2.0), idna_adapter 1.2.2 (Apache-2.0 OR MIT), indexmap 1.9.3 (Apache-2.0 OR MIT), indexmap 2.15.0 (Apache-2.0 OR MIT), jni 0.21.1 (MIT/Apache-2.0), js-sys 0.3.107 (MIT OR Apache-2.0), keyboard-types 0.7.0 (MIT OR Apache-2.0), keyboard-types 0.8.3 (MIT OR Apache-2.0), lazy_static 1.5.1 (MIT OR Apache-2.0), libappindicator 0.10.0 (Apache-2.0 OR MIT), linux-raw-sys 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), lock_api 0.4.14 (MIT OR Apache-2.0), log 0.4.35 (MIT OR Apache-2.0), markup5ever 0.40.0 (MIT OR Apache-2.0), mime 0.3.18 (MIT OR Apache-2.0), muda 0.22.3 (Apache-2.0 OR MIT), num 0.4.3 (MIT OR Apache-2.0), num-bigint 0.4.8 (MIT OR Apache-2.0), num-complex 0.4.6 (MIT OR Apache-2.0), num-derive 0.4.2 (MIT OR Apache-2.0), num-integer 0.1.47 (MIT OR Apache-2.0), num-iter 0.1.46 (MIT OR Apache-2.0), num-rational 0.4.2 (MIT OR Apache-2.0), num-traits 0.2.19 (MIT OR Apache-2.0), once_cell 1.21.4 (MIT OR Apache-2.0), openssl-probe 0.2.2 (MIT OR Apache-2.0), ordered-stream 0.2.0 (MIT OR Apache-2.0), palette 0.7.7 (MIT OR Apache-2.0), palette_derive 0.7.7 (MIT OR Apache-2.0), palette_math 0.7.7 (MIT OR Apache-2.0), parking 2.2.1 (Apache-2.0 OR MIT), parking_lot 0.12.5 (MIT OR Apache-2.0), parking_lot_core 0.9.12 (MIT OR Apache-2.0), percent-encoding 2.3.2 (MIT OR Apache-2.0), piper 0.2.5 (MIT OR Apache-2.0), png 0.18.1 (MIT OR Apache-2.0), polling 3.12.0 (Apache-2.0 OR MIT), postcard 1.2.0 (MIT OR Apache-2.0), primal-check 0.3.4 (MIT OR Apache-2.0), proc-macro-hack 0.5.20+deprecated (MIT OR Apache-2.0), rayon 1.12.0 (MIT OR Apache-2.0), rayon-core 1.13.0 (MIT OR Apache-2.0), regex 1.13.2 (MIT OR Apache-2.0), regex-automata 0.4.19 (MIT OR Apache-2.0), regex-syntax 0.8.12 (MIT OR Apache-2.0), roxmltree 0.21.3 (MIT OR Apache-2.0), rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), rustls 0.23.49 (Apache-2.0 OR ISC OR MIT), rustls-native-certs 0.8.5 (Apache-2.0 OR ISC OR MIT), scopeguard 1.2.0 (MIT OR Apache-2.0), secret-service 4.0.0 (MIT OR Apache-2.0), security-framework 2.11.1 (MIT OR Apache-2.0), security-framework 3.7.0 (MIT OR Apache-2.0), security-framework-sys 2.17.0 (MIT OR Apache-2.0), send_wrapper 0.6.0 (MIT/Apache-2.0), serde_with 3.25.0 (MIT OR Apache-2.0), serde_with_macros 3.25.0 (MIT OR Apache-2.0), servo_arc 0.5.0 (MIT OR Apache-2.0), signal-hook-registry 1.4.9 (MIT OR Apache-2.0), simd_cesu8 1.2.1 (Apache-2.0 OR MIT), simplecss 0.2.2 (Apache-2.0 OR MIT), smallvec 1.16.6 (MIT OR Apache-2.0), socket2 0.6.7 (MIT OR Apache-2.0), stable_deref_trait 1.2.1 (MIT OR Apache-2.0), stacker 0.1.25 (MIT OR Apache-2.0), string_cache 0.11.0 (MIT OR Apache-2.0), svgtypes 0.16.2 (Apache-2.0 OR MIT), system-configuration 0.8.0 (MIT OR Apache-2.0), system-configuration-sys 0.6.0 (MIT OR Apache-2.0), tao-macros 0.1.4 (MIT OR Apache-2.0), tempfile 3.27.0 (MIT OR Apache-2.0), tendril 0.5.1 (MIT OR Apache-2.0), thread_local 1.1.10 (MIT OR Apache-2.0), tray-icon 0.27.0 (MIT OR Apache-2.0), ttf-parser 0.25.1 (MIT OR Apache-2.0), two-face 0.4.5 (MIT OR Apache-2.0), unic-langid 0.9.6 (MIT OR Apache-2.0), unic-langid-impl 0.9.6 (MIT OR Apache-2.0), unic-langid-macros 0.9.6 (MIT OR Apache-2.0), unic-langid-macros-impl 0.9.6 (MIT OR Apache-2.0), unicode-bidi 0.3.18 (MIT OR Apache-2.0), unicode-bidi-mirroring 0.4.0 (MIT/Apache-2.0), unicode-ccc 0.4.0 (MIT/Apache-2.0), unicode-normalization 0.1.26 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-properties 0.1.5 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-segmentation 1.14.0 (MIT OR Apache-2.0), unicode-vo 0.1.0 (MIT/Apache-2.0), url 2.5.9 (MIT OR Apache-2.0), uuid 1.29.3 (Apache-2.0 OR MIT), wasi 0.11.1+wasi-snapshot-preview1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasip2 1.0.4+wasi-0.2.12 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasm-bindgen 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-futures 0.4.80 (MIT OR Apache-2.0), wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-shared 0.2.130 (MIT OR Apache-2.0), web-sys 0.3.107 (MIT OR Apache-2.0), web_atoms 0.3.0 (MIT OR Apache-2.0), weezl 0.1.12 (MIT OR Apache-2.0), window-vibrancy 0.8.1 (Apache-2.0 OR MIT), wit-bindgen 0.57.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wry 0.58.2 (Apache-2.0 OR MIT), yaml-rust 0.4.5 (MIT/Apache-2.0)
 
 ```
 Apache License
@@ -5766,36 +5765,6 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 ```
 
-### core_detect 1.0.0 (MIT/Apache-2.0)
-
-```
-Copyright (c) 2017-2020 The Rust Project Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-```
-
 ### core_maths 0.1.1 (MIT)
 
 ```
@@ -8787,89 +8756,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### encoding_rs 0.8.44 ((Apache-2.0 OR MIT) AND BSD-3-Clause)
-
-```
-encoding_rs is copyright Mozilla Foundation.
-
-Licensed under the Apache License, Version 2.0
-<LICENSE-APACHE or
-https://www.apache.org/licenses/LICENSE-2.0> or the MIT
-license <LICENSE-MIT or https://opensource.org/licenses/MIT>,
-at your option. All files in the project carrying such
-notice may not be copied, modified, or distributed except
-according to those terms.
-
-This crate includes data derived from the data files supplied
-with the WHATWG Encoding Standard, which, when incorporated into
-source code, are licensed under the BSD 3-Clause License
-<LICENSE-WHATWG>.
-
-Test code within encoding_rs is dedicated to the Public Domain when so
-designated (see the individual files for PD/CC0-dedicated sections).
-```
-
-### encoding_rs 0.8.44 ((Apache-2.0 OR MIT) AND BSD-3-Clause), multiversion_no_op 1.0.0 (Apache-2.0 OR MIT), utf16_iter 1.1.0 (Apache-2.0 OR MIT), utf8_iter 1.1.0 (Apache-2.0 OR MIT), utf_types 1.0.0 (Apache-2.0 OR MIT), write16 1.0.0 (Apache-2.0 OR MIT)
-
-```
-Copyright Mozilla Foundation
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-```
-
-### encoding_rs 0.8.44 ((Apache-2.0 OR MIT) AND BSD-3-Clause)
-
-```
-Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its
-   contributors may be used to endorse or promote products derived from
-   this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
 ### enum-ordinalize 4.4.2 (MIT), enum-ordinalize-derive 4.4.2 (MIT)
 
 ```
@@ -9234,18 +9120,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-```
-
-### fax 0.2.7 (MIT)
-
-```
-Copyright © 2021 The pdf-rs contributers.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### fdeflate 0.3.7 (MIT OR Apache-2.0), image 0.25.10 (MIT OR Apache-2.0), image-webp 0.2.5 (MIT OR Apache-2.0)
@@ -14430,26 +14304,6 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### multiversion_no_op 1.0.0 (Apache-2.0 OR MIT)
-
-```
-Copyright Mozilla Foundation
-
-Licensed under the Apache License (Version 2.0), or the MIT license,
-(the "Licenses") at your option. You may not use this file except in
-compliance with one of the Licenses. You may obtain copies of the
-Licenses at:
-
-   https://www.apache.org/licenses/LICENSE-2.0
-   https://opensource.org/licenses/MIT
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the Licenses is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the Licenses for the specific language governing permissions and
-limitations under the Licenses.
-```
-
 ### mutate_once 0.1.2 (BSD-2-Clause)
 
 ```
@@ -16281,7 +16135,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### quick-xml 0.38.4 (MIT), quick-xml 0.41.0 (MIT), quick-xml 0.42.0 (MIT)
+### quick-xml 0.38.4 (MIT), quick-xml 0.42.0 (MIT)
 
 ```
 The MIT License (MIT)
@@ -19427,7 +19281,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### spin 0.9.9 (MIT), zip 8.6.0 (MIT), zip 9.10.0 (MIT)
+### spin 0.9.9 (MIT), zip 9.10.0 (MIT)
 
 ```
 The MIT License (MIT)
@@ -20713,32 +20567,6 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-```
-
-### tiff 0.11.3 (MIT)
-
-```
-MIT License
-
-Copyright (c) 2018 PistonDevelopers
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 ### time 0.3.55 (MIT OR Apache-2.0), time-core 0.1.9 (MIT OR Apache-2.0), time-macros 0.2.32 (MIT OR Apache-2.0)
@@ -23845,6 +23673,36 @@ Except as otherwise noted (below and/or in individual files), Rust is
 licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
+```
+
+### utf16_iter 1.1.0 (Apache-2.0 OR MIT), utf8_iter 1.1.0 (Apache-2.0 OR MIT), utf_types 1.0.0 (Apache-2.0 OR MIT), write16 1.0.0 (Apache-2.0 OR MIT)
+
+```
+Copyright Mozilla Foundation
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ```
 
 ### utf8_iter 1.1.0 (Apache-2.0 OR MIT)

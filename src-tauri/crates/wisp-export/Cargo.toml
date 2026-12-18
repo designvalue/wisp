@@ -11,7 +11,6 @@ serde_json = "1"
 thiserror = "2"
 csv = "1.4"
 zip = { version = "9", default-features = false, features = ["deflate"] }
-docx-rs = "0.4.22"
 rust_xlsxwriter = "0.106"
 typst = "0.15"
 typst-pdf = "0.15"
@@ -23,3 +22,5 @@ flacenc = "0.5"
 
 [dev-dependencies]
 tempfile = "3.27.0"
+# Checks that every DOCX part is well-formed XML.
+roxmltree = "0.21"
