@@ -52,7 +52,9 @@ pub struct StorageEvent {
 
 /// Free space on the volume holding `path` (the deepest matching mount).
 pub fn free_bytes(path: &Path) -> Option<u64> {
-    let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    // `dunce` keeps Windows paths as `C:\…`: std's canonicalize gives
+    // `\\?\C:\…`, which never starts with a mount point like `C:\`.
+    let path = dunce::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let disks = sysinfo::Disks::new_with_refreshed_list();
     disks
         .list()

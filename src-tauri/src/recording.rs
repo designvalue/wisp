@@ -182,6 +182,14 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
         .or_else(|| event.as_ref().map(|e| e.title.clone()))
         .unwrap_or_else(default_title);
     let meeting = state.db()?.create_meeting(&title, source, "recording")?;
+    // New recordings go to the space picked in the sidebar (My Space otherwise).
+    {
+        let db = state.db()?;
+        let current = db.get_setting(crate::commands::CURRENT_SPACE).ok().flatten();
+        if let Some(space) = db.valid_space(current.as_ref().and_then(|v| v.as_str()))? {
+            db.move_meetings_to_space(std::slice::from_ref(&meeting.id), &space)?;
+        }
+    }
     if let Some(e) = &event {
         if let Err(err) = state.db()?.set_meeting_calendar(&meeting.id, &e.title, &e.attendees) {
             tracing::warn!(error = %err, "calendar event not linked to the meeting");

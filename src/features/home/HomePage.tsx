@@ -4,7 +4,7 @@ import { UpcomingList } from "../calendar/UpcomingList";
 import { ProfileForm, skipProfile } from "../profile/ProfileForm";
 import { Button, ShortcutKeys, StatusBadge, inputCls } from "../../components/ui";
 import { formatDuration, timeLabel } from "../../lib/format";
-import { useApp } from "../../stores/app";
+import { useApp, useSpaceMeetings } from "../../stores/app";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -12,7 +12,8 @@ function greeting(d = new Date()) {
 }
 
 export function HomePage() {
-  const { meetings, recording, startRecording, navigate, profile } = useApp();
+  const { recording, startRecording, navigate, profile } = useApp();
+  const meetings = useSpaceMeetings();
   const [editing, setEditing] = useState(false);
   const firstName = profile?.name.trim().split(/\s+/)[0];
   const [title, setTitle] = useState("");

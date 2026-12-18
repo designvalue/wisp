@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { create } from "zustand";
 import { errorMessage, ipc } from "../services/ipc";
 import type { Theme } from "../lib/theme";
-import type { LevelEvent, Meeting, RecordingStatus, ShortcutInfo, UserProfile } from "../types";
+import type { LevelEvent, Meeting, RecordingStatus, ShortcutInfo, Space, UserProfile } from "../types";
+import { ALL_SPACES, CURRENT_SPACE_KEY, inSpace, validCurrent } from "../lib/spaces";
 
 export type Route =
   | { name: "home" }
@@ -29,6 +31,11 @@ interface AppStore {
 
   meetings: Meeting[];
   refreshMeetings: () => Promise<void>;
+
+  /** Spaces (groups of meetings) and the one picked in the sidebar ("all" shows every one). */
+  spaces: Space[];
+  currentSpace: string;
+  setCurrentSpace: (id: string) => void;
 
   recording: RecordingStatus;
   /** Microphone level, 0–1 RMS. */
@@ -91,10 +98,20 @@ export const useApp = create<AppStore>((set, get) => ({
   meetings: [],
   refreshMeetings: async () => {
     try {
-      set({ meetings: await ipc.listMeetings() });
+      const first = get().spaces.length === 0;
+      const [meetings, spaces, settings] = await Promise.all([ipc.listMeetings(), ipc.listSpaces(), first ? ipc.getSettings() : null]);
+      const wanted = settings ? (settings[CURRENT_SPACE_KEY] as string | undefined) : get().currentSpace;
+      set({ meetings, spaces, currentSpace: validCurrent(wanted, spaces) });
     } catch (e) {
       get().toast(errorMessage(e));
     }
+  },
+
+  spaces: [],
+  currentSpace: ALL_SPACES,
+  setCurrentSpace: (id) => {
+    set({ currentSpace: id });
+    ipc.setSetting(CURRENT_SPACE_KEY, id).catch((e) => get().toast(errorMessage(e)));
   },
 
   recording: IDLE,
@@ -198,3 +215,10 @@ export const useApp = create<AppStore>((set, get) => ({
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
+
+/** Meetings in the space picked in the sidebar. */
+export function useSpaceMeetings(): Meeting[] {
+  const meetings = useApp((s) => s.meetings);
+  const current = useApp((s) => s.currentSpace);
+  return useMemo(() => (current === ALL_SPACES ? meetings : meetings.filter((m) => inSpace(m, current))), [meetings, current]);
+}

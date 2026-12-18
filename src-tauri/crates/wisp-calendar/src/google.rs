@@ -18,6 +18,7 @@ pub fn provider(client_id: String, client_secret: Option<String>) -> Provider {
         client_secret,
         scopes: "https://www.googleapis.com/auth/calendar.readonly",
         extra: &[("access_type", "offline"), ("prompt", "consent")],
+        redirect_host: "127.0.0.1",
     }
 }
 

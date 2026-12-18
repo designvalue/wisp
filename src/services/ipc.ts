@@ -17,6 +17,10 @@ import type {
   McpSettings,
   EncryptionStatus,
   LockStatus,
+  AppLockStatus,
+  Space,
+  DataLocation,
+  MovePlan,
   MemoryEntry,
   MemoryOverview,
   MemoryPatch,
@@ -73,6 +77,26 @@ export const ipc = {
   encryptionStatus: () => invoke<EncryptionStatus>("encryption_status"),
   thirdPartyNotices: () => invoke<string>("third_party_notices"),
   lockStatus: () => invoke<LockStatus | null>("lock_status"),
+  appLockStatus: () => invoke<AppLockStatus>("app_lock_status"),
+  /** Asks for Touch ID or the Mac password, then opens Wisp. */
+  appUnlock: () => invoke<AppLockStatus>("app_unlock"),
+  /** Turns sign-in on or off; asks for the password either way. */
+  appLockSet: (enabled: boolean) => invoke<AppLockStatus>("app_lock_set", { enabled }),
+
+  dataLocation: () => invoke<DataLocation>("data_location"),
+  /** Opens a folder picker (or takes the default folder) and checks it; null when cancelled. */
+  dataLocationChoose: (useDefault: boolean) => invoke<MovePlan | null>("data_location_choose", { useDefault }),
+  /** Moves the data to the chosen folder (or switches to it) and restarts Wisp. */
+  dataLocationApply: () => invoke<void>("data_location_apply"),
+  /** Locked screen: the chosen folder is missing; go back to the default folder. */
+  dataLocationReset: () => invoke<void>("data_location_reset"),
+
+  listSpaces: () => invoke<Space[]>("list_spaces"),
+  createSpace: (name: string) => invoke<Space>("create_space", { name }),
+  renameSpace: (id: string, name: string) => invoke<void>("rename_space", { id, name }),
+  /** Its meetings move to My Space. */
+  deleteSpace: (id: string) => invoke<void>("delete_space", { id }),
+  moveToSpace: (meetingIds: string[], spaceId: string) => invoke<void>("move_to_space", { meetingIds, spaceId }),
   unlockWithRecoveryKey: (key: string) => invoke<void>("unlock_with_recovery_key", { key }),
   recoveryKey: () => invoke<string>("recovery_key"),
   listMeetings: (query?: MeetingQuery) => invoke<Meeting[]>("list_meetings", { query }),
@@ -183,6 +207,11 @@ export const ipc = {
   calendarSync: () => invoke<CalendarStatus>("calendar_sync"),
   calendarUpcoming: (days?: number) => invoke<UpcomingEvent[]>("calendar_upcoming", { days }),
   calendarJoin: (id: string) => invoke<void>("calendar_join", { id }),
+  /** Your own Google/Microsoft app registration (kept in the keychain). */
+  calendarSetApp: (kind: "google" | "microsoft", clientId: string, clientSecret?: string) =>
+    invoke<CalendarStatus>("calendar_set_app", { kind, clientId, clientSecret }),
+  calendarClearApp: (kind: "google" | "microsoft") => invoke<CalendarStatus>("calendar_clear_app", { kind }),
+  calendarOpenGuide: () => invoke<void>("calendar_open_guide"),
   calendarAttendeeHints: (meetingId: string) => invoke<string[]>("calendar_attendee_hints", { meetingId }),
   getProfile: () => invoke<UserProfile>("get_profile"),
   saveProfile: (profile: UserProfile) => invoke<UserProfile>("save_profile", { profile }),

@@ -74,11 +74,14 @@ fn write_key_file(path: &Path, key: &Key) -> Result<(), String> {
 pub struct Locked {
     pub reason: String,
     pub recoverable: bool,
+    /// The chosen data folder isn't there (ADR 0012): offer to go back to
+    /// the default folder.
+    pub location_missing: bool,
 }
 
 impl Locked {
     pub fn fatal(reason: String) -> Self {
-        Self { reason, recoverable: false }
+        Self { reason, recoverable: false, location_missing: false }
     }
 }
 
@@ -126,13 +129,15 @@ pub fn unlock(data_dir: &Path) -> Result<Vault, Locked> {
     });
     match read {
         Ok(hex) => Key::from_hex(&hex).map(|master| Vault { master, store: KeyStore::Keychain }).ok_or_else(|| Locked {
+            location_missing: false,
             reason: "Wisp's encryption key in the system keychain is damaged.".into(),
             recoverable: true,
         }),
         Err(_) if key_file.exists() => {
-            read_key_file(&key_file).map(|master| Vault { master, store: KeyStore::File }).map_err(|reason| Locked { reason, recoverable: true })
+            read_key_file(&key_file).map(|master| Vault { master, store: KeyStore::File }).map_err(|reason| Locked { reason, recoverable: true, location_missing: false })
         }
         Err(reason) if has_encrypted_data(data_dir) => Err(Locked {
+            location_missing: false,
             reason: if reason.is_empty() {
                 "Wisp's encryption key is missing from the system keychain.".into()
             } else {

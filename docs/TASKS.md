@@ -119,7 +119,14 @@
 - [x] App updates (ADR 0009): every green push to main is released and signed; daily check, "Update available", optional automatic install
 - [ ] Updates: first end-to-end run once the `TAURI_SIGNING_PRIVATE_KEY` secret is set; Intel Mac builds; a stable signing identity so updates don't re-ask for keychain access
 - [x] Calendars (ADR 0010): Mac Calendar (EventKit), ICS links (RRULE/EXDATE/moved occurrences, Windows zones), Google and Microsoft sign-in (PKCE, read-only); Upcoming on Home (Join/Prepare/Record), recording title + attendees from the current event, event name in the detection prompt, invited names as speaker suggestions
-- [ ] Calendars: register the Google Cloud and Microsoft Entra apps and add `WISP_GOOGLE_CLIENT_ID`, `WISP_GOOGLE_CLIENT_SECRET`, `WISP_MICROSOFT_CLIENT_ID` secrets; Google verification for the `calendar.readonly` scope; Windows/Linux system calendars
+- [x] Calendars: direct Google/Microsoft buttons in every build; own app registration form when none is built in; setup guide (docs/CALENDAR-SETUP.md)
+- [x] Sign in with the system password (ADR 0011): Touch ID / Mac password via LocalAuthentication when Wisp opens; IPC gate while locked; setup step + Settings → Privacy switch
+- [x] Spaces: My Space built in; create/rename/delete from the sidebar switcher; filter Meetings, Home and Recent; new recordings go to the current space; move a meeting from its page
+- [ ] Spaces in Search, Ask Wisp AI and Actions (they still cover every space)
+- [x] Data location (ADR 0012): Settings → Storage; move at next start (rename or copy + check), back to default, switch to a folder with Wisp data, recordings follow the folder, missing-drive screen
+- [ ] Sign-in on Windows (Windows Hello) and Linux (polkit)
+- [ ] CI: Windows "Rust tests" step has failed since a7502c7 (blocks every automatic release). Fixed the likely cause: free-space check never matched `\\?\C:\` paths (now `dunce::canonicalize`). CI now reports failing tests as public annotations; confirm Windows is green on the next push
+- [ ] Calendars: register the Google Cloud and Microsoft Entra apps and add `WISP_GOOGLE_CLIENT_ID`, `WISP_GOOGLE_CLIENT_SECRET`, `WISP_MICROSOFT_CLIENT_ID` secrets; Google verification for the `calendar.readonly` scope; first real sign-in with each; Windows/Linux system calendars
 - [x] User profile: name/role/team/email/picture in onboarding, Settings and the sidebar card; name labels your own lines (transcript, exports, Wisp AI owners); role/team steer local Wisp AI only; "Recorded by" in export footers
 
 ## Next — later

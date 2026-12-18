@@ -12,6 +12,8 @@ import { UpdateSettings } from "../updates/UpdateSettings";
 import { AiSettings } from "./AiSettings";
 import { CloudSettings } from "./CloudSettings";
 import { CalendarSettings } from "../calendar/CalendarSettings";
+import { SignInSetting } from "../signin/SignInSetting";
+import { DataLocationSettings } from "./DataLocationSettings";
 import { DetectionSettings } from "./DetectionSettings";
 import { TranscriptionSettings } from "./TranscriptionSettings";
 
@@ -212,6 +214,7 @@ export function SettingsPage() {
         title="Privacy"
         description="Wisp has no account, no telemetry and no cloud processing. Wisp goes online only for model downloads you start, cloud AI you set up, and the daily update check (which you can turn off under About Wisp)."
       >
+        <SignInSetting />
         {encryption && <EncryptionNote status={encryption} />}
         <ul className="space-y-1.5 text-[13px] text-ink-2">
           <li>• Recording, transcription, speaker labels, summaries, translation, storage and notes: on this device only</li>
@@ -222,6 +225,13 @@ export function SettingsPage() {
           <li>• Closing the window keeps Wisp in the menu bar; the tray always shows when it is recording</li>
           <li>• Bot-free is not undisclosed: tell participants when you record and follow local law and your organization’s policy</li>
         </ul>
+      </Section>
+
+      <Section
+        title="Storage"
+        description="Where Wisp keeps your meetings, recordings and models. The default is fine for most people; pick another folder to use a bigger disk or an external drive."
+      >
+        <DataLocationSettings />
       </Section>
 
       {system && (

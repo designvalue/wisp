@@ -81,6 +81,31 @@ provider. Role and team are given only to Wisp AI on this computer, as a
 hint about emphasis (defused like other user text). Pictures are limited to
 PNG, JPEG or WebP data URLs under 400 KB; SVG is refused.
 
+## Sign-in with the system password
+
+- Optional (offered in setup, Settings → Privacy). When on, Wisp asks for
+  Touch ID or the Mac login password through macOS LocalAuthentication each
+  time it opens. Wisp never sees or stores the password.
+- Until then the backend refuses every command except the sign-in screen's
+  and the call prompt's, and the audio protocol serves nothing; the check is
+  in the IPC handler, not only the UI. Recording from the shortcut and the
+  menu bar keeps working (capture never depends on the UI).
+- Turning it on or off needs the password too. Sign-ins and changes are
+  written to the privacy log.
+- It guards the app window. The data itself is protected by encryption at
+  rest; someone with the Mac's login can still unlock both.
+
+## Data location
+
+- The data folder can be moved in Settings → Storage (ADR 0012). The data
+  stays encrypted wherever it is; the key stays in the system keychain.
+- The folder is picked in a native dialog in the backend; the page never
+  sends a path. The choice is a small `data-location.json` in the default
+  folder holding only the path.
+- Moves happen at the next start, before anything is opened. Copies are
+  checked file by file before the old copy is deleted; on failure the data
+  stays where it was. A missing folder never makes Wisp start over silently.
+
 ## Calendars
 
 - Off until the user connects one; read-only access everywhere (macOS
@@ -91,7 +116,9 @@ PNG, JPEG or WebP data URLs under 400 KB; SVG is refused.
   repeat every 10 minutes, `https` only, and connect/disconnect is written
   to the privacy log.
 - ICS links (they work as passwords) and sign-in tokens are kept only in the
-  system keychain. Google/Microsoft sign-in uses PKCE on `127.0.0.1`.
+  system keychain. Google/Microsoft sign-in uses PKCE with a loopback
+  redirect (`127.0.0.1`, or `localhost` for Microsoft) and a state check. A
+  user's own app registration is kept in the keychain too.
 - Stored per event (encrypted DB): title, times, location, meeting link,
   attendee names/emails, calendar name. Descriptions are never stored (read
   only to find a meeting link). Disconnecting deletes the source's events.

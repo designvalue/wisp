@@ -73,6 +73,7 @@ Their license is the one named; the standard text is at https://spdx.org/license
 - objc2-foundation 0.3.2 (MIT) — https://github.com/madsmtm/objc2
 - objc2-io-kit 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-io-surface 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
+- objc2-local-authentication 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-osa-kit 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-quartz-core 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-security 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2

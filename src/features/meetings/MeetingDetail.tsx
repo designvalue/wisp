@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { Archive, ArchiveRestore, ArrowLeft, AudioLines, Bot, ClipboardList, Share, Star, Trash2 } from "lucide-react";
+import { MoveToSpace } from "../spaces/MoveToSpace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState, IconButton, StatusBadge } from "../../components/ui";
 import { formatDuration, timeLabel } from "../../lib/format";
@@ -134,6 +135,7 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
               <Bot size={16} className={clsx(mcp.shared.includes(id) && "text-accent")} />
             </IconButton>
           )}
+          <MoveToSpace meeting={meeting} />
           <IconButton label={meeting.favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => patch({ favorite: !meeting.favorite })}>
             <Star size={16} className={clsx(meeting.favorite && "fill-accent text-accent")} />
           </IconButton>

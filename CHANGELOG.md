@@ -21,13 +21,21 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - Home greets you by name, and asks once if you'd like to add a profile.
 - **Updates.** Wisp checks for a new version once a day and shows “Update available” with what's new and an Install button. Turn on “Install updates automatically” in Settings → About Wisp to have it install by itself when you aren't recording or using the window. Updates are verified before they're installed, and Wisp never restarts during a recording.
 - **Calendars.** Connect your calendar in Settings → Calendars: the Mac Calendar app (which already includes any Google, Microsoft 365 or iCloud accounts you added to your Mac), a private calendar link (ICS), or, in builds set up for it, Sign in with Google or Microsoft. Read only, and off until you connect one.
+- **Connect Google Calendar** and **Connect Outlook / Microsoft 365** sign in directly in your browser, with read-only access. If your copy of Wisp doesn't include the sign-in apps yet, it walks you through adding your own (docs/CALENDAR-SETUP.md).
 - Home shows today's and tomorrow's meetings, with Join, Prepare and Record.
+- **Sign in with your Mac password.** Wisp can ask for Touch ID or your Mac password each time it opens, so someone else using your computer can't read your meetings. There's no separate Wisp password to remember. Setup offers it, and you can turn it on or off in Settings → Privacy (both need your password). Recording still works from the menu bar and the shortcut while Wisp is locked.
+- **Spaces.** Organise calls and meetings into spaces such as “Client A” or “Personal”. Everything starts in My Space. Pick a space at the top of the sidebar to see only its meetings; new recordings go into the space you're in. Create, rename and delete spaces from the same menu, and move a meeting from its page. Deleting a space never deletes meetings; they go back to My Space.
+- **Choose where your data is kept.** Settings → Storage shows where Wisp keeps your meetings, recordings and models, and how much space they use. Click **Change location…** to move them to another folder, disk or external drive; **Move back to the default location** returns them. Wisp restarts to move everything, checks every copied file before removing the old one, and keeps your data where it was if anything goes wrong. Picking a folder that already has Wisp data opens those meetings instead. If the folder is on a drive that isn't connected, Wisp tells you rather than starting empty.
 - Recordings started during a calendar event are named after it, and the "Record this call?" prompt says which meeting it is.
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Security
 
 - Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.
+
+### Fixed
+
+- On Windows, Wisp now warns when the disk is nearly full and stops a recording before it runs out of space. The check never worked there before.
 
 ## [0.8.0] - 2026-12-18
 

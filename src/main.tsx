@@ -3,9 +3,10 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import { LockedScreen } from "./features/vault/LockedScreen";
+import { SignInScreen } from "./features/signin/SignInScreen";
 import { ipc } from "./services/ipc";
 import { DetectPrompt } from "./features/detection/DetectPrompt";
-import type { LockStatus } from "./types";
+import type { AppLockStatus, LockStatus } from "./types";
 import "./styles.css";
 
 /** The "Record this call?" window loads the same bundle; it shows only the prompt. */
@@ -17,16 +18,28 @@ function isPromptWindow() {
   }
 }
 
-/** The main window: the app, or the locked screen when the data can't be opened. */
+/**
+ * The main window: the app; the locked screen when the data can't be opened;
+ * or the sign-in screen when Wisp asks for the system password.
+ */
 function Main() {
   const [lock, setLock] = useState<LockStatus | null | undefined>(undefined);
+  const [signIn, setSignIn] = useState<AppLockStatus | null | undefined>(undefined);
   useEffect(() => {
-    ipc.lockStatus().then(setLock).catch(() => setLock(null));
+    ipc
+      .lockStatus()
+      .then(async (l) => {
+        setLock(l);
+        if (!l) setSignIn(await ipc.appLockStatus().catch(() => null));
+      })
+      .catch(() => setLock(null));
   }, []);
   // Startup may be waiting for the keychain prompt.
-  if (lock === undefined)
+  if (lock === undefined || (lock === null && signIn === undefined))
     return <div className="flex h-screen items-center justify-center bg-canvas text-[13px] text-ink-3">Opening your meetings…</div>;
-  return lock ? <LockedScreen status={lock} /> : <App />;
+  if (lock) return <LockedScreen status={lock} />;
+  if (signIn?.locked) return <SignInScreen status={signIn} onUnlocked={() => setSignIn({ ...signIn, locked: false })} />;
+  return <App />;
 }
 
 /** A startup failure shows its message instead of an empty window. */

@@ -29,6 +29,8 @@ wisp-cloud = { path = "crates/wisp-cloud" }
 rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io", "macros"] }
 tokio = { version = "1", features = ["rt", "io-std", "time"] }
 dirs = "6"
+# Plain (not `\\?\`) canonical paths on Windows, for free-space checks.
+dunce = "1"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 chrono = { version = "0.4.46", features = ["serde"] }
 hound = "3.5.1"
@@ -60,6 +62,11 @@ libc = "0.2"
 [target.'cfg(target_os = "macos")'.dependencies]
 # Already in the tree via cpal; used to see which apps hold the microphone (FR-04).
 objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware"] }
+# Sign-in with the Mac's password or Touch ID (LocalAuthentication).
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSError"] }
+objc2-local-authentication = { version = "0.3", default-features = false, features = ["std", "block2", "LAContext", "LAError"] }
 
 [build-dependencies]
 tauri-build = { version = "2.6.3", features = [] }

@@ -17,6 +17,7 @@ pub fn provider(client_id: String) -> Provider {
         client_secret: None,
         scopes: "offline_access User.Read Calendars.Read",
         extra: &[("prompt", "select_account"), ("response_mode", "query")],
+        redirect_host: "localhost",
     }
 }
 

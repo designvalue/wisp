@@ -32,7 +32,7 @@ default. Full spec: [docs/PRD.md](docs/PRD.md) (from the v1.3 .docx in `docs/`).
 
 ```
 src/                      React + TypeScript UI (Vite, Tailwind v4, Zustand, lucide)
-  app/ components/ features/{home,meetings,recording,actions,settings,detection,search,ask,memory,prepare,profile,calendar,updates}/
+  app/ components/ features/{home,meetings,recording,actions,settings,detection,search,ask,memory,prepare,profile,calendar,updates,signin,spaces}/
   services/ipc.ts         typed wrappers for every Tauri command and event
   stores/ types/ lib/
 src-tauri/                Tauri 2 shell (Rust)
@@ -49,6 +49,8 @@ src-tauri/                Tauri 2 shell (Rust)
   src/chatgpt.rs          Continue with ChatGPT: browser sign-in on 127.0.0.1, tokens in the keychain, refresh, sign-out
   src/handoff.rs          manual handoff: copy prompt, import a pasted answer through the same checks
   src/updates.rs          daily update check, "Update available", optional automatic install (never while recording)
+  src/applock.rs          sign in with the system password (Touch ID / Mac password); IPC gate while locked
+  src/location.rs         data folder location: pointer file, move at startup, Settings → Storage (ADR 0012)
   src/calendar.rs         calendars: sources (setting + keychain), 10-min sync, upcoming, current event, speaker hints
   src/profile.rs          your profile (name, role, team, email, picture) in settings `user.profile`; names your own lines
   src/mcp.rs              MCP server (`wisp --mcp`, rmcp stdio): shared meetings, read tools, optional summary write
@@ -80,7 +82,7 @@ src-tauri/                Tauri 2 shell (Rust)
   crates/wisp-crypto      keys (HKDF), sealed audio `.wav.enc` (ChaCha20-Poly1305 chunks), `open_wav` for both kinds
   crates/wisp-storage     SQLCipher (rusqlite, bundled) schema + repository; encryption.rs; FTS5 keyword search;
                              semantic.rs (passages, sqlite-vec vectors, KNN, hybrid merge);
-                             memory.rs (memory entries, sources, invalidation)
+                             memory.rs (memory entries, sources, invalidation); spaces.rs (groups of meetings)
 src-tauri/permissions/    which commands each window may call (a test checks it against generate_handler!)
 scripts/                  licenses.py (audit + THIRD_PARTY_NOTICES.md), build-offline.sh (installer with models),
                              set-version.py + updater-manifest.py (release workflow)

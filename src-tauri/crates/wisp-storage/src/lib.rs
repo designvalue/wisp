@@ -15,7 +15,9 @@ mod calendar;
 mod memory;
 pub mod encryption;
 mod semantic;
+mod spaces;
 pub use calendar::CalendarEvent;
+pub use spaces::{Space, MY_SPACE};
 pub use memory::{MemoryEntry, MemoryPatch, MemorySource, MemorySuggestion, NewMemory, MEMORY_KINDS};
 
 pub use semantic::{merge_hits, Passage, PassageHit, MAX_SEARCH_DISTANCE, SEARCH_DIMS};
@@ -64,6 +66,8 @@ pub struct Meeting {
     pub favorite: bool,
     pub archived: bool,
     pub folder: Option<String>,
+    /// The space it's in; `None` is My Space.
+    pub space_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     /// Number of open (not completed/cancelled) action items.
@@ -398,7 +402,7 @@ pub struct Db {
 const MEETING_COLUMNS: &str = "m.id, m.title, m.status, m.source, m.started_at, m.ended_at, \
      m.duration_ms, m.favorite, m.archived, m.folder, m.created_at, m.updated_at, \
      (SELECT COUNT(*) FROM action_items a WHERE a.meeting_id = m.id \
-        AND a.status NOT IN ('completed', 'cancelled')) AS open_actions";
+        AND a.status NOT IN ('completed', 'cancelled')) AS open_actions, m.space_id";
 
 const ACTION_COLUMNS: &str = "a.id, a.meeting_id, m.title, a.title, a.owner, a.due_date, a.status, \
      a.origin, a.confirmed, a.source_segment_ids, a.created_at, a.updated_at";
@@ -418,6 +422,7 @@ fn meeting_from_row(r: &Row<'_>) -> rusqlite::Result<Meeting> {
         created_at: r.get(10)?,
         updated_at: r.get(11)?,
         open_actions: r.get(12)?,
+        space_id: r.get(13)?,
     })
 }
 

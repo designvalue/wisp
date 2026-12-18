@@ -13,7 +13,10 @@ use url::Url;
 use crate::{CalendarError, Result};
 
 const TIMEOUT: Duration = Duration::from_secs(5 * 60);
-const CALLBACK_PATH: &str = "/callback";
+/// The redirect is the loopback root: Microsoft matches the path exactly and
+/// ignores the port only for `http://localhost`, so that one registered URI
+/// covers every port.
+const CALLBACK_PATH: &str = "/";
 /// Bumped by each new sign-in so an older one stops waiting.
 static ATTEMPT: AtomicU64 = AtomicU64::new(0);
 
@@ -29,6 +32,9 @@ pub struct Provider {
     pub client_secret: Option<String>,
     pub scopes: &'static str,
     pub extra: &'static [(&'static str, &'static str)],
+    /// Host in the redirect URI: `127.0.0.1` (Google) or `localhost`
+    /// (Microsoft, whose port wildcard covers only that name).
+    pub redirect_host: &'static str,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -150,34 +156,50 @@ pub fn sign_in(p: &Provider, open: impl FnOnce(&str) -> std::result::Result<(), 
     let mine = ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
     let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| CalendarError::Other(format!("Couldn't start sign-in: {e}")))?;
     let port = listener.local_addr().map_err(|e| CalendarError::Other(e.to_string()))?.port();
-    let redirect = format!("http://127.0.0.1:{port}{CALLBACK_PATH}");
+    let mut listeners = vec![listener];
+    // `localhost` may resolve to ::1 first; listen there too when possible.
+    if p.redirect_host == "localhost" {
+        if let Ok(v6) = TcpListener::bind(("::1", port)) {
+            listeners.push(v6);
+        }
+    }
+    let redirect = format!("http://{}:{port}", p.redirect_host);
     let verifier = wisp_cloud::chatgpt::token(48).map_err(CalendarError::Other)?;
     let state = wisp_cloud::chatgpt::token(24).map_err(CalendarError::Other)?;
     open(&authorize_url(p, &redirect, &state, &wisp_cloud::chatgpt::challenge(&verifier))).map_err(CalendarError::Other)?;
 
-    listener.set_nonblocking(true).map_err(|e| CalendarError::Other(e.to_string()))?;
+    for l in &listeners {
+        l.set_nonblocking(true).map_err(|e| CalendarError::Other(e.to_string()))?;
+    }
     let deadline = Instant::now() + TIMEOUT;
-    let (params, mut stream) = loop {
+    let (params, mut stream) = 'wait: loop {
         if ATTEMPT.load(Ordering::SeqCst) != mine {
             return Err(CalendarError::Other("Sign-in was replaced by a newer one.".into()));
         }
         if Instant::now() > deadline {
             return Err(CalendarError::Other(format!("{} sign-in timed out. Try again.", p.name)));
         }
-        match listener.accept() {
-            Ok((mut stream, _)) => {
-                let _ = stream.set_nonblocking(false);
-                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                let head = read_head(&mut stream);
-                let target = head.lines().next().and_then(|l| l.strip_prefix("GET ")).and_then(|l| l.split(' ').next()).unwrap_or("");
-                match callback_params(target, &state) {
-                    Some(params) => break (params, stream),
-                    None if target.starts_with(CALLBACK_PATH) => reply(&mut stream, "400 Bad Request", "This sign-in link doesn't match. Go back to Wisp."),
-                    None => reply(&mut stream, "404 Not Found", "Not found."),
+        let mut idle = true;
+        for l in &listeners {
+            match l.accept() {
+                Ok((mut stream, _)) => {
+                    idle = false;
+                    let _ = stream.set_nonblocking(false);
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let head = read_head(&mut stream);
+                    let target = head.lines().next().and_then(|l| l.strip_prefix("GET ")).and_then(|l| l.split(' ').next()).unwrap_or("");
+                    match callback_params(target, &state) {
+                        Some(params) => break 'wait (params, stream),
+                        None if target.starts_with("/?") => reply(&mut stream, "400 Bad Request", "This sign-in link doesn't match. Go back to Wisp."),
+                        None => reply(&mut stream, "404 Not Found", "Not found."),
+                    }
                 }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+                Err(e) => return Err(CalendarError::Other(format!("Sign-in listener failed: {e}"))),
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(100)),
-            Err(e) => return Err(CalendarError::Other(format!("Sign-in listener failed: {e}"))),
+        }
+        if idle {
+            std::thread::sleep(Duration::from_millis(100));
         }
     };
     let get = |k: &str| params.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
@@ -206,19 +228,20 @@ mod tests {
             client_secret: None,
             scopes: "a b",
             extra: &[("prompt", "consent")],
+            redirect_host: "127.0.0.1",
         }
     }
 
     #[test]
     fn authorize_url_has_pkce_and_state() {
-        let u = authorize_url(&provider(), "http://127.0.0.1:5000/callback", "st", "ch");
-        assert!(u.starts_with("https://auth.example.com/authorize?client_id=abc&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A5000%2Fcallback&scope=a+b&state=st&code_challenge=ch&code_challenge_method=S256&prompt=consent"));
+        let u = authorize_url(&provider(), "http://127.0.0.1:5000", "st", "ch");
+        assert!(u.starts_with("https://auth.example.com/authorize?client_id=abc&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A5000&scope=a+b&state=st&code_challenge=ch&code_challenge_method=S256&prompt=consent"));
     }
 
     #[test]
     fn callback_needs_path_and_state() {
-        assert!(callback_params("/callback?code=x&state=st", "st").is_some());
-        assert!(callback_params("/callback?code=x&state=other", "st").is_none());
-        assert!(callback_params("/elsewhere?state=st", "st").is_none());
+        assert!(callback_params("/?code=x&state=st", "st").is_some());
+        assert!(callback_params("/?code=x&state=other", "st").is_none());
+        assert!(callback_params("/favicon.ico?state=st", "st").is_none());
     }
 }
