@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-calendar-upcoming"
+description = "Enables the calendar_upcoming command without any pre-configured scope."
+commands.allow = ["calendar_upcoming"]
+
+[[permission]]
+identifier = "deny-calendar-upcoming"
+description = "Denies the calendar_upcoming command without any pre-configured scope."
+commands.deny = ["calendar_upcoming"]

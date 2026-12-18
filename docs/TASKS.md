@@ -118,6 +118,8 @@
 - [ ] Drop the quick-xml exception when Typst moves to quick-xml >= 0.41
 - [x] App updates (ADR 0009): every green push to main is released and signed; daily check, "Update available", optional automatic install
 - [ ] Updates: first end-to-end run once the `TAURI_SIGNING_PRIVATE_KEY` secret is set; Intel Mac builds; a stable signing identity so updates don't re-ask for keychain access
+- [x] Calendars (ADR 0010): Mac Calendar (EventKit), ICS links (RRULE/EXDATE/moved occurrences, Windows zones), Google and Microsoft sign-in (PKCE, read-only); Upcoming on Home (Join/Prepare/Record), recording title + attendees from the current event, event name in the detection prompt, invited names as speaker suggestions
+- [ ] Calendars: register the Google Cloud and Microsoft Entra apps and add `WISP_GOOGLE_CLIENT_ID`, `WISP_GOOGLE_CLIENT_SECRET`, `WISP_MICROSOFT_CLIENT_ID` secrets; Google verification for the `calendar.readonly` scope; Windows/Linux system calendars
 - [x] User profile: name/role/team/email/picture in onboarding, Settings and the sidebar card; name labels your own lines (transcript, exports, Wisp AI owners); role/team steer local Wisp AI only; "Recorded by" in export footers
 
 ## Next — later

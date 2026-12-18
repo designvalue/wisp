@@ -36,6 +36,8 @@ pub struct DetectionStatus {
     pub app: Option<CallApp>,
     /// Why detection can't run on this computer.
     pub note: Option<String>,
+    /// The calendar event on now, when a call is found.
+    pub event: Option<String>,
 }
 
 pub struct DetectionState {
@@ -67,7 +69,7 @@ fn active_meeting(app: &AppHandle) -> Option<String> {
 pub fn spawn(app: AppHandle) {
     app.manage(DetectionState {
         detector: Mutex::new(Detector::default()),
-        status: Mutex::new(DetectionStatus { policy: Policy::Ask, state: "watching".into(), app: None, note: None }),
+        status: Mutex::new(DetectionStatus { policy: Policy::Ask, state: "watching".into(), app: None, note: None, event: None }),
     });
     std::thread::Builder::new()
         .name("wisp-detection".into())
@@ -104,7 +106,11 @@ fn publish(app: &AppHandle, cfg: &Config, note: Option<String>) {
         (Phase::Asking { app }, ..) => ("asking", Some(app.clone())),
         (Phase::Starting { app } | Phase::Recording { app, .. }, ..) => ("recording", Some(app.clone())),
     };
-    let status = DetectionStatus { policy: cfg.policy, state: state.into(), app: call, note };
+    let event = match call {
+        Some(_) => crate::calendar::current(&app.state::<crate::state::AppState>(), chrono::Utc::now()).map(|e| e.title),
+        None => None,
+    };
+    let status = DetectionStatus { policy: cfg.policy, state: state.into(), app: call, note, event };
     let mut cur = st.status.lock().unwrap_or_else(|e| e.into_inner());
     if *cur != status {
         *cur = status.clone();
@@ -227,7 +233,7 @@ fn close_prompt(app: &AppHandle) {
 pub fn status(app: &AppHandle) -> DetectionStatus {
     app.try_state::<DetectionState>()
         .map(|s| s.status.lock().unwrap_or_else(|e| e.into_inner()).clone())
-        .unwrap_or(DetectionStatus { policy: Policy::Ask, state: "watching".into(), app: None, note: None })
+        .unwrap_or(DetectionStatus { policy: Policy::Ask, state: "watching".into(), app: None, note: None, event: None })
 }
 
 pub fn answer(app: &AppHandle, answer: Answer) -> AppResult<()> {

@@ -20,7 +20,7 @@ Forward-only, tracked in `PRAGMA user_version`
 (`crates/wisp-storage/src/migrations.rs`). Append a new SQL string to
 `MIGRATIONS`; never edit one that has shipped. Each runs in a transaction.
 
-## Entities (schema v9)
+## Entities (schema v10)
 
 | Table | Purpose |
 |---|---|
@@ -41,6 +41,7 @@ Forward-only, tracked in `PRAGMA user_version`
 | `search_index_state` | Per meeting: search model id, passage signature (FNV-1a), passage count, time (v8). A different model or signature means index again |
 | `memory_entries` | Persistent memory (v9): `kind` person / project / topic / term / preference, `subject`, `detail`, `status` suggested → active / disabled / dismissed, `origin` ai / user, `invalidated` (a source meeting was deleted; cleared when the user edits) |
 | `memory_sources` | Which meetings (and lines) an entry came from (v9). Deleting a meeting deletes its rows; a trigger flags the entry and deletes AI entries the user never kept (suggested/dismissed) once no source is left |
+| `calendar_events` | Upcoming events from connected calendars (v10), replaced per source on each sync: `source_id`, `uid` (one per occurrence), title, `starts_at`/`ends_at` (RFC 3339 UTC), `all_day`, location, `join_url`, `attendees` JSON `[{name, email}]`, calendar name. No descriptions |
 | `settings` | Key → JSON value |
 | `privacy_events` | Local audit log: recording started/stopped/recovered, `recording_started_by_detection`, deletions, `summarized_locally`, `translated_locally`, `asked_locally` (scope and passage count, never the question), `memory_suggested_locally`, `memory_cleared`, `brief_prepared_locally`, `exported` (what was exported, never the content) |
 
@@ -62,7 +63,9 @@ old translation. v6 (`migration_006.sql`) adds `intel_translations`. v7
 meetings. v8 (`migration_008.sql`) adds `search_passages`, `search_vec` and
 `search_index_state`; sqlite-vec is compiled in and registered before any
 connection opens (`semantic::register_vec`). v9 (`migration_009.sql`) adds
-`memory_entries` and `memory_sources` with the invalidation trigger. Deleting a meeting removes its
+`memory_entries` and `memory_sources` with the invalidation trigger. v10 (`migration_010.sql`) adds
+`calendar_events`, and `meetings.calendar_event` / `meetings.calendar_attendees` (the event a recording
+started during and its attendees, used only as speaker-name suggestions). Deleting a meeting removes its
 keyword rows, passages and vectors; deleting Wisp Search clears all vectors.
 
 ## Rules
@@ -110,5 +113,6 @@ keyword rows, passages and vectors; deleting Wisp Search clears all vectors.
 | `updates.checkDaily` | daily update check (default `true`) |
 | `updates.autoInstall` | install updates without asking, at a quiet moment (default `false`) |
 | `updates.lastCheck` | RFC 3339 time of the last update check |
+| `calendar.sources` | connected calendars: `[{id, kind (macos/ics/google/microsoft), name, enabled, lastSync, error, events}]`; their links and tokens are in the keychain (`calendar:<id>`) |
 | `user.profile` | your profile: `{name, role, team, email, avatar, asked}`; avatar is a ≤400 KB PNG/JPEG/WebP data URL (resized to 256 px) |
 | `app.lastSeenVersion` | for the “What’s new” dialog |

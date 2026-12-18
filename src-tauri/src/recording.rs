@@ -173,8 +173,20 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
     }
     crate::storage_guard::check_before_recording(&state)?;
 
-    let title = title.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).unwrap_or_else(default_title);
+    // The calendar event on now names the meeting (unless the user typed a
+    // different title) and remembers who was invited, for naming speakers.
+    let event = crate::calendar::event_for_recording(&state, title.as_deref());
+    let title = title
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .or_else(|| event.as_ref().map(|e| e.title.clone()))
+        .unwrap_or_else(default_title);
     let meeting = state.db()?.create_meeting(&title, source, "recording")?;
+    if let Some(e) = &event {
+        if let Err(err) = state.db()?.set_meeting_calendar(&meeting.id, &e.title, &e.attendees) {
+            tracing::warn!(error = %err, "calendar event not linked to the meeting");
+        }
+    }
 
     let mic = match start_track(&state, &meeting.id, Source::Microphone, input_device(&state)) {
         Ok(t) => t,

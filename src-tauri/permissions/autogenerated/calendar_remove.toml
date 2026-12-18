@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-calendar-remove"
+description = "Enables the calendar_remove command without any pre-configured scope."
+commands.allow = ["calendar_remove"]
+
+[[permission]]
+identifier = "deny-calendar-remove"
+description = "Denies the calendar_remove command without any pre-configured scope."
+commands.deny = ["calendar_remove"]

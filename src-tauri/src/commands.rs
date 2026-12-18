@@ -954,3 +954,65 @@ pub async fn update_install(app: AppHandle) -> AppResult<()> {
 pub fn update_set_options(app: AppHandle, check_daily: Option<bool>, auto_install: Option<bool>) -> AppResult<crate::updates::UpdateStatus> {
     crate::updates::set_options(&app, check_daily, auto_install)
 }
+
+// ---- calendars (read-only) -----------------------------------------------------------------
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> AppResult<T> + Send + 'static) -> AppResult<T> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| crate::error::AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub fn calendar_status(state: State<'_, AppState>) -> crate::calendar::CalendarStatus {
+    crate::calendar::status(&state)
+}
+
+/// `kind`: `system` (macOS Calendar), `google` or `microsoft`. Waits for the
+/// permission prompt or the browser sign-in.
+#[tauri::command]
+pub async fn calendar_connect(app: AppHandle, kind: String) -> AppResult<crate::calendar::CalendarStatus> {
+    blocking(move || match kind.as_str() {
+        "system" => crate::calendar::connect_system(&app),
+        other => crate::calendar::sign_in(&app, other),
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn calendar_add_link(app: AppHandle, name: String, url: String) -> AppResult<crate::calendar::CalendarStatus> {
+    blocking(move || crate::calendar::add_link(&app, &name, &url)).await
+}
+
+#[tauri::command]
+pub async fn calendar_remove(app: AppHandle, id: String) -> AppResult<crate::calendar::CalendarStatus> {
+    blocking(move || crate::calendar::remove(&app, &id)).await
+}
+
+#[tauri::command]
+pub async fn calendar_set_enabled(app: AppHandle, id: String, enabled: bool) -> AppResult<crate::calendar::CalendarStatus> {
+    blocking(move || crate::calendar::set_enabled(&app, &id, enabled)).await
+}
+
+#[tauri::command]
+pub async fn calendar_sync(app: AppHandle) -> AppResult<crate::calendar::CalendarStatus> {
+    blocking(move || {
+        crate::calendar::sync(&app, None);
+        Ok(crate::calendar::status(&app.state::<AppState>()))
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn calendar_upcoming(state: State<'_, AppState>, days: Option<i64>) -> AppResult<Vec<crate::calendar::Upcoming>> {
+    crate::calendar::upcoming(&state, days.unwrap_or(2))
+}
+
+#[tauri::command]
+pub fn calendar_join(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    crate::calendar::join(&state, &id)
+}
+
+/// Attendee names from the meeting's calendar event, to offer when naming speakers.
+#[tauri::command]
+pub fn calendar_attendee_hints(state: State<'_, AppState>, meeting_id: String) -> AppResult<Vec<String>> {
+    crate::calendar::attendee_hints(&state, &meeting_id)
+}

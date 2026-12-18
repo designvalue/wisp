@@ -12,7 +12,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [workspace]
 members = ["crates/wisp-audio", "crates/wisp-llm", "crates/wisp-llm-engine",
-    "crates/wisp-cloud", "crates/wisp-crypto", "crates/wisp-export", "crates/wisp-models", "crates/wisp-storage", "crates/wisp-transcription"]
+    "crates/wisp-calendar", "crates/wisp-cloud", "crates/wisp-crypto", "crates/wisp-export", "crates/wisp-models", "crates/wisp-storage", "crates/wisp-transcription"]
 resolver = "2"
 
 [workspace.package]
@@ -23,6 +23,7 @@ license = "Apache-2.0"
 [dependencies]
 # The master key lives in the system keychain (MIT/Apache-2.0).
 zeroize = "1.8"
+wisp-calendar = { path = "crates/wisp-calendar" }
 wisp-cloud = { path = "crates/wisp-cloud" }
 # MCP server for AI apps the user runs (Apache-2.0).
 rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io", "macros"] }

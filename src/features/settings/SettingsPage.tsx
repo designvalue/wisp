@@ -11,6 +11,7 @@ import { ProfileForm } from "../profile/ProfileForm";
 import { UpdateSettings } from "../updates/UpdateSettings";
 import { AiSettings } from "./AiSettings";
 import { CloudSettings } from "./CloudSettings";
+import { CalendarSettings } from "../calendar/CalendarSettings";
 import { DetectionSettings } from "./DetectionSettings";
 import { TranscriptionSettings } from "./TranscriptionSettings";
 
@@ -86,6 +87,8 @@ export function SettingsPage() {
       >
         <AudioSetup />
       </Section>
+
+      <CalendarSettings />
 
       <DetectionSettings settings={settings} />
 

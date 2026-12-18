@@ -597,6 +597,14 @@ function SpeakersPanel({
     for (const s of transcript) if (s.speakerId) m.set(s.speakerId, (m.get(s.speakerId) ?? 0) + 1);
     return m;
   }, [transcript]);
+  // Names from the calendar event, offered as suggestions only.
+  const meetingId = speakers[0]?.meetingId;
+  const [hints, setHints] = useState<string[]>([]);
+  useEffect(() => {
+    if (!meetingId) return;
+    ipc.calendarAttendeeHints(meetingId).then(setHints).catch(() => setHints([]));
+  }, [meetingId]);
+  const unused = hints.filter((h) => !speakers.some((sp) => sp.displayName?.trim().toLowerCase() === h.toLowerCase()));
 
   const rename = async (sp: Speaker, name: string) => {
     if (name.trim() === (sp.displayName ?? "")) return;
@@ -632,6 +640,14 @@ function SpeakersPanel({
           <X size={14} />
         </button>
       </div>
+      {unused.length > 0 && (
+        <div className="mb-2 px-1 text-[12px] text-ink-3">Invited: {unused.join(", ")}</div>
+      )}
+      <datalist id="speaker-hints">
+        {unused.map((h) => (
+          <option key={h} value={h} />
+        ))}
+      </datalist>
       <ul className="space-y-1">
         {speakers.map((sp) => (
           <li key={sp.id} className="flex items-center gap-2 rounded-lg px-1 py-1">
@@ -640,6 +656,7 @@ function SpeakersPanel({
               key={sp.displayName ?? ""}
               defaultValue={sp.displayName ?? ""}
               placeholder={sp.label}
+              list={unused.length > 0 ? "speaker-hints" : undefined}
               aria-label={`Name for ${sp.label}`}
               onBlur={(e) => rename(sp, e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
