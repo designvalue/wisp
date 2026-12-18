@@ -1,6 +1,16 @@
-import { AudioLines, Bell, Check, ChevronRight, Clock, Info, Keyboard, Palette, Power, Scale } from "lucide-react";
+import {
+  AudioLines,
+  Bell,
+  Check,
+  ChevronRight,
+  Clock,
+  Info,
+  Palette,
+  Power,
+  Scale,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { Kbd, Section, Segmented, SettingRow, ShortcutKeys, Switch } from "../../components/ui";
+import { Keys, Section, Segmented, SettingRow, ShortcutKeys, Switch } from "../../components/ui";
 import { formatBytes } from "../../lib/format";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp, type Theme } from "../../stores/app";
@@ -123,26 +133,24 @@ export function SettingsPage() {
             </Section>
 
             <Section title="Shortcuts">
-              <SettingRow icon={<Keyboard size={17} />} title="Start or stop recording" hint="Works from anywhere, even when Wisp is in the background.">
-                <ShortcutKeys />
-              </SettingRow>
-              {SHORTCUTS.map((g) => (
-                <div key={g.group} className="setting-row py-3.5">
-                  <div className="pb-1.5 text-[12.5px] font-medium text-ink-3">{g.group}</div>
-                  <dl className="space-y-1.5">
-                    {g.keys.map(([keys, what]) => (
-                      <div key={what} className="flex items-center justify-between gap-6 text-[13.5px]">
-                        <dt className="text-ink-2">{what}</dt>
-                        <dd className="flex shrink-0 gap-1">
-                          {keys.map((k) => (
-                            <Kbd key={k}>{k}</Kbd>
-                          ))}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ))}
+              <table className="w-full text-[13.5px]">
+                <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-dashed [&>tr+tr]:border-line">
+                  <tr>
+                    <td className="py-2.5 pr-4">Start or stop recording, from anywhere</td>
+                    <td className="py-2.5 text-right">
+                      <ShortcutKeys />
+                    </td>
+                  </tr>
+                  {SHORTCUTS.map(({ keys, what }) => (
+                    <tr key={what}>
+                      <td className="py-2.5 pr-4">{what}</td>
+                      <td className="py-2.5 text-right">
+                        {keys.length ? <Keys keys={keys} /> : <span className="text-[12.5px] text-ink-3">Double-click</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </Section>
           </>
         )}
@@ -306,35 +314,23 @@ export function SettingsPage() {
   );
 }
 
-const MOD = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
+const MAC = /Mac/.test(navigator.platform);
+const MOD = MAC ? "⌘" : "Ctrl";
+const RETURN = MAC ? "↩" : "Enter";
+const SHIFT = MAC ? "⇧" : "Shift";
 
 /** Every keyboard shortcut in Wisp besides the recording one (which can be unavailable). */
-const SHORTCUTS: { group: string; keys: [string[], string][] }[] = [
-  {
-    group: "In Wisp",
-    keys: [
-      [[`${MOD}K`], "Search your meetings"],
-      [[`${MOD},`], "Open Settings"],
-      [["Esc"], "Close a dialog or menu"],
-    ],
-  },
-  {
-    group: "When typing",
-    keys: [
-      [["Return"], "Ask Wisp AI your question"],
-      [["Shift", "Return"], "New line in a question"],
-      [["Return"], "Save a transcript line you are editing"],
-      [["Esc"], "Cancel editing a transcript line"],
-    ],
-  },
-  {
-    group: "Sidebar divider (click it first)",
-    keys: [
-      [["←", "→"], "Make the sidebar narrower or wider"],
-      [["Home", "End"], "Narrowest or widest sidebar"],
-      [["Double-click"], "Default width"],
-    ],
-  },
+const SHORTCUTS: { keys: string[]; what: string }[] = [
+  { keys: [MOD, "K"], what: "Search your meetings" },
+  { keys: [MOD, ","], what: "Open Settings" },
+  { keys: ["esc"], what: "Close a dialog or menu" },
+  { keys: [RETURN], what: "Ask Wisp AI your question" },
+  { keys: [SHIFT, RETURN], what: "New line in a question" },
+  { keys: [RETURN], what: "Save a transcript line you’re editing" },
+  { keys: ["esc"], what: "Stop editing a transcript line" },
+  { keys: ["←", "→"], what: "Resize the sidebar (click the divider first)" },
+  { keys: ["Home", "End"], what: "Narrowest or widest sidebar" },
+  { keys: [], what: "Default sidebar width (on the divider)" },
 ];
 
 const PRIVACY_POINTS = [
