@@ -1,19 +1,18 @@
 import clsx from "clsx";
-import { ChevronsUpDown, FileText, LockKeyhole, LogOut, Power, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsUpDown, LockKeyhole, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, Segmented } from "../../components/ui";
 import { signOut } from "../../lib/signout";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp, type Theme } from "../../stores/app";
 import type { AppLockStatus } from "../../types";
 import { Avatar, ProfileForm } from "./ProfileForm";
 
-const isMac = /Mac/.test(navigator.platform);
-const mod = isMac ? "⌘" : "Ctrl ";
+const mod = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
 
 /**
- * You, at the foot of the sidebar. The menu holds everything about you and
- * the app: your profile, Settings, appearance, sign out and quit.
+ * You, at the foot of the sidebar. A short menu: your profile, Settings,
+ * theme and sign out. Everything else lives in Settings; Quit is in the
+ * menu bar and the Wisp menu (⌘Q).
  */
 export function ProfileMenu() {
   const { profile, navigate, theme, setTheme, toast, recording } = useApp();
@@ -33,31 +32,17 @@ export function ProfileMenu() {
     setOpen(false);
     setEditing(false);
   };
-  const go = (fn: () => void) => () => {
+  const then = (fn: () => unknown) => async () => {
     close();
-    fn();
+    try {
+      await fn();
+    } catch (e) {
+      toast(errorMessage(e));
+    }
   };
 
   const name = profile?.name.trim();
-  const detail = [profile?.role, profile?.team].map((s) => s?.trim()).filter(Boolean).join(", ");
-
-  const doSignOut = async () => {
-    close();
-    try {
-      await signOut();
-    } catch (e) {
-      toast(errorMessage(e));
-    }
-  };
-
-  const quit = async () => {
-    close();
-    try {
-      await ipc.quitApp();
-    } catch (e) {
-      toast(errorMessage(e));
-    }
-  };
+  const sub = profile?.email?.trim() || [profile?.role, profile?.team].map((s) => s?.trim()).filter(Boolean).join(", ") || "On this computer only";
 
   return (
     <div className="relative">
@@ -80,73 +65,55 @@ export function ProfileMenu() {
           <div className="fixed inset-0 z-30" onClick={close} aria-hidden />
           <div
             role={editing ? "dialog" : "menu"}
-            aria-label={editing ? "Your profile" : "Profile and app"}
-            className="absolute bottom-full left-0 z-40 mb-2 w-[300px] rounded-xl border border-line bg-panel p-1.5 shadow-xl"
+            aria-label={editing ? "Your profile" : "Account"}
+            className={clsx(
+              "menu-in absolute bottom-full left-0 z-40 mb-2 origin-bottom-left rounded-2xl border border-line bg-panel p-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.35)]",
+              editing ? "w-[320px]" : "w-[264px]",
+            )}
           >
             {editing ? (
-              <div className="p-2.5">
-                <div className="mb-3 text-[14px] font-semibold">Your profile</div>
-                <ProfileForm autoFocus={!name} onSaved={close} extraActions={<Button variant="ghost" type="button" onClick={() => setEditing(false)}>Back</Button>} />
+              <div>
+                <button onClick={() => setEditing(false)} className="flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] text-ink-2 hover:text-ink">
+                  <ChevronLeft size={15} /> Profile
+                </button>
+                <div className="px-2.5 pb-2.5 pt-1">
+                  <ProfileForm compact autoFocus={!name} onSaved={close} />
+                </div>
               </div>
             ) : (
               <>
-                <div className="flex items-center gap-3 px-2.5 pb-2.5 pt-2">
-                  <Avatar profile={profile} size={36} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium">{name || "Add your name"}</div>
-                    <div className="flex items-center gap-1 truncate text-[12px] text-ink-3">
-                      {detail || (
-                        <>
-                          <ShieldCheck size={12} className="shrink-0 text-ok" /> Kept on this computer only
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <Button variant="secondary" size="sm" className="mx-1 mb-1.5 w-[calc(100%-0.5rem)]" onClick={() => setEditing(true)}>
-                  <UserRound size={14} /> {name ? "Edit profile" : "Add your profile"}
-                </Button>
+                <button
+                  role="menuitem"
+                  onClick={() => setEditing(true)}
+                  className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-sunken"
+                >
+                  <Avatar profile={profile} size={32} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-medium">{name || "Add your name"}</span>
+                    <span className="block truncate text-[12px] text-ink-3">{sub}</span>
+                  </span>
+                  <ChevronRight size={14} className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                </button>
 
-                <Divider />
-                <Item icon={<Settings size={15} />} label="Settings" hint={`${mod},`} onClick={go(() => navigate({ name: "settings" }))} />
-                <Item icon={<FileText size={15} />} label="Release notes" onClick={go(() => navigate({ name: "releases" }))} />
-                <div className="flex h-10 items-center justify-between gap-2 px-2.5 text-[13.5px] text-ink-2">
-                  <span>Appearance</span>
-                  <Segmented<Theme>
-                    label="Appearance"
-                    value={theme}
-                    onChange={setTheme}
-                    options={[
-                      { label: "Auto", value: "system" },
-                      { label: "Light", value: "light" },
-                      { label: "Dark", value: "dark" },
-                    ]}
-                  />
+                <Rule />
+                <Item icon={<Settings size={15} />} label="Settings" hint={`${mod},`} onClick={then(() => navigate({ name: "settings" }))} />
+                <div className="flex h-9 items-center gap-2.5 px-2.5 text-[13.5px]">
+                  <span className="text-ink-3">{themeIcon(theme)}</span>
+                  <span className="flex-1">Theme</span>
+                  <ThemeToggle value={theme} onChange={setTheme} />
                 </div>
 
-                <Divider />
+                <Rule />
                 {lock?.enabled ? (
                   <Item
                     icon={<LogOut size={15} />}
                     label="Sign out"
-                    detail={recording.active ? "Recording continues in the menu bar" : "Locks Wisp until you sign in"}
-                    onClick={doSignOut}
+                    title={recording.active ? "Recording continues in the menu bar" : "Locks Wisp until you sign in"}
+                    onClick={then(signOut)}
                   />
                 ) : lock?.available ? (
-                  <Item
-                    icon={<LockKeyhole size={15} />}
-                    label="Set up sign-in"
-                    detail={`Ask for ${lock.method} when Wisp opens`}
-                    onClick={go(() => navigate({ name: "settings", section: "privacy" }))}
-                  />
+                  <Item icon={<LockKeyhole size={15} />} label="Set up sign-in" onClick={then(() => navigate({ name: "settings", section: "privacy" }))} />
                 ) : null}
-                <Item
-                  icon={<Power size={15} />}
-                  label="Quit Wisp"
-                  detail={recording.active ? "Stops and saves the recording first" : undefined}
-                  hint={`${mod}Q`}
-                  onClick={quit}
-                />
               </>
             )}
           </div>
@@ -156,19 +123,54 @@ export function ProfileMenu() {
   );
 }
 
-function Divider() {
-  return <div className="mx-1 my-1 h-px bg-line" />;
+function themeIcon(t: Theme) {
+  return t === "light" ? <Sun size={15} /> : t === "dark" ? <Moon size={15} /> : <Monitor size={15} />;
 }
 
-function Item({ icon, label, detail, hint, onClick }: { icon: ReactNode; label: string; detail?: string; hint?: string; onClick: () => void }) {
+/** Three small icon buttons: follow the system, light, dark. */
+function ThemeToggle({ value, onChange }: { value: Theme; onChange: (t: Theme) => void }) {
+  const options: { v: Theme; label: string }[] = [
+    { v: "system", label: "Match system" },
+    { v: "light", label: "Light" },
+    { v: "dark", label: "Dark" },
+  ];
   return (
-    <button role="menuitem" onClick={onClick} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] text-ink hover:bg-sunken">
+    <div role="radiogroup" aria-label="Theme" className="flex items-center rounded-lg bg-sunken p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.v}
+          role="radio"
+          aria-checked={value === o.v}
+          aria-label={o.label}
+          title={o.label}
+          onClick={() => onChange(o.v)}
+          className={clsx(
+            "inline-flex h-6 w-7 items-center justify-center rounded-md transition-colors",
+            value === o.v ? "bg-canvas text-ink shadow-sm" : "text-ink-3 hover:text-ink",
+          )}
+        >
+          {o.v === "system" ? <Monitor size={13} /> : o.v === "light" ? <Sun size={13} /> : <Moon size={13} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Rule() {
+  return <div className="mx-2.5 my-1 h-px bg-line" />;
+}
+
+function Item({ icon, label, hint, title, onClick }: { icon: ReactNode; label: string; hint?: string; title?: string; onClick: () => void }) {
+  return (
+    <button
+      role="menuitem"
+      title={title}
+      onClick={onClick}
+      className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13.5px] text-ink hover:bg-sunken"
+    >
       <span className="text-ink-3">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block">{label}</span>
-        {detail && <span className="block truncate text-[12px] text-ink-3">{detail}</span>}
-      </span>
-      {hint && <span className="text-[12px] text-ink-3">{hint}</span>}
+      <span className="flex-1">{label}</span>
+      {hint && <span className="text-[12px] tabular-nums text-ink-3">{hint}</span>}
     </button>
   );
 }

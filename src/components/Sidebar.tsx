@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { Brain, CheckSquare, ClipboardList, Home, Library, MessageCircle, PanelLeft, Search } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { events, ipc } from "../services/ipc";
+import { SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "../lib/sidebar";
 import { useApp, type Route } from "../stores/app";
 import { ProfileMenu } from "../features/profile/ProfileMenu";
 import { SpaceList } from "../features/spaces/SpaceList";
@@ -59,14 +60,83 @@ function useMemorySuggestions() {
   return n;
 }
 
+/**
+ * The divider between the sidebar and the page: drag to resize, double-click
+ * for the default width, or focus it and use the arrow keys.
+ */
+function ResizeHandle() {
+  const { sidebarWidth, setSidebarWidth } = useApp();
+  const [dragging, setDragging] = useState(false);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebarWidth;
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    setDragging(true);
+    document.body.style.cursor = "col-resize";
+    const move = (ev: PointerEvent) => setSidebarWidth(startW + ev.clientX - startX);
+    const up = (ev: PointerEvent) => {
+      setSidebarWidth(startW + ev.clientX - startX, true);
+      setDragging(false);
+      document.body.style.cursor = "";
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 40 : 10;
+    if (e.key === "ArrowLeft") setSidebarWidth(sidebarWidth - step, true);
+    else if (e.key === "ArrowRight") setSidebarWidth(sidebarWidth + step, true);
+    else if (e.key === "Home") setSidebarWidth(SIDEBAR_MIN, true);
+    else if (e.key === "End") setSidebarWidth(SIDEBAR_MAX, true);
+    else return;
+    e.preventDefault();
+  };
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-valuemin={SIDEBAR_MIN}
+      aria-valuemax={SIDEBAR_MAX}
+      aria-valuenow={sidebarWidth}
+      tabIndex={0}
+      title="Drag to resize. Double-click to reset."
+      onPointerDown={onPointerDown}
+      onDoubleClick={() => setSidebarWidth(SIDEBAR_DEFAULT, true)}
+      onKeyDown={onKeyDown}
+      className="group absolute inset-y-0 -right-[4px] z-20 w-[8px] cursor-col-resize select-none focus-visible:outline-none"
+    >
+      <span
+        aria-hidden
+        className={clsx(
+          "absolute inset-y-0 left-[3px] w-[2px] transition-colors",
+          dragging ? "bg-accent" : "bg-transparent group-hover:bg-accent/50 group-focus-visible:bg-accent",
+        )}
+      />
+    </div>
+  );
+}
+
 export function Sidebar() {
   const { route, navigate, meetings } = useApp();
   const openActions = meetings.reduce((n, m) => n + m.openActions, 0);
   const is = (name: Route["name"]) => route.name === name;
   const memorySuggestions = useMemorySuggestions();
+  const width = useApp((s) => s.sidebarWidth);
 
   return (
-    <aside className="flex w-[248px] shrink-0 flex-col border-r border-line bg-panel">
+    <aside style={{ width }} className="relative flex shrink-0 flex-col border-r border-line bg-panel">
+      <ResizeHandle />
       {/* Room for the macOS window controls; also a drag handle. */}
       <div data-tauri-drag-region className="flex h-12 shrink-0 items-center justify-end pl-[78px] pr-2.5">
         <WindowTools />

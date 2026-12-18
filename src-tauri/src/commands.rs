@@ -1059,12 +1059,6 @@ pub fn app_sign_out(app: AppHandle) -> AppResult<crate::applock::AppLockStatus> 
     crate::applock::sign_out(&app)
 }
 
-/// Quits Wisp, saving a recording in progress first (same as the menu bar).
-#[tauri::command]
-pub fn quit_app(app: AppHandle) {
-    crate::tray::quit(&app);
-}
-
 // ---- spaces: groups of meetings -------------------------------------------------------------
 
 /// The space new recordings go to: the one picked in the sidebar ("all" or

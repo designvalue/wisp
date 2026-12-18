@@ -54,11 +54,14 @@ export function ProfileForm({
   submitLabel = "Save",
   extraActions,
   autoFocus,
+  compact,
 }: {
   onSaved?: () => void;
   submitLabel?: string;
   extraActions?: React.ReactNode;
   autoFocus?: boolean;
+  /** Fields only, without the explanations (the profile menu; Settings shows them). */
+  compact?: boolean;
 }) {
   const { profile, saveProfile, toast } = useApp();
   const [draft, setDraft] = useState<UserProfile>(profile ?? EMPTY_PROFILE);
@@ -97,7 +100,7 @@ export function ProfileForm({
           aria-label={draft.avatar ? "Change picture" : "Add a picture"}
           title={draft.avatar ? "Change picture" : "Add a picture"}
         >
-          <Avatar profile={draft} size={64} />
+          <Avatar profile={draft} size={compact ? 48 : 64} />
           {!draft.avatar && !draft.name && <Camera size={20} className="absolute inset-0 m-auto text-accent" />}
           <span className="absolute inset-0 hidden items-center justify-center rounded-full bg-black/40 text-white group-hover:flex">
             <Camera size={18} />
@@ -105,7 +108,7 @@ export function ProfileForm({
         </button>
         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/heic" className="hidden" onChange={pick} />
         <div className="text-ink-3">
-          <div>A picture is optional.</div>
+          <div>{compact ? "Add a picture" : "A picture is optional."}</div>
           {draft.avatar && (
             <button type="button" className="mt-1 inline-flex items-center gap-1 text-ink-2 hover:text-rec" onClick={() => setDraft({ ...draft, avatar: null })}>
               <Trash2 size={12} /> Remove picture
@@ -116,7 +119,7 @@ export function ProfileForm({
       <label className="block">
         <span className="text-ink-2">Your name</span>
         <input value={draft.name} onChange={set("name")} autoFocus={autoFocus} maxLength={60} placeholder="e.g. Priya Raman" className={FIELD} />
-        <span className="mt-1 block text-[12px] text-ink-3">Shown instead of “You” on your own lines, and used for your action items.</span>
+        {!compact && <span className="mt-1 block text-[12px] text-ink-3">Shown instead of “You” on your own lines, and used for your action items.</span>}
       </label>
       <div className="flex gap-3">
         <label className="block flex-1">
@@ -132,10 +135,14 @@ export function ProfileForm({
         <span className="text-ink-2">Email</span>
         <input type="email" value={draft.email} onChange={set("email")} maxLength={120} placeholder="you@example.com" className={FIELD} />
       </label>
-      <p className="text-[12px] leading-relaxed text-ink-3">
-        Kept only on this computer, encrypted with your meetings. Your name labels your own lines, so it goes with a transcript you export or send to a
-        cloud provider you approve. Role and team only help Wisp AI on this computer; your email appears only in exports you make.
-      </p>
+      {compact ? (
+        <p className="text-[12px] text-ink-3">Kept on this computer, encrypted.</p>
+      ) : (
+        <p className="text-[12px] leading-relaxed text-ink-3">
+          Kept only on this computer, encrypted with your meetings. Your name labels your own lines, so it goes with a transcript you export or send to a
+          cloud provider you approve. Role and team only help Wisp AI on this computer; your email appears only in exports you make.
+        </p>
+      )}
       <div className="flex items-center justify-end gap-2 pt-1">
         {extraActions}
         <Button type="submit" variant="primary" disabled={saving}>

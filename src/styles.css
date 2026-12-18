@@ -121,3 +121,19 @@ textarea,
   background: hsl(var(--h) 45% 55% / 0.2);
   color: hsl(var(--h) 65% 74%);
 }
+
+/* Menus open with a quick scale-and-fade from their anchor. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+.menu-in {
+  animation: menu-in 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-in {
+    animation: none;
+  }
+}
