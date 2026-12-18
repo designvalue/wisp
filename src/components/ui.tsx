@@ -109,12 +109,29 @@ export function EmptyState({ icon, title, children }: { icon: ReactNode; title: 
   );
 }
 
-export function Section({ id, title, description, children }: { id?: string; title: string; description?: string; children: ReactNode }) {
+/**
+ * A group on a Settings page: a heading, an optional line of explanation,
+ * and its controls in a card. `plain` drops the card (for content that
+ * brings its own boxes, like model lists).
+ */
+export function Section({
+  id,
+  title,
+  description,
+  children,
+  plain,
+}: {
+  id?: string;
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+  plain?: boolean;
+}) {
   return (
-    <section id={id} className="scroll-mt-4 border-b border-line py-6 last:border-0">
-      <h2 className="text-[15px] font-semibold">{title}</h2>
-      {description && <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-2">{description}</p>}
-      <div className="mt-4">{children}</div>
+    <section id={id} className="scroll-mt-6">
+      <h2 className="text-[14px] font-medium text-ink-2">{title}</h2>
+      {description && <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-ink-3">{description}</p>}
+      <div className={plain ? "mt-3" : "settings-card mt-3 rounded-2xl border border-line bg-panel px-5 py-2"}>{children}</div>
     </section>
   );
 }
@@ -209,15 +226,28 @@ export function Switch({
   );
 }
 
-/** A labelled settings row with a control on the right. */
-export function SettingRow({ htmlFor, title, hint, children }: { htmlFor?: string; title: string; hint?: ReactNode; children: ReactNode }) {
+/** A settings row: optional icon, title and hint on the left, the control on the right. */
+export function SettingRow({
+  htmlFor,
+  icon,
+  title,
+  hint,
+  children,
+}: {
+  htmlFor?: string;
+  icon?: ReactNode;
+  title: string;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-between gap-6 py-2 text-[13.5px]">
-      <label htmlFor={htmlFor} className="min-w-0">
+    <div className="setting-row flex items-center gap-4 py-3.5 text-[14px]">
+      {icon && <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sunken text-ink-2">{icon}</span>}
+      <label htmlFor={htmlFor} className="min-w-0 flex-1">
         {title}
-        {hint && <div className="text-[12px] leading-snug text-ink-3">{hint}</div>}
+        {hint && <div className="mt-0.5 text-[12.5px] leading-snug text-ink-3">{hint}</div>}
       </label>
-      {children}
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }

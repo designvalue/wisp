@@ -56,9 +56,10 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
   const threadOptions = info ? [0, ...[2, 4, 6, 8, 12, 16].filter((n) => n <= info.cpuThreads)] : [0];
 
   return (
-    <div id="settings-ai">
+    <div id="settings-ai" className="space-y-10">
       <Section
-        title="Wisp AI"
+        plain
+        title="Summary model"
         description="Writes summaries, decisions and action items from your transcripts, on this computer. Every item links to what was said, and suggested actions wait for your confirmation. Nothing is sent anywhere."
       >
         {info && !info.engineAvailable && (
@@ -66,14 +67,14 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
             The AI engine is missing from this copy of Wisp. Reinstall Wisp to restore it.
           </p>
         )}
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
           {ctl.llm.map((m) => (
             <ModelRow key={m.id} m={m} ctl={ctl} emphasize={m.recommended && installed.length === 0} />
           ))}
         </ul>
         {info?.planError && <p className="mt-2 text-[12.5px] text-rec">{info.planError}</p>}
 
-        <div className="mt-3 divide-y divide-line">
+        <div className="settings-card mt-4 rounded-2xl border border-line bg-panel px-5 py-2">
           <SettingRow
             htmlFor="ai-auto"
             title="Summarize automatically"
@@ -215,10 +216,11 @@ function SearchModelSection({ ctl }: { ctl: ReturnType<typeof useModels> }) {
   if (!ctl.search.length) return null;
   return (
     <Section
+      plain
       title="Wisp Search"
       description="Finds meetings by meaning, not only exact words, in any language, and lets you ask Wisp AI questions about your meetings with answers that point to what was said. Indexing runs on this computer."
     >
-      <ul className="divide-y divide-line rounded-xl border border-line">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
         {ctl.search.map((m) => (
           <ModelRow key={m.id} m={m} ctl={ctl} emphasize={false} selectable={false} />
         ))}

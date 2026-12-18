@@ -64,7 +64,7 @@ function useMemorySuggestions() {
  * The divider between the sidebar and the page: drag to resize, double-click
  * for the default width, or focus it and use the arrow keys.
  */
-function ResizeHandle() {
+export function ResizeHandle() {
   const { sidebarWidth, setSidebarWidth } = useApp();
   const [dragging, setDragging] = useState(false);
 

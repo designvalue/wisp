@@ -47,7 +47,7 @@ export function CloudSettings() {
   const updateProvider = (p: ProviderConfig) => save({ ...s, providers: s.providers.map((x) => (x.id === p.id ? p : x)) });
 
   return (
-    <div id="settings-cloud">
+    <div id="settings-cloud" className="space-y-10">
       <Section
         title="Cloud AI (optional)"
         description="Use your own API key with Claude, OpenAI, Gemini or a compatible server for some tasks. Off by default. Only text is sent, never audio, and Wisp asks before each meeting goes to a provider for the first time."
@@ -65,7 +65,7 @@ export function CloudSettings() {
                 <ProviderCard key={p.id} p={p} hasKey={view.keys.includes(p.id)} onChange={updateProvider} onKeys={setView} />
               ))}
             </div>
-            <div className="mt-5 text-[13px] font-medium">Where each task runs</div>
+            <div className="mt-5 pb-1 text-[12.5px] font-medium text-ink-3">Where each task runs</div>
             {TASKS.map(({ task, label }) => (
               <SettingRow key={task} title={label}>
                 <select
@@ -83,7 +83,7 @@ export function CloudSettings() {
                 </select>
               </SettingRow>
             ))}
-            <div className="mt-5 text-[13px] font-medium">Hide before sending</div>
+            <div className="mt-5 pb-1 text-[12.5px] font-medium text-ink-3">Hide before sending</div>
             <SettingRow title="Email addresses">
               <Switch checked={s.redact.emails} onChange={(v) => save({ ...s, redact: { ...s.redact, emails: v } })} label="Hide email addresses" />
             </SettingRow>

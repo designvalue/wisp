@@ -71,10 +71,10 @@ export function ReleaseNotesPage() {
   return (
     <div className="mx-auto max-w-2xl px-8 py-10">
       <button
-        onClick={() => navigate({ name: "settings" })}
+        onClick={() => navigate({ name: "settings", section: "about" })}
         className="-ml-2 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
       >
-        <ArrowLeft size={15} /> Settings
+        <ArrowLeft size={15} /> About Wisp
       </button>
       <h1 className="mt-3 font-display text-[30px] leading-tight tracking-tight">Release notes</h1>
       <p className="mt-1 text-[13px] text-ink-2">What changed in each version of Wisp.</p>

@@ -70,8 +70,11 @@ pub struct Meeting {
     pub space_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
-    /// Number of open (not completed/cancelled) action items.
+    /// Open (not completed/cancelled) actions the user has: their own and
+    /// confirmed suggestions. Matches the global Actions list.
     pub open_actions: i64,
+    /// Open AI suggestions waiting for the user's review on the meeting.
+    pub suggested_actions: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -402,7 +405,9 @@ pub struct Db {
 const MEETING_COLUMNS: &str = "m.id, m.title, m.status, m.source, m.started_at, m.ended_at, \
      m.duration_ms, m.favorite, m.archived, m.folder, m.created_at, m.updated_at, \
      (SELECT COUNT(*) FROM action_items a WHERE a.meeting_id = m.id \
-        AND a.status NOT IN ('completed', 'cancelled')) AS open_actions, m.space_id";
+        AND a.confirmed = 1 AND a.status NOT IN ('completed', 'cancelled')) AS open_actions, m.space_id, \
+     (SELECT COUNT(*) FROM action_items a WHERE a.meeting_id = m.id \
+        AND a.confirmed = 0 AND a.status NOT IN ('completed', 'cancelled')) AS suggested_actions";
 
 const ACTION_COLUMNS: &str = "a.id, a.meeting_id, m.title, a.title, a.owner, a.due_date, a.status, \
      a.origin, a.confirmed, a.source_segment_ids, a.created_at, a.updated_at";
@@ -423,6 +428,7 @@ fn meeting_from_row(r: &Row<'_>) -> rusqlite::Result<Meeting> {
         updated_at: r.get(11)?,
         open_actions: r.get(12)?,
         space_id: r.get(13)?,
+        suggested_actions: r.get(14)?,
     })
 }
 

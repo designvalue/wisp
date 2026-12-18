@@ -29,7 +29,7 @@ export function SignInSetting() {
   };
 
   return (
-    <div className="mb-4">
+    <div>
       <SettingRow
         htmlFor="require-login"
         title="Sign in when Wisp opens"

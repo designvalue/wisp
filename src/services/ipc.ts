@@ -213,7 +213,8 @@ export const ipc = {
   calendarSetApp: (kind: "google" | "microsoft", clientId: string, clientSecret?: string) =>
     invoke<CalendarStatus>("calendar_set_app", { kind, clientId, clientSecret }),
   calendarClearApp: (kind: "google" | "microsoft") => invoke<CalendarStatus>("calendar_clear_app", { kind }),
-  calendarOpenGuide: () => invoke<void>("calendar_open_guide"),
+  /** Opens a fixed page in the browser: the full guide, or Google's or Microsoft's console. */
+  calendarOpenGuide: (page: "guide" | "google" | "microsoft") => invoke<void>("calendar_open_guide", { page }),
   calendarAttendeeHints: (meetingId: string) => invoke<string[]>("calendar_attendee_hints", { meetingId }),
   getProfile: () => invoke<UserProfile>("get_profile"),
   saveProfile: (profile: UserProfile) => invoke<UserProfile>("save_profile", { profile }),

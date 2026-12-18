@@ -260,7 +260,7 @@ export function TranscriptView({
             Wisp transcribes on this computer, so it needs a speech model once. It is a one-time download, checked for
             integrity.
           </p>
-          <Button variant="primary" className="mt-4" onClick={() => navigate({ name: "settings" })}>
+          <Button variant="primary" className="mt-4" onClick={() => navigate({ name: "settings", section: "transcription" })}>
             Choose a model
           </Button>
         </EmptyState>

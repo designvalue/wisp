@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react";
+import { CalendarClock, Download, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { Button, SettingRow, Switch } from "../../components/ui";
 import { useUpdates } from "./useUpdates";
@@ -28,9 +28,12 @@ export function UpdateSettings() {
             : `Last checked ${when(status.lastCheck)}.`;
 
   return (
-    <div className="mt-4 space-y-1">
-      <div className="flex items-center justify-between gap-4 text-[13.5px]">
-        <div className="min-w-0 text-ink-2">{line}</div>
+    <>
+      <div className="setting-row flex items-center gap-4 py-3.5 text-[14px]">
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sunken text-ink-2">
+          <RefreshCw size={17} />
+        </span>
+        <div className="min-w-0 flex-1 text-ink-2">{line}</div>
         {status.version && status.stage !== "upToDate" && status.stage !== "checking" ? (
           <Button size="sm" variant="primary" disabled={status.stage === "downloading" || status.stage === "installing"} onClick={() => install()}>
             Install and restart
@@ -43,6 +46,7 @@ export function UpdateSettings() {
       </div>
       <SettingRow
         htmlFor="update-daily"
+        icon={<CalendarClock size={17} />}
         title="Check for updates daily"
         hint="Asks github.com once a day whether a newer Wisp exists. Only Wisp’s version and your system type are sent; nothing about your meetings."
       >
@@ -50,11 +54,12 @@ export function UpdateSettings() {
       </SettingRow>
       <SettingRow
         htmlFor="update-auto"
+        icon={<Download size={17} />}
         title="Install updates automatically"
         hint="Downloads in the background and restarts Wisp when nothing is recording and you aren’t using the window. Off: Wisp asks first."
       >
         <Switch id="update-auto" checked={status.autoInstall} disabled={!status.checkDaily} onChange={(v) => setOptions({ autoInstall: v })} />
       </SettingRow>
-    </div>
+    </>
   );
 }
