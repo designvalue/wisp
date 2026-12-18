@@ -26,6 +26,8 @@ pub struct TranslateOptions {
     pub language: String,
     /// Run even on battery (same field as summaries, so the queue's waits apply).
     pub run_now: bool,
+    /// Where to run: "local", a provider id, or None for the default route.
+    pub engine: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -39,7 +41,7 @@ pub struct ProgressEvent {
     pub language: String,
 }
 
-pub fn enqueue(app: &AppHandle, meeting_id: &str, language: &str, run_now: bool) -> AppResult<Job> {
+pub fn enqueue(app: &AppHandle, meeting_id: &str, language: &str, run_now: bool, engine: Option<String>) -> AppResult<Job> {
     let language = language.trim();
     if language.is_empty() || language.chars().count() > 40 || language.eq_ignore_ascii_case("auto") {
         return Err(AppError::msg("Choose a language to translate into"));
@@ -48,16 +50,20 @@ pub fn enqueue(app: &AppHandle, meeting_id: &str, language: &str, run_now: bool)
     if state.active()?.as_ref().is_some_and(|a| a.meeting_id == meeting_id) {
         return Err(AppError::msg("Stop the recording before translating it"));
     }
-    if active_model(&state)?.is_none() {
-        return Err(AppError::msg(NO_MODEL));
-    }
-    if engine_path().is_none() {
-        return Err(AppError::msg(NO_ENGINE));
+    if let Some(p) = crate::cloud::provider_for(&state, crate::cloud::Task::Translate, engine.as_deref()) {
+        crate::cloud::check_approved(&state, crate::cloud::Task::Translate, &p, &[meeting_id.to_string()])?;
+    } else {
+        if active_model(&state)?.is_none() {
+            return Err(AppError::msg(NO_MODEL));
+        }
+        if engine_path().is_none() {
+            return Err(AppError::msg(NO_ENGINE));
+        }
     }
     if state.db()?.transcript(meeting_id)?.is_empty() {
         return Err(AppError::msg("This meeting has no transcript yet. Transcribe it first."));
     }
-    let json = serde_json::to_string(&TranslateOptions { language: language.to_string(), run_now }).map_err(|e| AppError::msg(e.to_string()))?;
+    let json = serde_json::to_string(&TranslateOptions { language: language.to_string(), run_now, engine }).map_err(|e| AppError::msg(e.to_string()))?;
     let job = state.db()?.enqueue_job_with(meeting_id, JOB_KIND, false, Some(&json))?;
     crate::transcription::wake(app);
     Ok(job)
@@ -68,7 +74,7 @@ pub fn enqueue(app: &AppHandle, meeting_id: &str, language: &str, run_now: bool)
 pub fn after_summary(app: &AppHandle, meeting_id: &str) {
     let lang = app.state::<AppState>().db().ok().and_then(|db| db.translation_language(meeting_id).ok().flatten());
     if let Some(lang) = lang {
-        if let Err(e) = enqueue(app, meeting_id, &lang, false) {
+        if let Err(e) = enqueue(app, meeting_id, &lang, false, None) {
             tracing::info!(error = %e, "summary not translated");
         }
     }
@@ -80,9 +86,7 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
     if options.language.trim().is_empty() {
         return Err(AppError::msg("No language was chosen for this translation"));
     }
-    let model = active_model(&state)?.ok_or_else(|| AppError::msg(NO_MODEL))?;
-    let engine = engine_path().ok_or_else(|| AppError::msg(NO_ENGINE))?;
-    let plan = plan(&state, &model)?;
+    let cloud = crate::cloud::provider_for(&state, crate::cloud::Task::Translate, options.engine.as_deref());
     let lang = options.language.clone();
 
     // What still needs translating. Same language: only what has no
@@ -122,15 +126,29 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
     };
     emit("loading", 0);
     let started = std::time::Instant::now();
-    let mut proc = EngineProcess::spawn(&engine, crate::models::store(&state).path(&model), plan.settings).map_err(AppError::msg)?;
-    let killer = proc.killer();
-    set_killer(Arc::new(move || killer.kill()));
+    let (mut proc, model_name, ctx) = match &cloud {
+        Some(p) => {
+            let backend = crate::cloud::backend(&state, crate::cloud::Task::Translate, p, std::slice::from_ref(&job.meeting_id))?;
+            (crate::cloud::Engine::Cloud(Box::new(backend)), String::new(), crate::cloud::CLOUD_CTX)
+        }
+        None => {
+            let model = active_model(&state)?.ok_or_else(|| AppError::msg(NO_MODEL))?;
+            let engine = engine_path().ok_or_else(|| AppError::msg(NO_ENGINE))?;
+            let plan = plan(&state, &model)?;
+            let proc = EngineProcess::spawn(&engine, crate::models::store(&state).path(&model), plan.settings).map_err(AppError::msg)?;
+            let killer = proc.killer();
+            set_killer(Arc::new(move || killer.kill()));
+            (crate::cloud::Engine::Local(proc), model.name.clone(), plan.settings.ctx_size)
+        }
+    };
     let cancelled = || cancel.load(Ordering::Relaxed);
     if cancelled() {
         return Err(AppError::msg("cancelled"));
     }
     let mut save_err: Option<AppError> = None;
 
+    // Run in a block so a cloud send is logged even when it stops early.
+    let outcome = (|| -> AppResult<(usize, usize)> {
     // 1. Transcript lines (this also sets the meeting's translation language).
     let mut n_lines = 0;
     if !lines.is_empty() {
@@ -138,7 +156,7 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
             &mut proc,
             &lines,
             &lang,
-            plan.settings.ctx_size,
+            ctx,
             translate::Progress {
                 on_lines: &mut |done, _| emit("translating", (done * 100 / total) as i32),
                 cancelled: &cancelled,
@@ -171,7 +189,7 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
             &mut proc,
             &items,
             &lang,
-            plan.settings.ctx_size,
+            ctx,
             translate::Progress {
                 on_lines: &mut |done, _| emit("translating", ((offset + done) * 100 / total) as i32),
                 cancelled: &cancelled,
@@ -194,12 +212,26 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         // translation is still worth keeping.
         n_intel = r.unwrap_or(0);
     }
+    Ok((n_lines, n_intel))
+    })();
+    if let crate::cloud::Engine::Cloud(c) = &proc {
+        let what = match &outcome {
+            Ok((l, i)) => format!("{l} line(s) and {i} summary item(s) into {lang}"),
+            Err(_) => format!("into {lang}; stopped before finishing"),
+        };
+        crate::cloud::log_sent(&state, crate::cloud::Task::Translate, Some(&job.meeting_id), c, &what);
+    }
+    let (n_lines, n_intel) = outcome?;
+    let local = matches!(proc, crate::cloud::Engine::Local(_));
     drop(proc);
     if let Some(e) = save_err {
         return Err(e);
     }
     if n_lines + n_intel == 0 {
         return Err(AppError::msg("The AI model didn't return a usable translation. Try again, or choose a larger model in Settings → Wisp AI."));
+    }
+    if !local {
+        return Ok(n_lines + n_intel);
     }
     state.db()?.log_privacy_event(
         "translated_locally",
@@ -208,7 +240,7 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
             "{n_lines} of {} line(s) and {n_intel} of {} summary item(s) into {lang} with {} on this computer ({:.0}s); nothing left this device",
             lines.len(),
             intel.len(),
-            model.name,
+            model_name,
             started.elapsed().as_secs_f64()
         )),
     )?;

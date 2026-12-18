@@ -5,12 +5,24 @@
 
 use std::time::Instant;
 
-use crate::intel::{self, Draft, LineRef, MeetingIntel, ModelMetadata, DRAFT_GRAMMAR};
+use crate::intel::{self, Draft, LineRef, MeetingIntel, ModelMetadata, DRAFT_OUTPUT};
 use crate::prompts::{self, PROMPT_VERSION};
 use crate::protocol::defuse;
 
-/// Any engine that can count tokens and complete a chat (local today; the
-/// optional external providers of the final build plug in here too).
+/// What an answer must look like: a GBNF grammar for the local engine and
+/// the same shape as JSON Schema for cloud providers (which need an object
+/// at the top: `array_root` answers are sent wrapped as `{"items": [...]}`
+/// and unwrapped again by the provider adapter).
+#[derive(Debug, Clone, Copy)]
+pub struct Output {
+    pub name: &'static str,
+    pub grammar: &'static str,
+    pub schema: &'static str,
+    pub array_root: bool,
+}
+
+/// Any engine that can count tokens and complete a chat: the local engine,
+/// or an optional cloud provider (wisp-cloud).
 pub trait Backend {
     fn count_tokens(&mut self, texts: &[String]) -> std::result::Result<Vec<u32>, String>;
     #[allow(clippy::too_many_arguments)]
@@ -18,7 +30,7 @@ pub trait Backend {
         &mut self,
         system: &str,
         user: &str,
-        grammar: &str,
+        output: &Output,
         max_tokens: u32,
         temperature: f32,
         seed: u32,
@@ -155,7 +167,7 @@ fn attempt(
     progress: &mut dyn FnMut(u32, u32),
 ) -> Result<Option<Draft>> {
     for (temperature, seed) in [(0.2f32, 17u32), (0.6, 4242)] {
-        let g = backend.generate(system, user, DRAFT_GRAMMAR, max_tokens, temperature, seed, progress).map_err(HarnessError::Engine)?;
+        let g = backend.generate(system, user, &DRAFT_OUTPUT, max_tokens, temperature, seed, progress).map_err(HarnessError::Engine)?;
         if let Some(d) = intel::parse_draft(&g.text) {
             return Ok(Some(check(d)));
         }
@@ -303,7 +315,7 @@ mod tests {
             &mut self,
             _system: &str,
             user: &str,
-            _grammar: &str,
+            _output: &Output,
             _max: u32,
             _t: f32,
             _s: u32,

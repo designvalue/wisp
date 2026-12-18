@@ -2,6 +2,15 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  ApprovalRequest,
+  CloudPreview,
+  CloudSettings,
+  CloudTask,
+  CloudView,
+  HandoffPrompt,
+  McpInfo,
+  ChatGptStatus,
+  McpSettings,
   EncryptionStatus,
   LockStatus,
   MemoryEntry,
@@ -105,7 +114,7 @@ export const ipc = {
     invoke<Job>("transcribe_meeting", { meetingId, replaceEdits }),
   getIntelligence: (meetingId: string) => invoke<IntelligenceView>("get_intelligence", { meetingId }),
   summarizeMeeting: (meetingId: string, options: SummaryOptions = {}) =>
-    invoke<Job>("summarize_meeting", { meetingId, options }),
+    approving(() => invoke<Job>("summarize_meeting", { meetingId, options })),
   cancelSummary: (meetingId: string) => invoke<void>("cancel_summary", { meetingId }),
   setDecisionStatus: (id: string, status: "confirmed" | "suggested") => invoke<void>("set_decision_status", { id, status }),
   deleteDecision: (id: string) => invoke<void>("delete_decision", { id }),
@@ -117,17 +126,17 @@ export const ipc = {
   revealInFolder: (path: string) => invoke<void>("reveal_in_folder", { path }),
   search: (query: SearchQuery) => invoke<SearchResults>("search", { query }),
   searchStatus: () => invoke<SearchStatus>("search_status"),
-  ask: (request: AskRequest) => invoke<AskResult>("ask", { request }),
+  ask: (request: AskRequest) => approving(() => invoke<AskResult>("ask", { request })),
   memoryOverview: () => invoke<MemoryOverview>("memory_overview"),
   createMemory: (entry: NewMemory) => invoke<MemoryEntry>("create_memory", { entry }),
   updateMemory: (id: string, patch: MemoryPatch) => invoke<MemoryEntry>("update_memory", { id, patch }),
   deleteMemory: (id: string) => invoke<void>("delete_memory", { id }),
   clearMemory: () => invoke<number>("clear_memory"),
-  suggestMemories: (meetingId: string) => invoke<Job>("suggest_memories", { meetingId }),
+  suggestMemories: (meetingId: string) => approving(() => invoke<Job>("suggest_memories", { meetingId })),
   knownPeople: () => invoke<string[]>("known_people"),
   prepareBrief: (request: PrepRequest) => invoke<PrepBrief>("prepare_brief", { request }),
-  translateMeeting: (meetingId: string, language: string, runNow = false) =>
-    invoke<Job>("translate_meeting", { meetingId, language, runNow }),
+  translateMeeting: (meetingId: string, language: string, runNow = false, engine: string | null = null) =>
+    approving(() => invoke<Job>("translate_meeting", { meetingId, language, runNow, engine })),
   cancelTranslation: (meetingId: string) => invoke<void>("cancel_translation", { meetingId }),
   clearTranslation: (meetingId: string) => invoke<void>("clear_translation", { meetingId }),
   detectionStatus: () => invoke<DetectionStatus>("detection_status"),
@@ -140,7 +149,64 @@ export const ipc = {
   renameSpeaker: (speakerId: string, name: string) => invoke<void>("rename_speaker", { speakerId, name }),
   mergeSpeakers: (from: string, into: string) => invoke<void>("merge_speakers", { from, into }),
   cancelTranscription: (meetingId: string) => invoke<void>("cancel_transcription", { meetingId }),
+
+  // Cloud AI (off by default), manual handoff and the MCP server.
+  cloudSettings: () => invoke<CloudView>("cloud_settings"),
+  saveCloudSettings: (settings: CloudSettings) => invoke<CloudView>("save_cloud_settings", { settings }),
+  setProviderKey: (provider: string, key: string) => invoke<CloudView>("set_provider_key", { provider, key }),
+  testProvider: (provider: string) => invoke<string[]>("test_provider", { provider }),
+  cloudPreview: (task: CloudTask, provider: string, meetingIds: string[]) =>
+    invoke<CloudPreview>("cloud_preview", { task, provider, meetingIds }),
+  cloudApprove: (task: CloudTask, provider: string, meetingIds: string[]) => invoke<void>("cloud_approve", { task, provider, meetingIds }),
+  cloudForgetApprovals: () => invoke<number>("cloud_forget_approvals"),
+  handoffPrompt: (meetingId: string, template: string | null, language: string | null) =>
+    invoke<HandoffPrompt>("handoff_prompt", { meetingId, template, language }),
+  handoffImport: (meetingId: string, template: string | null, language: string | null, answer: string) =>
+    invoke<number>("handoff_import", { meetingId, template, language, answer }),
+  mcpInfo: () => invoke<McpInfo>("mcp_info"),
+  saveMcpSettings: (settings: McpSettings) => invoke<McpInfo>("save_mcp_settings", { settings }),
+  setMeetingShared: (meetingId: string, shared: boolean) => invoke<McpInfo>("set_meeting_shared", { meetingId, shared }),
+  chatgptStatus: () => invoke<ChatGptStatus>("chatgpt_status"),
+  chatgptSignIn: () => invoke<ChatGptStatus>("chatgpt_sign_in"),
+  chatgptSignOut: () => invoke<boolean>("chatgpt_sign_out"),
+  chatgptWelcomed: () => invoke<void>("chatgpt_welcomed"),
+  chatgptManageUsage: () => invoke<void>("chatgpt_manage_usage"),
 };
+
+// ---- approval before text leaves the device -----------------------------------------
+
+const NEEDS_APPROVAL = "needs-approval:";
+
+/** The approval a cloud task is waiting for, if this error is one. */
+export function approvalNeeded(e: unknown): ApprovalRequest | null {
+  const m = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+  if (!m.startsWith(NEEDS_APPROVAL)) return null;
+  try {
+    return JSON.parse(m.slice(NEEDS_APPROVAL.length)) as ApprovalRequest;
+  } catch {
+    return null;
+  }
+}
+
+type Asker = (req: ApprovalRequest) => Promise<boolean>;
+let asker: Asker | null = null;
+/** The approval dialog registers itself here. */
+export function setApprovalAsker(a: Asker | null) {
+  asker = a;
+}
+
+/** Runs `call`; if a meeting must be approved for a provider first, asks, records it and tries once more. */
+async function approving<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (e) {
+    const req = approvalNeeded(e);
+    if (!req || !asker) throw e;
+    if (!(await asker(req))) throw "Nothing was sent.";
+    await invoke<void>("cloud_approve", { task: req.task, provider: req.provider, meetingIds: req.meetingIds });
+    return await call();
+  }
+}
 
 export const events = {
   onRecordingState: (cb: (s: RecordingStatus) => void) =>
@@ -179,4 +245,8 @@ export type { UnlistenFn };
 /** Recordings are encrypted on disk; Wisp decrypts them for playback. */
 export const audioSrc = (recordingId: string) => convertFileSrc(recordingId, "wisp-audio");
 
-export const errorMessage = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
+export const errorMessage = (e: unknown) => {
+  const m = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+  // A job that stopped for approval reads as a plain sentence.
+  return m.startsWith("needs-approval:") ? "Waiting for your approval to send this meeting to the cloud AI you chose. Run it again to review." : m;
+};

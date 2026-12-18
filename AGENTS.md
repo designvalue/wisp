@@ -45,6 +45,10 @@ src-tauri/                Tauri 2 shell (Rust)
   src/export.rs           builds wisp-export input from the DB; runs exports off the UI thread
   src/knowledge.rs        search by meaning: index jobs, interactive engine (search + Ask AI), hybrid search, Ask AI
   src/memory.rs           memory suggestion jobs after summaries; Memory page overview
+  src/cloud.rs            optional cloud AI: settings, keys (keychain), routing, approval per meeting, Engine (local|cloud)
+  src/chatgpt.rs          Continue with ChatGPT: browser sign-in on 127.0.0.1, tokens in the keychain, refresh, sign-out
+  src/handoff.rs          manual handoff: copy prompt, import a pasted answer through the same checks
+  src/mcp.rs              MCP server (`wisp --mcp`, rmcp stdio): shared meetings, read tools, optional summary write
   src/prep.rs             preparation briefs (related meetings, sections from the DB, cited overview)
   src/transcription.rs    transcription job queue, final pass (per channel, echo removal) and live pass
   src/worker.rs           speech-engine child process (`wisp --wisp-worker`, JSON lines; key sent via `Unlock`)
@@ -63,6 +67,8 @@ src-tauri/                Tauri 2 shell (Rust)
                              memory.rs (memory suggestion prompt + evidence checks)
   crates/wisp-llm-engine  `wisp-llm` sidecar binary: llama.cpp (llama-cpp-2, Metal on macOS), GBNF output;
                              built by src-tauri/build.rs and bundled via `bundle.externalBin`
+  crates/wisp-cloud       cloud backends (Claude SDK, OpenAI Responses, Gemini Interactions, compatible), redaction,
+                             chatgpt.rs (PKCE, ID-token check, streamed Responses); ADR 0008
   crates/wisp-export      pure exports: MD/TXT/JSON/CSV/SRT/VTT, PDF (Typst, system fonts), DOCX, XLSX,
                              WAV/FLAC (streamed), complete-meeting ZIP
   crates/wisp-models      model registry (compiled in), resumable sha256-verified downloads

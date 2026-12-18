@@ -10,6 +10,7 @@ import { RecordingBar } from "../features/recording/RecordingBar";
 import { RELEASES, ReleaseNotesPage, WhatsNewDialog } from "../features/releases/ReleaseNotes";
 import { LicensesPage } from "../features/settings/LicensesPage";
 import { AskPage } from "../features/ask/AskPage";
+import { ApprovalDialog } from "../features/cloud/ApprovalDialog";
 import { MemoryPage } from "../features/memory/MemoryPage";
 import { PreparePage } from "../features/prepare/PreparePage";
 import { SearchPage } from "../features/search/SearchPage";
@@ -159,6 +160,7 @@ export function App() {
         </div>
       </main>
       {whatsNew.length > 0 && <WhatsNewDialog releases={whatsNew} onClose={dismissWhatsNew} />}
+      <ApprovalDialog />
       <Toasts />
     </div>
   );

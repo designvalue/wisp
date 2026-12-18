@@ -21,6 +21,14 @@ string ::= "\"" ( [^"\\\x00-\x1f] | "\\" ( ["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-f
 ws ::= [ \t\n]{0,2}
 "#;
 
+pub const MEMORY_SCHEMA: &str = r#"{"type":"object","additionalProperties":false,"required":["items"],
+"properties":{"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["kind","subject","detail","refs"],
+  "properties":{"kind":{"type":"string","enum":["person","project","topic","term"]},"subject":{"type":"string"},
+  "detail":{"type":"string"},"refs":{"type":"array","items":{"type":"string"}}}}}}}"#;
+
+pub const MEMORY_OUTPUT: crate::harness::Output =
+    crate::harness::Output { name: "memory", grammar: MEMORY_GRAMMAR, schema: MEMORY_SCHEMA, array_root: false };
+
 const OVERHEAD: u32 = 900;
 const MAX_OUTPUT: u32 = 1200;
 /// Facts kept from one meeting at most.
@@ -148,7 +156,7 @@ pub fn extract(backend: &mut dyn Backend, input: &MeetingInput, ctx: u32, cancel
         let user = user_prompt(input, range.clone(), &lines);
         let mut got = None;
         for (temperature, seed) in [(0.2, 7), (0.0, 0)] {
-            let out = backend.generate(&system, &user, MEMORY_GRAMMAR, MAX_OUTPUT, temperature, seed, &mut |_, _| {})?;
+            let out = backend.generate(&system, &user, &MEMORY_OUTPUT, MAX_OUTPUT, temperature, seed, &mut |_, _| {})?;
             if let Some(f) = check(&out.text, input, range.clone()) {
                 got = Some(f);
                 break;
@@ -219,7 +227,7 @@ mod tests {
         fn count_tokens(&mut self, texts: &[String]) -> Result<Vec<u32>, String> {
             Ok(texts.iter().map(|_| 10).collect())
         }
-        fn generate(&mut self, _: &str, _: &str, _: &str, _: u32, _: f32, _: u32, _: &mut dyn FnMut(u32, u32)) -> Result<Generated, String> {
+        fn generate(&mut self, _: &str, _: &str, _: &crate::harness::Output, _: u32, _: f32, _: u32, _: &mut dyn FnMut(u32, u32)) -> Result<Generated, String> {
             Ok(Generated { text: self.0.remove(0).into(), finished: true })
         }
     }

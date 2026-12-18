@@ -6,10 +6,13 @@
 //! See docs/ARCHITECTURE.md.
 
 mod audio_protocol;
+mod chatgpt;
+mod cloud;
 mod commands;
 mod detection;
 mod error;
 mod export;
+mod handoff;
 mod intelligence;
 mod models;
 mod notify;
@@ -20,6 +23,7 @@ mod storage_guard;
 mod tray;
 mod transcription;
 mod knowledge;
+mod mcp;
 mod memory;
 mod prep;
 mod translation;
@@ -27,6 +31,7 @@ mod vault;
 mod worker;
 
 pub use worker::{worker_main, WORKER_ARG};
+pub use mcp::{main as mcp_main, ARG as MCP_ARG};
 
 use tauri::{Manager, RunEvent, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -261,6 +266,23 @@ pub fn run() {
             commands::search,
             commands::search_status,
             commands::ask,
+            commands::cloud_settings,
+            commands::save_cloud_settings,
+            commands::set_provider_key,
+            commands::test_provider,
+            commands::cloud_preview,
+            commands::cloud_approve,
+            commands::cloud_forget_approvals,
+            commands::chatgpt_status,
+            commands::chatgpt_sign_in,
+            commands::chatgpt_sign_out,
+            commands::chatgpt_welcomed,
+            commands::chatgpt_manage_usage,
+            commands::handoff_prompt,
+            commands::handoff_import,
+            commands::mcp_info,
+            commands::save_mcp_settings,
+            commands::set_meeting_shared,
             commands::memory_overview,
             commands::create_memory,
             commands::update_memory,

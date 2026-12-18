@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-handoff-prompt"
+description = "Enables the handoff_prompt command without any pre-configured scope."
+commands.allow = ["handoff_prompt"]
+
+[[permission]]
+identifier = "deny-handoff-prompt"
+description = "Denies the handoff_prompt command without any pre-configured scope."
+commands.deny = ["handoff_prompt"]

@@ -103,6 +103,18 @@
 - [ ] Sweep plain `.wav` files no meeting points to
 - [x] Released v0.7.0
 
+## Done — final build: optional external AI (v0.8.0)
+
+- [x] `wisp-cloud`: Claude (anthropic SDK), OpenAI Responses, Gemini Interactions, OpenAI-compatible Chat Completions; JSON Schema structured output from the same `Output` as the local grammar
+- [x] Continue with ChatGPT: PKCE on 127.0.0.1, dynamic client registration, RS256 ID-token check, rotating refresh (serialized), revoke on sign-out, plan notices (ADR 0008)
+- [x] Routing per task + "Run with" on the meeting page; approval per meeting and provider enforced in Rust; redaction; privacy log of every send
+- [x] Manual handoff (copy prompt, paste answer, same validation)
+- [x] MCP server (`wisp --mcp`): shared or all meetings, read tools, optional validated summary write
+- [ ] MCP client (use other MCP servers from Wisp)
+- [ ] Test each provider with a real key, ChatGPT sign-in with a real account, and the MCP server from Claude Desktop
+- [ ] Usage page (tokens per provider over time)
+- [x] Released v0.8.0
+
 ## Next — later
 
 - [ ] Detection: test on Windows and Linux machines, and browser calls (Meet in Chrome/Safari) end to end on macOS

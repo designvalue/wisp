@@ -12,6 +12,23 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-18
+
+Wisp can now work with other AI when you choose to. Everything still runs on
+this computer unless you turn it on.
+
+### Added
+
+- **Cloud AI with your own access** (Settings → AI → Cloud AI): use Claude, OpenAI or Gemini with your own API key, any OpenAI-compatible server, or **your ChatGPT plan** with “Continue with ChatGPT”. Choose which tasks use them: summaries, translation, Ask AI or memory suggestions. Wisp AI on this computer stays the default.
+- **You approve before anything is sent.** The first time a meeting would go to a provider, Wisp shows what is sent and where, about how many tokens it is and what it may cost. Only text is sent, never audio. You can hide email addresses, phone numbers and speaker names before sending, and every send is listed in Settings → Privacy.
+- **Run with:** a meeting’s Summary tab lets you choose where this summary is made.
+- **Summarize with another AI tool:** copy a ready prompt, paste it into any AI tool you trust, then paste the answer back. Wisp checks every item against the transcript before saving it.
+- **Let AI apps use your meetings (MCP):** AI apps on this computer, like Claude Desktop, can read meetings you share with them. Turn it on in Settings, share a meeting with the robot button on its page, and copy the setup snippet. Saving summaries back is a separate switch, and audio is never available.
+
+### Changed
+
+- Ask AI and translation say where they run when you route them to a provider.
+
 ## [0.7.0] - 2026-12-18
 
 Wisp now encrypts your meetings on this computer, and is ready to install

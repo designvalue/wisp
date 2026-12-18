@@ -19,6 +19,12 @@ string ::= "\"" ( [^"\\\x00-\x1f] | "\\" ( ["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-f
 ws ::= [ \t\n]{0,2}
 "#;
 
+pub const ASK_SCHEMA: &str = r#"{"type":"object","additionalProperties":false,"required":["found","answer","sources"],
+"properties":{"found":{"type":"boolean"},"answer":{"type":"string"},"sources":{"type":"array","items":{"type":"integer"}}}}"#;
+
+pub const ASK_OUTPUT: crate::harness::Output =
+    crate::harness::Output { name: "answer", grammar: ASK_GRAMMAR, schema: ASK_SCHEMA, array_root: false };
+
 /// Room for instructions, the question and the answer.
 const OVERHEAD: u32 = 900;
 pub const MAX_ANSWER_TOKENS: u32 = 700;
@@ -160,7 +166,7 @@ pub fn ask(backend: &mut dyn Backend, question: &str, sources: &[Source], today:
     let (system, user) = messages(question, &sources[..used], today);
     let mut last = String::new();
     for (temperature, seed) in [(0.2, 11), (0.0, 0)] {
-        let out = backend.generate(&system, &user, ASK_GRAMMAR, MAX_ANSWER_TOKENS, temperature, seed, &mut |_, _| {})?;
+        let out = backend.generate(&system, &user, &ASK_OUTPUT, MAX_ANSWER_TOKENS, temperature, seed, &mut |_, _| {})?;
         if let Some(a) = parse(&out.text, used) {
             return Ok((a, used));
         }
@@ -219,7 +225,7 @@ mod tests {
         fn count_tokens(&mut self, texts: &[String]) -> Result<Vec<u32>, String> {
             Ok(texts.iter().map(|t| t.len() as u32 / 4).collect())
         }
-        fn generate(&mut self, _: &str, user: &str, _: &str, _: u32, _: f32, _: u32, _: &mut dyn FnMut(u32, u32)) -> Result<Generated, String> {
+        fn generate(&mut self, _: &str, user: &str, _: &crate::harness::Output, _: u32, _: f32, _: u32, _: &mut dyn FnMut(u32, u32)) -> Result<Generated, String> {
             self.1.push(user.to_string());
             Ok(Generated { text: self.0.remove(0).into(), finished: true })
         }

@@ -50,6 +50,8 @@ pub struct SummaryOptions {
     pub language: Option<String>,
     /// Run even on battery.
     pub run_now: bool,
+    /// Where to run: "local", a provider id, or None for the default route.
+    pub engine: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -219,17 +221,37 @@ pub fn enqueue(app: &AppHandle, meeting_id: &str, mut options: SummaryOptions) -
     if options.template.is_none() {
         options.template = str_setting(&state, SETTING_TEMPLATE);
     }
+    if let Some(p) = crate::cloud::provider_for(&state, crate::cloud::Task::Summary, options.engine.as_deref()) {
+        crate::cloud::check_approved(&state, crate::cloud::Task::Summary, &p, &[meeting_id.to_string()])?;
+    } else {
+        if active_model(&state)?.is_none() {
+            return Err(AppError::msg(NO_MODEL));
+        }
+        if engine_path().is_none() {
+            return Err(AppError::msg(NO_ENGINE));
+        }
+    }
     let json = serde_json::to_string(&options).map_err(|e| AppError::msg(e.to_string()))?;
     let job = state.db()?.enqueue_job_with(meeting_id, JOB_KIND, false, Some(&json))?;
     crate::transcription::wake(app);
     Ok(job)
 }
 
+
 /// Queues a summary after a transcript, if automatic summaries are on and a
 /// model and the engine are available. Never fails the caller.
 pub fn after_transcript(app: &AppHandle, meeting_id: &str) {
     let state = app.state::<AppState>();
-    if !auto_enabled(&state) || engine_path().is_none() || !matches!(active_model(&state), Ok(Some(_))) {
+    if !auto_enabled(&state) {
+        return;
+    }
+    if let Some(p) = crate::cloud::provider_for(&state, crate::cloud::Task::Summary, None) {
+        // Nothing is sent without approval: the meeting page offers to review it.
+        if !crate::cloud::approved(&state, meeting_id, &p, crate::cloud::Task::Summary) {
+            tracing::info!("summary waits for approval to send to {}", p.id);
+            return;
+        }
+    } else if engine_path().is_none() || !matches!(active_model(&state), Ok(Some(_))) {
         return;
     }
     if let Err(e) = enqueue(app, meeting_id, SummaryOptions::default()) {
@@ -295,9 +317,7 @@ fn title_to_save<'a>(old_title: &str, generated: &'a str) -> Option<&'a str> {
 pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: &dyn Fn(Arc<dyn Fn() + Send + Sync>)) -> AppResult<usize> {
     let state = app.state::<AppState>();
     let options: SummaryOptions = serde_json::from_str(&job.options).unwrap_or_default();
-    let model = active_model(&state)?.ok_or_else(|| AppError::msg(NO_MODEL))?;
-    let engine = engine_path().ok_or_else(|| AppError::msg(NO_ENGINE))?;
-    let plan = plan(&state, &model)?;
+    let cloud = crate::cloud::provider_for(&state, crate::cloud::Task::Summary, options.engine.as_deref());
     let (input, old_title) = input(&state, &job.meeting_id)?;
     if input.lines.is_empty() {
         return Err(AppError::msg("This meeting has no transcript yet. Transcribe it first."));
@@ -321,19 +341,31 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         }
     };
     emit("loading", 0, None);
-    let mut proc = EngineProcess::spawn(&engine, crate::models::store(&state).path(&model), plan.settings).map_err(AppError::msg)?;
-    let killer = proc.killer();
-    set_killer(Arc::new(move || killer.kill()));
+    // Where it runs: (engine, provider, model id, model name, context, answer tokens).
+    let (mut proc, provider, model_id, model_name, ctx_size, max_output_tokens) = match &cloud {
+        Some(p) => {
+            let backend = crate::cloud::backend(&state, crate::cloud::Task::Summary, p, std::slice::from_ref(&job.meeting_id))?;
+            let name = format!("{} ({})", p.kind.label(), p.model());
+            (crate::cloud::Engine::Cloud(Box::new(backend)), p.id.clone(), p.model(), name, crate::cloud::CLOUD_CTX, 4_000)
+        }
+        None => {
+            let model = active_model(&state)?.ok_or_else(|| AppError::msg(NO_MODEL))?;
+            let engine = engine_path().ok_or_else(|| AppError::msg(NO_ENGINE))?;
+            let plan = plan(&state, &model)?;
+            let mut proc = EngineProcess::spawn(&engine, crate::models::store(&state).path(&model), plan.settings).map_err(AppError::msg)?;
+            let killer = proc.killer();
+            set_killer(Arc::new(move || killer.kill()));
+            let emit = emit.clone();
+            proc.on_stage = Some(Box::new(move |stage, done, total| {
+                if stage == "loading" {
+                    emit("loading", (done * 100 / total.max(1)) as i32 / 10, None);
+                }
+            }));
+            (crate::cloud::Engine::Local(proc), "local".to_string(), model.id.clone(), model.name.clone(), plan.settings.ctx_size, plan.max_output_tokens)
+        }
+    };
     if cancel.load(Ordering::Relaxed) {
         return Err(AppError::msg("cancelled"));
-    }
-    {
-        let emit = emit.clone();
-        proc.on_stage = Some(Box::new(move |stage, done, total| {
-            if stage == "loading" {
-                emit("loading", (done * 100 / total.max(1)) as i32 / 10, None);
-            }
-        }));
     }
 
     let language = options.language.clone().or_else(|| str_setting(&state, SETTING_LANGUAGE)).filter(|l| l != "auto");
@@ -341,10 +373,10 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         template: options.template.clone().unwrap_or_else(|| "general".into()),
         custom_focus: options.custom_focus.clone(),
         language,
-        ctx_size: plan.settings.ctx_size,
-        max_output_tokens: plan.max_output_tokens,
-        provider: "local".into(),
-        model_id: model.id.clone(),
+        ctx_size,
+        max_output_tokens,
+        provider: provider.clone(),
+        model_id: model_id.clone(),
     };
     let mut progress = |stage: Stage, percent: i32| match stage {
         Stage::Preparing => emit("preparing", percent, None),
@@ -353,13 +385,46 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         Stage::Checking => emit("checking", percent, None),
     };
     let result = harness::summarize(&mut proc, &input, &opts, &mut progress);
+    if let crate::cloud::Engine::Cloud(c) = &proc {
+        let outcome = if result.is_ok() { "summary saved as AI suggestions" } else { "it failed; nothing was saved" };
+        crate::cloud::log_sent(&state, crate::cloud::Task::Summary, Some(&job.meeting_id), c, outcome);
+    }
     drop(proc);
     if cancel.load(Ordering::Relaxed) {
         return Err(AppError::msg("cancelled"));
     }
     let intel = result.map_err(|e| AppError::msg(e.to_string()))?;
 
-    let payload = serde_json::to_value(&intel).map_err(|e| AppError::msg(e.to_string()))?;
+    let mut db = state.db()?;
+    let saved = save(&mut db, &job.meeting_id, &old_title, &intel, &provider, &model_id)?;
+    if provider == "local" {
+        db.log_privacy_event(
+            "summarized_locally",
+            Some(&job.meeting_id),
+            Some(&format!(
+                "{} with {} on this computer ({} part(s), {:.0}s); {} suggested action(s), {} decision(s); nothing left this device",
+                intel.model_metadata.template,
+                model_name,
+                intel.model_metadata.chunks,
+                intel.model_metadata.millis as f64 / 1000.0,
+                saved.suggested_actions,
+                intel.decisions.len()
+            )),
+        )?;
+    }
+    Ok(saved.suggested_actions)
+}
+
+/// Saves a checked summary as AI suggestions (never over the user's edits).
+pub(crate) fn save(
+    db: &mut wisp_storage::Db,
+    meeting_id: &str,
+    old_title: &str,
+    intel: &wisp_llm::intel::MeetingIntel,
+    provider: &str,
+    model_id: &str,
+) -> AppResult<wisp_storage::IntelSaved> {
+    let payload = serde_json::to_value(intel).map_err(|e| AppError::msg(e.to_string()))?;
     let decisions: Vec<AiDecision> = intel
         .decisions
         .iter()
@@ -376,32 +441,17 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         })
         .collect();
     // A generated title replaces only the automatic one, never the user's.
-    let new_title = title_to_save(&old_title, &intel.title);
-    let mut db = state.db()?;
-    let saved = db.save_intelligence(
-        &job.meeting_id,
+    let new_title = title_to_save(old_title, &intel.title);
+    Ok(db.save_intelligence(
+        meeting_id,
         &payload,
-        "local",
-        &model.id,
+        provider,
+        model_id,
         &intel.model_metadata.prompt_version,
         &decisions,
         &actions,
         new_title,
-    )?;
-    db.log_privacy_event(
-        "summarized_locally",
-        Some(&job.meeting_id),
-        Some(&format!(
-            "{} with {} on this computer ({} part(s), {:.0}s); {} suggested action(s), {} decision(s); nothing left this device",
-            intel.model_metadata.template,
-            model.name,
-            intel.model_metadata.chunks,
-            intel.model_metadata.millis as f64 / 1000.0,
-            saved.suggested_actions,
-            intel.decisions.len()
-        )),
-    )?;
-    Ok(saved.suggested_actions)
+    )?)
 }
 
 #[cfg(test)]

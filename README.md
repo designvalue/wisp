@@ -5,10 +5,10 @@
 Wisp is an open-source, local-first AI meeting companion for macOS, Windows and
 Linux. It records your meetings without joining them as a bot, keeps the audio
 on your device, transcribes it with a local speech model, and summarizes it
-with an embedded local language model. No account,
-subscription, telemetry or cloud.
+with an embedded local language model. No account, subscription, telemetry
+or cloud, unless you choose to use your own AI provider.
 
-> **Status: alpha (v0.7).** Recording your microphone and the call audio (no
+> **Status: alpha (v0.8).** Recording your microphone and the call audio (no
 > bot) as two channels, local transcription with voice detection and speaker
 > labels (whisper.cpp + sherpa-onnx, multilingual), a live draft while
 > recording, on-device summaries, decisions and suggested action items linked
@@ -17,7 +17,10 @@ subscription, telemetry or cloud.
 > translation, search by words and meaning, Ask AI, memory and meeting
 > preparation. New in v0.7: the database and recordings are encrypted on the
 > device (key in the system keychain, with a recovery key), a security review,
-> a license audit and a macOS disk image. Windows and Linux packages are built
+> a license audit and a macOS disk image. New in v0.8: optional cloud AI with
+your own key (Claude, OpenAI, Gemini, compatible) or ChatGPT plan, approved
+per meeting and never with audio; a copy-and-paste handoff to any AI tool; and
+an MCP server so local AI apps can read meetings you share. Windows and Linux packages are built
 > by CI but not yet tested on hardware; builds are not signed yet. See
 > [docs/ROADMAP.md](docs/ROADMAP.md).
 

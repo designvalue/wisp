@@ -1,10 +1,10 @@
 [package]
 name = "wisp"
-version = "0.7.0"
+version = "0.8.0"
 description = "Wisp — open-source, local-first meeting intelligence"
 license = "Apache-2.0"
 edition = "2021"
-rust-version = "1.89"
+rust-version = "1.94.1"
 
 [lib]
 name = "wisp_lib"
@@ -12,17 +12,22 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [workspace]
 members = ["crates/wisp-audio", "crates/wisp-llm", "crates/wisp-llm-engine",
-    "crates/wisp-crypto", "crates/wisp-export", "crates/wisp-models", "crates/wisp-storage", "crates/wisp-transcription"]
+    "crates/wisp-cloud", "crates/wisp-crypto", "crates/wisp-export", "crates/wisp-models", "crates/wisp-storage", "crates/wisp-transcription"]
 resolver = "2"
 
 [workspace.package]
-version = "0.7.0"
+version = "0.8.0"
 edition = "2021"
 license = "Apache-2.0"
 
 [dependencies]
 # The master key lives in the system keychain (MIT/Apache-2.0).
 zeroize = "1.8"
+wisp-cloud = { path = "crates/wisp-cloud" }
+# MCP server for AI apps the user runs (Apache-2.0).
+rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io", "macros"] }
+tokio = { version = "1", features = ["rt", "io-std"] }
+dirs = "6"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 chrono = { version = "0.4.46", features = ["serde"] }
 hound = "3.5.1"

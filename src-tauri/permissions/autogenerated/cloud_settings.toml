@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cloud-settings"
+description = "Enables the cloud_settings command without any pre-configured scope."
+commands.allow = ["cloud_settings"]
+
+[[permission]]
+identifier = "deny-cloud-settings"
+description = "Denies the cloud_settings command without any pre-configured scope."
+commands.deny = ["cloud_settings"]

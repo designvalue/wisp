@@ -8,6 +8,7 @@ import type { EncryptionStatus, Settings, SystemInfo } from "../../types";
 import { AudioSetup } from "../audio/AudioSetup";
 import { RELEASES } from "../releases/ReleaseNotes";
 import { AiSettings } from "./AiSettings";
+import { CloudSettings } from "./CloudSettings";
 import { DetectionSettings } from "./DetectionSettings";
 import { TranscriptionSettings } from "./TranscriptionSettings";
 
@@ -87,6 +88,7 @@ export function SettingsPage() {
       />
 
       <AiSettings settings={settings} freeDisk={system?.freeDiskBytes ?? null} />
+      <CloudSettings />
 
       <Section
         title="Audio retention"

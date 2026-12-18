@@ -35,11 +35,15 @@ pub fn enqueue(app: &AppHandle, meeting_id: &str, run_now: bool) -> AppResult<Jo
     if state.active()?.as_ref().is_some_and(|a| a.meeting_id == meeting_id) {
         return Err(AppError::msg("Stop the recording first"));
     }
-    if active_model(&state)?.is_none() {
-        return Err(AppError::msg(NO_MODEL));
-    }
-    if engine_path().is_none() {
-        return Err(AppError::msg(NO_ENGINE));
+    if let Some(p) = crate::cloud::provider_for(&state, crate::cloud::Task::Memory, None) {
+        crate::cloud::check_approved(&state, crate::cloud::Task::Memory, &p, &[meeting_id.to_string()])?;
+    } else {
+        if active_model(&state)?.is_none() {
+            return Err(AppError::msg(NO_MODEL));
+        }
+        if engine_path().is_none() {
+            return Err(AppError::msg(NO_ENGINE));
+        }
     }
     if state.db()?.transcript(meeting_id)?.is_empty() {
         return Err(AppError::msg("This meeting has no transcript yet. Transcribe it first."));
@@ -62,19 +66,32 @@ pub fn after_summary(app: &AppHandle, meeting_id: &str) {
 
 pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: &dyn Fn(Arc<dyn Fn() + Send + Sync>)) -> AppResult<usize> {
     let state = app.state::<AppState>();
-    let model = active_model(&state)?.ok_or_else(|| AppError::msg(NO_MODEL))?;
-    let engine = engine_path().ok_or_else(|| AppError::msg(NO_ENGINE))?;
-    let plan = plan(&state, &model)?;
     let (input, _) = crate::intelligence::input(&state, &job.meeting_id)?;
     if input.lines.is_empty() {
         return Ok(0);
     }
     let started = std::time::Instant::now();
-    let mut proc = EngineProcess::spawn(&engine, crate::models::store(&state).path(&model), plan.settings).map_err(AppError::msg)?;
-    let killer = proc.killer();
-    set_killer(Arc::new(move || killer.kill()));
+    let (mut proc, model_name, ctx) = match crate::cloud::provider_for(&state, crate::cloud::Task::Memory, None) {
+        Some(p) => {
+            let backend = crate::cloud::backend(&state, crate::cloud::Task::Memory, &p, std::slice::from_ref(&job.meeting_id))?;
+            (crate::cloud::Engine::Cloud(Box::new(backend)), String::new(), crate::cloud::CLOUD_CTX)
+        }
+        None => {
+            let model = active_model(&state)?.ok_or_else(|| AppError::msg(NO_MODEL))?;
+            let engine = engine_path().ok_or_else(|| AppError::msg(NO_ENGINE))?;
+            let plan = plan(&state, &model)?;
+            let proc = EngineProcess::spawn(&engine, crate::models::store(&state).path(&model), plan.settings).map_err(AppError::msg)?;
+            let killer = proc.killer();
+            set_killer(Arc::new(move || killer.kill()));
+            (crate::cloud::Engine::Local(proc), model.name.clone(), plan.settings.ctx_size)
+        }
+    };
     let cancelled = || cancel.load(Ordering::Relaxed);
-    let facts = wisp_llm::memory::extract(&mut proc, &input, plan.settings.ctx_size, &cancelled);
+    let facts = wisp_llm::memory::extract(&mut proc, &input, ctx, &cancelled);
+    if let crate::cloud::Engine::Cloud(c) = &proc {
+        crate::cloud::log_sent(&state, crate::cloud::Task::Memory, Some(&job.meeting_id), c, "facts wait as suggestions");
+    }
+    let local = matches!(proc, crate::cloud::Engine::Local(_));
     drop(proc);
     if cancelled() {
         return Err(AppError::msg("cancelled"));
@@ -85,13 +102,17 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         .map(|f| MemorySuggestion { kind: f.kind, subject: f.subject, detail: f.detail, segment_ids: f.segment_ids })
         .collect();
     let added = state.db()?.save_memory_suggestions(&job.meeting_id, &items)?;
+    if !local {
+        changed(app);
+        return Ok(added);
+    }
     state.db()?.log_privacy_event(
         "memory_suggested_locally",
         Some(&job.meeting_id),
         Some(&format!(
             "{} fact(s) found, {added} new suggestion(s) with {} on this computer ({:.0}s); nothing left this device",
             items.len(),
-            model.name,
+            model_name,
             started.elapsed().as_secs_f64()
         )),
     )?;
