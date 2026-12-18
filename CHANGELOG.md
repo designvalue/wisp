@@ -12,6 +12,10 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ## [Unreleased]
 
+### Security
+
+- Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.
+
 ## [0.8.0] - 2026-12-18
 
 Wisp can now work with other AI when you choose to. Everything still runs on

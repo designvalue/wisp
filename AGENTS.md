@@ -69,7 +69,7 @@ src-tauri/                Tauri 2 shell (Rust)
                              built by src-tauri/build.rs and bundled via `bundle.externalBin`
   crates/wisp-cloud       cloud backends (Claude SDK, OpenAI Responses, Gemini Interactions, compatible), redaction,
                              chatgpt.rs (PKCE, ID-token check, streamed Responses); ADR 0008
-  crates/wisp-export      pure exports: MD/TXT/JSON/CSV/SRT/VTT, PDF (Typst, system fonts), DOCX, XLSX,
+  crates/wisp-export      pure exports: MD/TXT/JSON/CSV/SRT/VTT, PDF (Typst, system fonts), DOCX (own OOXML writer), XLSX,
                              WAV/FLAC (streamed), complete-meeting ZIP
   crates/wisp-models      model registry (compiled in), resumable sha256-verified downloads
   crates/wisp-crypto      keys (HKDF), sealed audio `.wav.enc` (ChaCha20-Poly1305 chunks), `open_wav` for both kinds

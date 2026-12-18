@@ -114,6 +114,8 @@
 - [ ] Test each provider with a real key, ChatGPT sign-in with a real account, and the MCP server from Claude Desktop
 - [ ] Usage page (tokens per provider over time)
 - [x] Released v0.8.0
+- [x] CI audit: DOCX written directly (docx-rs and its zip 8 removed); quick-xml advisories documented in `src-tauri/.cargo/audit.toml`
+- [ ] Drop the quick-xml exception when Typst moves to quick-xml >= 0.41
 
 ## Next — later
 

@@ -158,7 +158,16 @@ fn entry(z: &mut zip::ZipArchive<std::io::Cursor<Vec<u8>>>, name: &str) -> Vec<u
 fn docx_and_xlsx_are_valid_packages() {
     let m = meeting();
     let docx = render(&m, &Item::new(Artifact::Minutes, Format::Docx), &Options::default()).unwrap();
-    let xml = String::from_utf8(entry(&mut unzip(&docx), "word/document.xml")).unwrap();
+    let mut z = unzip(&docx);
+    for part in ["[Content_Types].xml", "_rels/.rels", "word/_rels/document.xml.rels", "word/styles.xml", "word/footer1.xml", "word/document.xml"] {
+        let text = String::from_utf8(entry(&mut z, part)).unwrap();
+        roxmltree::Document::parse(&text).unwrap_or_else(|e| panic!("{part} is not well-formed: {e}"));
+    }
+    // Every kind of block, with text that needs escaping.
+    let transcript = render(&m, &Item::new(Artifact::Transcript, Format::Docx), &Options::default()).unwrap();
+    let t = String::from_utf8(entry(&mut unzip(&transcript), "word/document.xml")).unwrap();
+    roxmltree::Document::parse(&t).expect("transcript DOCX is well-formed");
+    let xml = String::from_utf8(entry(&mut z, "word/document.xml")).unwrap();
     assert!(xml.contains("Minutes — Beta launch: date/plan?"));
     assert!(xml.contains("Proposed, not agreed"));
     let xlsx = render(&m, &Item::new(Artifact::Actions, Format::Xlsx), &Options::default()).unwrap();

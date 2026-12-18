@@ -87,6 +87,13 @@ Design: [docs/adr/0007-encryption-at-rest.md](docs/adr/0007-encryption-at-rest.m
 
 ## Known limits (0.8.0)
 
+- `cargo audit` ignores two `quick-xml` advisories (RUSTSEC-2026-0194,
+  RUSTSEC-2026-0195). That parser comes only through Typst's bibliography
+  support, which Wisp's PDF template never uses, and meeting text reaches
+  Typst only as JSON data. The reasons are in `src-tauri/.cargo/audit.toml`,
+  and the exception goes once Typst updates. Advisories marking
+  dependencies as unmaintained are reported but don't fail CI.
+
 - Builds are **not signed or notarized** yet (macOS Gatekeeper warns; the
   release workflow is ready for a Developer ID). Unsigned builds may ask
   again for keychain access after each update.
