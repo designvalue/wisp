@@ -9,11 +9,11 @@ export type Route =
   | { name: "home" }
   | { name: "meetings"; meetingId?: string; tab?: "summary" | "notes" | "transcript" | "actions"; lineId?: string }
   | { name: "search"; q?: string }
-  | { name: "ask" }
+  | { name: "ask"; q?: string }
   | { name: "memory" }
   | { name: "prepare"; subject?: string; meetingId?: string }
   | { name: "actions" }
-  | { name: "settings"; section?: "ai" | "calendars" }
+  | { name: "settings"; section?: "ai" | "calendars" | "privacy" }
   | { name: "releases" }
   | { name: "licenses" };
 
@@ -67,6 +67,10 @@ interface AppStore {
 
   theme: Theme;
   setTheme: (t: Theme) => void;
+
+  /** The sidebar is shown (hide it with the button beside the window controls). */
+  sidebarOpen: boolean;
+  toggleSidebar: () => void;
 
   /** Your profile; null while loading. */
   profile: UserProfile | null;
@@ -201,6 +205,12 @@ export const useApp = create<AppStore>((set, get) => ({
     }
   },
 
+  sidebarOpen: localStorage.getItem("wisp.sidebar") !== "hidden",
+  toggleSidebar: () => {
+    const open = !get().sidebarOpen;
+    localStorage.setItem("wisp.sidebar", open ? "shown" : "hidden");
+    set({ sidebarOpen: open });
+  },
   theme: (localStorage.getItem("wisp.theme") as Theme | null) ?? "system",
   setTheme: (theme) => {
     localStorage.setItem("wisp.theme", theme);

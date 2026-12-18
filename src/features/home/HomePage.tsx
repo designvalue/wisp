@@ -1,148 +1,160 @@
-import { CheckSquare, Mic, UserRound, X } from "lucide-react";
+import { ArrowUp, CheckSquare, FileText, UserRound, X } from "lucide-react";
 import { useState } from "react";
-import { UpcomingList } from "../calendar/UpcomingList";
+import { ComingUp } from "../calendar/ComingUp";
 import { ProfileForm, skipProfile } from "../profile/ProfileForm";
-import { Button, ShortcutKeys, StatusBadge, inputCls } from "../../components/ui";
-import { formatDuration, timeLabel } from "../../lib/format";
+import { Button, ShortcutKeys } from "../../components/ui";
+import { formatDuration, groupByDay, shortDayLabel, timeLabel } from "../../lib/format";
 import { useApp, useSpaceMeetings } from "../../stores/app";
+import type { Meeting } from "../../types";
 
-function greeting(d = new Date()) {
-  const h = d.getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
+/** How many past meetings Home lists before "All meetings". */
+const RECENT = 30;
 
 export function HomePage() {
-  const { recording, startRecording, navigate, profile } = useApp();
+  const { recording, navigate, profile } = useApp();
   const meetings = useSpaceMeetings();
   const [editing, setEditing] = useState(false);
-  const firstName = profile?.name.trim().split(/\s+/)[0];
-  const [title, setTitle] = useState("");
-  const today = meetings.filter((m) => new Date(m.startedAt).toDateString() === new Date().toDateString());
-  const openActions = meetings.reduce((n, m) => n + m.openActions, 0);
-
-  const start = async () => {
-    await startRecording(title);
-    setTitle("");
-  };
+  const recent = meetings.slice(0, RECENT);
+  const days = groupByDay(recent, (m) => m.startedAt);
 
   return (
-    <div className="mx-auto max-w-2xl px-8 py-10">
-      <div className="text-[13px] text-ink-3">
-        {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-      </div>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-        {greeting()}
-        {firstName ? `, ${firstName}` : ""}
-      </h1>
+    <div className="flex min-h-full flex-col">
+      <div className="mx-auto w-full max-w-[760px] flex-1 px-8 pb-8 pt-2">
+        <h1 className="font-display text-[34px] leading-tight tracking-tight">Coming up</h1>
+        <ComingUp />
 
-      {profile && !profile.asked && (
-        <div className="mt-6 rounded-2xl border border-line bg-panel p-4">
-          {editing ? (
-            <ProfileForm autoFocus onSaved={() => setEditing(false)} extraActions={<Button variant="ghost" type="button" onClick={() => setEditing(false)}>Cancel</Button>} />
-          ) : (
-            <div className="flex items-center gap-3">
-              <UserRound size={18} className="shrink-0 text-accent" />
-              <div className="min-w-0 flex-1 text-[13px]">
-                <div className="font-medium">Add your profile</div>
-                <div className="text-ink-2">Show your name instead of “You” on your own lines, and let Wisp AI assign your action items to you.</div>
+        {recording.active && recording.meetingId && (
+          <button
+            onClick={() => navigate({ name: "meetings", meetingId: recording.meetingId! })}
+            className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-rec/30 bg-rec/5 px-4 py-3 text-left text-[13.5px] hover:bg-rec/10"
+          >
+            <span className="rec-dot h-2 w-2 shrink-0 rounded-full bg-rec" aria-hidden />
+            <span className="flex-1 font-medium">Recording now</span>
+            <span className="text-ink-2">Open live transcript</span>
+          </button>
+        )}
+
+        {profile && !profile.asked && (
+          <div className="mt-3 rounded-2xl border border-line px-4 py-3">
+            {editing ? (
+              <ProfileForm autoFocus onSaved={() => setEditing(false)} extraActions={<Button variant="ghost" type="button" onClick={() => setEditing(false)}>Cancel</Button>} />
+            ) : (
+              <div className="flex items-center gap-3">
+                <UserRound size={17} className="shrink-0 text-ink-3" />
+                <div className="min-w-0 flex-1 text-[13.5px]">
+                  <span className="font-medium">Add your name</span>
+                  <span className="text-ink-2"> so your own lines and action items show it instead of “You”.</span>
+                </div>
+                <Button size="sm" onClick={() => setEditing(true)}>
+                  Add
+                </Button>
+                <button onClick={() => skipProfile()} aria-label="Not now" title="Not now" className="rounded-md p-1 text-ink-3 hover:bg-sunken hover:text-ink">
+                  <X size={14} />
+                </button>
               </div>
-              <Button size="sm" variant="primary" onClick={() => setEditing(true)}>
-                Add
-              </Button>
-              <button onClick={() => skipProfile()} aria-label="Not now" title="Not now" className="rounded-md p-1 text-ink-3 hover:bg-sunken hover:text-ink">
-                <X size={14} />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      <div className="mt-8 rounded-2xl border border-line bg-panel p-5">
-        {recording.active ? (
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <div className="font-medium">A recording is in progress</div>
-              <div className="mt-0.5 text-[13px] text-ink-2">Use the bar above to pause or stop it.</div>
-            </div>
-            <Button onClick={() => recording.meetingId && navigate({ name: "meetings", meetingId: recording.meetingId })}>
-              Open meeting
-            </Button>
+        {meetings.length === 0 ? (
+          <div className="mt-12 text-center">
+            <p className="text-[14px] text-ink-2">Your meetings will appear here after your first recording.</p>
+            <p className="mt-1.5 text-[13px] text-ink-3">
+              Press Record above, or <ShortcutKeys /> from anywhere. Let participants know you are recording.
+            </p>
           </div>
         ) : (
-          <>
-            <div className="flex gap-2">
-              <input
-                className={inputCls}
-                placeholder="Meeting title (optional)"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && start()}
-                aria-label="Meeting title"
-              />
-              <Button variant="record" onClick={start} className="shrink-0">
-                <Mic size={15} /> Start recording
-              </Button>
-            </div>
-            <p className="mt-3 text-[12.5px] leading-relaxed text-ink-2">
-              Records your microphone to this device only. Let participants know you are recording.{" "}
-              <span className="whitespace-nowrap">
-                Shortcut <ShortcutKeys />
-              </span>
-            </p>
-          </>
+          <div className="mt-8">
+            {days.map(([day, list]) => (
+              <section key={day} className="mt-5 first:mt-0">
+                <h2 className="mb-1 px-3 text-[12.5px] text-ink-3">{shortDayLabel(list[0].startedAt)}</h2>
+                <ul>
+                  {list.map((m) => (
+                    <MeetingRow key={m.id} meeting={m} live={recording.meetingId === m.id} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {meetings.length > RECENT && (
+              <button onClick={() => navigate({ name: "meetings" })} className="mt-4 px-3 text-[13px] text-ink-2 hover:text-ink">
+                All {meetings.length} meetings
+              </button>
+            )}
+          </div>
         )}
       </div>
+      <AskBar />
+    </div>
+  );
+}
 
-      <UpcomingList />
+function MeetingRow({ meeting: m, live }: { meeting: Meeting; live: boolean }) {
+  const navigate = useApp((s) => s.navigate);
+  const note =
+    m.status === "processing" ? "Writing transcript…" : m.status === "failed" ? "Couldn’t finish" : m.status === "recording" || m.status === "paused" ? "Recording" : null;
+  return (
+    <li>
+      <button
+        onClick={() => navigate({ name: "meetings", meetingId: m.id })}
+        className="group flex w-full items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-panel"
+      >
+        <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-panel text-ink-3 group-hover:bg-canvas">
+          <FileText size={16} />
+          {live && <span className="rec-dot absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-canvas bg-rec" aria-label="Recording" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14.5px]">{m.title}</span>
+          <span className="flex items-center gap-2 text-[12.5px] text-ink-3">
+            {note ? <span className={m.status === "failed" ? "text-rec" : "text-accent"}>{note}</span> : m.durationMs > 0 && <span>{formatDuration(m.durationMs)}</span>}
+            {m.openActions > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <CheckSquare size={12} /> {m.openActions} open
+              </span>
+            )}
+          </span>
+        </span>
+        <span className="shrink-0 text-[12.5px] tabular-nums text-ink-3">{timeLabel(m.startedAt)}</span>
+      </button>
+    </li>
+  );
+}
 
-      <div className="mt-8 grid grid-cols-2 gap-3">
-        <button
-          onClick={() => navigate({ name: "meetings" })}
-          className="rounded-xl border border-line p-4 text-left transition-colors hover:bg-panel"
-        >
-          <div className="text-2xl font-semibold tabular-nums">{today.length}</div>
-          <div className="text-[13px] text-ink-2">{today.length === 1 ? "meeting today" : "meetings today"}</div>
-        </button>
-        <button
-          onClick={() => navigate({ name: "actions" })}
-          className="rounded-xl border border-line p-4 text-left transition-colors hover:bg-panel"
-        >
-          <div className="text-2xl font-semibold tabular-nums">{openActions}</div>
-          <div className="text-[13px] text-ink-2">open {openActions === 1 ? "action" : "actions"}</div>
-        </button>
-      </div>
-
-      <h2 className="mt-10 mb-2 text-[13px] font-medium text-ink-2">Recent meetings</h2>
-      {meetings.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-[13px] text-ink-3">
-          Your meetings will appear here after your first recording.
-        </p>
-      ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
-          {meetings.slice(0, 5).map((m) => (
-            <li key={m.id}>
-              <button
-                onClick={() => navigate({ name: "meetings", meetingId: m.id })}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-panel"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{m.title}</div>
-                  <div className="text-[12.5px] text-ink-3">
-                    {new Date(m.startedAt).toLocaleDateString()} · {timeLabel(m.startedAt)}
-                    {m.durationMs > 0 && ` · ${formatDuration(m.durationMs)}`}
-                  </div>
-                </div>
-                {m.openActions > 0 && (
-                  <span className="flex items-center gap-1 text-[12px] text-ink-2">
-                    <CheckSquare size={13} /> {m.openActions}
-                  </span>
-                )}
-                <StatusBadge status={m.status} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+/** "Ask anything" floating at the foot of Home; opens Ask Wisp AI with the question. */
+function AskBar() {
+  const { navigate, meetings } = useApp();
+  const [q, setQ] = useState("");
+  const open = meetings.reduce((n, m) => n + m.openActions, 0);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (q.trim()) navigate({ name: "ask", q: q.trim() });
+  };
+  if (meetings.length === 0) return null;
+  return (
+    <div className="sticky bottom-0 bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-8 pb-5 pt-8">
+      <form onSubmit={submit} className="mx-auto flex max-w-[760px] items-center gap-2 rounded-2xl border border-line bg-panel py-2 pl-5 pr-2 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Ask anything about your meetings"
+          aria-label="Ask Wisp AI"
+          className="h-9 min-w-0 flex-1 bg-transparent text-[14.5px] placeholder:text-ink-3 focus:outline-none"
+        />
+        {q.trim() ? (
+          <button type="submit" aria-label="Ask" className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-canvas hover:opacity-90">
+            <ArrowUp size={16} />
+          </button>
+        ) : (
+          open > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate({ name: "actions" })}
+              className="inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-[13px] text-ink-2 hover:text-ink"
+            >
+              <CheckSquare size={14} /> {open} open {open === 1 ? "action" : "actions"}
+            </button>
+          )
+        )}
+      </form>
     </div>
   );
 }

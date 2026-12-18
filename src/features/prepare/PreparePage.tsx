@@ -60,7 +60,7 @@ export function PreparePage({ subject: initial, meetingId }: { subject?: string;
 
   return (
     <div className="mx-auto max-w-3xl px-10 pb-10 pt-12">
-      <h1 className="text-[26px] font-semibold tracking-tight">Prepare</h1>
+      <h1 className="font-display text-[30px] leading-tight tracking-tight">Prepare</h1>
       <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-2">
         A brief for your next meeting: what was said before, what was decided, and what is still open. Built from your own meetings on this computer; no
         calendar needed.

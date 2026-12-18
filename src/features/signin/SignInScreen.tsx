@@ -9,7 +9,7 @@ import type { AppLockStatus } from "../../types";
  * Shown when sign-in is on (ADR 0011): Wisp opens only after Touch ID or the
  * Mac password. The system shows its own sheet; Wisp never sees the password.
  */
-export function SignInScreen({ status, onUnlocked }: { status: AppLockStatus; onUnlocked: () => void }) {
+export function SignInScreen({ status, onUnlocked, askNow = true }: { status: AppLockStatus; onUnlocked: () => void; askNow?: boolean }) {
   useThemeClass();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,8 @@ export function SignInScreen({ status, onUnlocked }: { status: AppLockStatus; on
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
-    signIn();
+    // Not right after signing out: that would ask for the password at once.
+    if (askNow) signIn();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -42,7 +43,7 @@ export function SignInScreen({ status, onUnlocked }: { status: AppLockStatus; on
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent">
           <Fingerprint size={24} />
         </div>
-        <h1 className="mt-4 text-xl font-semibold tracking-tight">Wisp is locked</h1>
+        <h1 className="mt-4 text-xl font-semibold tracking-tight">{askNow ? "Wisp is locked" : "You’re signed out"}</h1>
         <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">Use {status.method} to open your meetings.</p>
         {error && (
           <p role="alert" className="mt-3 text-[13px] text-rec">
@@ -50,7 +51,7 @@ export function SignInScreen({ status, onUnlocked }: { status: AppLockStatus; on
           </p>
         )}
         <Button variant="primary" className="mt-6" disabled={busy} onClick={signIn}>
-          {busy ? "Waiting…" : "Unlock"}
+          {busy ? "Waiting…" : askNow ? "Unlock" : "Sign in"}
         </Button>
         <p className="mt-6 text-[12px] leading-relaxed text-ink-3">
           Recording still works from the menu bar and the shortcut while Wisp is locked.

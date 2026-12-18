@@ -8,6 +8,8 @@
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "Noto Sans Tamil",
     "Noto Sans Devanagari", sans-serif;
+  /* Page titles and the date on Home: the system serif (New York on macOS), no download. */
+  --font-display: ui-serif, "New York", "Iowan Old Style", "Charter", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-canvas: var(--wisp-canvas);
@@ -108,4 +110,14 @@ textarea,
   .rec-dot {
     animation: none;
   }
+}
+
+/* Space tiles: a muted hue per space (--h), readable in both themes. */
+.space-tile {
+  background: hsl(var(--h) 55% 50% / 0.16);
+  color: hsl(var(--h) 55% 34%);
+}
+.dark .space-tile {
+  background: hsl(var(--h) 45% 55% / 0.2);
+  color: hsl(var(--h) 65% 74%);
 }

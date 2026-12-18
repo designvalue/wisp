@@ -39,7 +39,7 @@ const KIND_LABEL: Record<AskSource["kind"], string> = {
  * from the user's meetings, cite where each fact came from, and say so when
  * the meetings don't answer the question. Runs on this computer.
  */
-export function AskView({ meetingId }: { meetingId?: string }) {
+export function AskView({ meetingId, initial }: { meetingId?: string; initial?: string }) {
   const where = useCloud().route("ask");
   const whereText = where === "local" ? "on this computer" : `by ${PROVIDER_NAMES[where] ?? where}, after you approve sending excerpts`;
   const [question, setQuestion] = useState("");
@@ -50,6 +50,8 @@ export function AskView({ meetingId }: { meetingId?: string }) {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => input.current?.focus(), []);
+  // A question typed on Home: ask it once on arrival.
+  const askedInitial = useRef(false);
   useEffect(() => end.current?.scrollIntoView({ block: "end", behavior: "smooth" }), [turns.length, busy]);
 
   const ask = async (q: string) => {
@@ -73,6 +75,13 @@ export function AskView({ meetingId }: { meetingId?: string }) {
       input.current?.focus();
     }
   };
+
+  useEffect(() => {
+    if (!initial?.trim() || askedInitial.current) return;
+    askedInitial.current = true;
+    ask(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
 
   const suggestions = meetingId
     ? ["What was decided?", "What is still open or unresolved?", "Who agreed to do what?"]

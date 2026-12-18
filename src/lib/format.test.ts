@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, formatBytes, formatClock, formatDuration, groupByDay, isOverdue, meterLevel } from "./format";
+import { dayLabel, shortDayLabel, formatBytes, formatClock, formatDuration, groupByDay, isOverdue, meterLevel } from "./format";
 
 describe("formatClock", () => {
   it("formats minutes and hours", () => {
@@ -62,5 +62,17 @@ describe("meterLevel", () => {
     expect(meterLevel(1)).toBe(1);
     expect(meterLevel(0.001)).toBeCloseTo(0, 5);
     expect(meterLevel(0.1)).toBeCloseTo(2 / 3, 5);
+  });
+});
+
+describe("shortDayLabel", () => {
+  const now = new Date(2026, 11, 18, 20);
+  it("names today and yesterday, then weekday and date", () => {
+    expect(shortDayLabel(new Date(2026, 11, 18, 9).toISOString(), now)).toBe("Today");
+    expect(shortDayLabel(new Date(2026, 11, 17, 23).toISOString(), now)).toBe("Yesterday");
+    const nov = shortDayLabel(new Date(2026, 10, 4, 10).toISOString(), now);
+    expect(nov).toMatch(/4/);
+    expect(nov).not.toMatch(/2026/);
+    expect(shortDayLabel(new Date(2025, 10, 3, 10).toISOString(), now)).toMatch(/2025/);
   });
 });

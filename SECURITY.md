@@ -90,8 +90,9 @@ PNG, JPEG or WebP data URLs under 400 KB; SVG is refused.
   and the call prompt's, and the audio protocol serves nothing; the check is
   in the IPC handler, not only the UI. Recording from the shortcut and the
   menu bar keeps working (capture never depends on the UI).
-- Turning it on or off needs the password too. Sign-ins and changes are
-  written to the privacy log.
+- Turning it on or off needs the password too. **Sign out** (profile menu)
+  locks the window again without quitting; it is offered only when sign-in is
+  on. Sign-ins, sign-outs and changes are written to the privacy log.
 - It guards the app window. The data itself is protected by encryption at
   rest; someone with the Mac's login can still unlock both.
 

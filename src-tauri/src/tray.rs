@@ -65,12 +65,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 show_main_window(app);
                 let _ = tauri::Emitter::emit(app, "app://navigate", "settings");
             }
-            "quit" => {
-                if recording::status(&app.state()).map(|s| s.active).unwrap_or(false) {
-                    let _ = recording::stop(app);
-                }
-                app.exit(0);
-            }
+            "quit" => self::quit(app),
             _ => {}
         });
     // macOS: a monochrome template glyph the system tints for light and dark
@@ -83,6 +78,14 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     builder.build(app)?;
     app.manage(TrayItems { detect, record, pause });
     Ok(())
+}
+
+/// Quits Wisp; a recording in progress is stopped and saved first.
+pub fn quit(app: &AppHandle) {
+    if recording::status(&app.state()).map(|s| s.active).unwrap_or(false) {
+        let _ = recording::stop(app);
+    }
+    app.exit(0);
 }
 
 fn idle_icon() -> tauri::Result<Image<'static>> {

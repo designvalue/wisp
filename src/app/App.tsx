@@ -1,7 +1,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Sidebar } from "../components/Sidebar";
+import { Sidebar, WindowTools } from "../components/Sidebar";
 import { ActionsPage } from "../features/actions/ActionsPage";
 import { HomePage } from "../features/home/HomePage";
 import { MeetingsPage } from "../features/meetings/MeetingsPage";
@@ -92,6 +92,32 @@ function useWhatsNew(): [Release[], () => void] {
   return [pending, dismiss];
 }
 
+/**
+ * The bar above every page: the record button on the right (the recording
+ * bar replaces it while recording); the sidebar and Search buttons when the
+ * sidebar is hidden. Also a window drag handle.
+ */
+function TopBar() {
+  const { recording, startRecording, sidebarOpen, shortcut } = useApp();
+  const start = () => startRecording();
+  return (
+    <div data-tauri-drag-region className={`flex h-12 shrink-0 items-center gap-2 pr-4 ${sidebarOpen ? "pl-4" : "pl-[78px]"}`}>
+      {!sidebarOpen && <WindowTools />}
+      <div data-tauri-drag-region className="flex-1 self-stretch" />
+      {!recording.active && (
+        <button
+          onClick={start}
+          title={shortcut?.label ? `Start recording (${shortcut.label})` : "Start recording"}
+          className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-canvas pl-3 pr-3.5 text-[13px] font-medium text-ink shadow-[0_1px_0_rgb(0_0_0/0.03)] transition-colors hover:bg-panel"
+        >
+          <span className="relative inline-flex h-2.5 w-2.5 items-center justify-center rounded-full bg-rec-solid" aria-hidden />
+          Record
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Toasts() {
   const { toasts, dismissToast } = useApp();
   return (
@@ -120,6 +146,7 @@ export function App() {
   const onboarded = useApp((s) => s.onboarded);
   const [whatsNew, dismissWhatsNew] = useWhatsNew();
   const navigate = useApp((s) => s.navigate);
+  const sidebarOpen = useApp((s) => s.sidebarOpen);
 
   // ⌘K / Ctrl+K opens Search from anywhere.
   useEffect(() => {
@@ -127,6 +154,11 @@ export function App() {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         navigate({ name: "search" });
+      }
+      // ⌘, / Ctrl+, opens Settings, as in other Mac apps.
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === ",") {
+        e.preventDefault();
+        navigate({ name: "settings" });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -144,16 +176,16 @@ export function App() {
 
   return (
     <div className="flex h-full">
-      <Sidebar />
+      {sidebarOpen && <Sidebar />}
       <main className="flex min-w-0 flex-1 flex-col">
-        <div data-tauri-drag-region className="h-3 shrink-0" />
+        <TopBar />
         <RecordingBar />
         <UpdateBar />
         <div className="min-h-0 flex-1 overflow-y-auto">
           {route.name === "home" && <HomePage />}
           {route.name === "meetings" && <MeetingsPage meetingId={route.meetingId} tab={route.tab} lineId={route.lineId} />}
           {route.name === "search" && <SearchPage initial={route.q} />}
-          {route.name === "ask" && <AskPage />}
+          {route.name === "ask" && <AskPage key={route.q ?? ""} initial={route.q} />}
           {route.name === "prepare" && <PreparePage key={`${route.meetingId ?? ""}:${route.subject ?? ""}`} subject={route.subject} meetingId={route.meetingId} />}
           {route.name === "memory" && <MemoryPage />}
           {route.name === "actions" && <ActionsPage />}

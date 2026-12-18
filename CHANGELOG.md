@@ -14,11 +14,11 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ### Added
 
-- **Your profile.** Add your name, role, team, email and a picture during setup, in Settings → Profile, or from the card at the bottom of the sidebar. It stays on this computer, encrypted with your meetings.
+- **Your profile.** Add your name, role, team, email and a picture during setup, in Settings → Profile, or from your name at the bottom of the sidebar. It stays on this computer, encrypted with your meetings.
 - Your name replaces “You” on your own lines in transcripts and exports, and Wisp AI can now name you as the owner of the action items you took on.
 - Wisp AI on this computer uses your role and team to put what matters to you first. They are never sent to a cloud provider.
 - Exports say who recorded the meeting when your profile has a name.
-- Home greets you by name, and asks once if you'd like to add a profile.
+- Home asks once if you'd like to add your name.
 - **Updates.** Wisp checks for a new version once a day and shows “Update available” with what's new and an Install button. Turn on “Install updates automatically” in Settings → About Wisp to have it install by itself when you aren't recording or using the window. Updates are verified before they're installed, and Wisp never restarts during a recording.
 - **Calendars.** Connect your calendar in Settings → Calendars: the Mac Calendar app (which already includes any Google, Microsoft 365 or iCloud accounts you added to your Mac), a private calendar link (ICS), or, in builds set up for it, Sign in with Google or Microsoft. Read only, and off until you connect one.
 - **Connect Google Calendar** and **Connect Outlook / Microsoft 365** sign in directly in your browser, with read-only access. If your copy of Wisp doesn't include the sign-in apps yet, it walks you through adding your own (docs/CALENDAR-SETUP.md).
@@ -28,6 +28,13 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - **Choose where your data is kept.** Settings → Storage shows where Wisp keeps your meetings, recordings and models, and how much space they use. Click **Change location…** to move them to another folder, disk or external drive; **Move back to the default location** returns them. Wisp restarts to move everything, checks every copied file before removing the old one, and keeps your data where it was if anything goes wrong. Picking a folder that already has Wisp data opens those meetings instead. If the folder is on a drive that isn't connected, Wisp tells you rather than starting empty.
 - Recordings started during a calendar event are named after it, and the "Record this call?" prompt says which meeting it is.
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
+
+### Changed
+
+- **A new look.** Home opens on **Coming up**: today's date beside your next meetings from your calendars, then your past meetings by day, and an **Ask anything** box at the bottom that takes your question to Ask Wisp AI.
+- **Spaces are listed in the sidebar.** Click one to see its meetings; hover to rename or delete it; use + to add one.
+- **Your name at the bottom of the sidebar** opens a menu with your profile, Settings (⌘,), release notes, Light/Dark/Auto appearance, **Sign out** (when sign-in is on) and **Quit Wisp**. Sign out locks Wisp until Touch ID or your Mac password; recording keeps working from the menu bar.
+- **Record** sits at the top right of every page. Search and a button to hide the sidebar sit beside the window controls.
 
 ### Security
 
