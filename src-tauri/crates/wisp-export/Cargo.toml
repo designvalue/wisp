@@ -1,0 +1,25 @@
+[package]
+name = "wisp-export"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Offline meeting exports: Markdown, TXT, JSON, CSV, SRT/VTT, PDF (Typst), DOCX, XLSX, audio and ZIP"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+csv = "1.4"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+docx-rs = "0.4.22"
+rust_xlsxwriter = "0.106"
+typst = "0.15"
+typst-pdf = "0.15"
+typst-layout = "0.15"
+typst-kit = { version = "0.15", default-features = false, features = ["scan-fonts"] }
+hound = "3.5"
+wisp-crypto = { path = "../wisp-crypto" }
+flacenc = "0.5"
+
+[dev-dependencies]
+tempfile = "3.27.0"

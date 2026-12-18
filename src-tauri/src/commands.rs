@@ -1,0 +1,754 @@
+//! Tauri IPC commands. Thin wrappers: logic lives in `recording.rs` and the
+//! `wisp-*` crates. Keep names in sync with `src/services/ipc.ts`.
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State};
+use wisp_audio::Source;
+use wisp_storage::{
+    ActionItem, ActionPatch, Decision, Job, Meeting, MeetingPatch, MeetingQuery, NewAction, Notes, Recording, Speaker,
+    Summary, TranscriptSegment,
+};
+
+use crate::error::{AppError, AppResult};
+use crate::recording::{self, RecordingStatus, EVENT_MEETINGS_CHANGED};
+use crate::state::AppState;
+
+// ---- meetings ----------------------------------------------------------------
+
+#[tauri::command]
+pub fn list_meetings(state: State<'_, AppState>, query: Option<MeetingQuery>) -> AppResult<Vec<Meeting>> {
+    Ok(state.db()?.list_meetings(&query.unwrap_or_default())?)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingDetail {
+    pub meeting: Meeting,
+    pub recordings: Vec<Recording>,
+    pub notes: Notes,
+    pub actions: Vec<ActionItem>,
+    pub transcript: Vec<TranscriptSegment>,
+    pub speakers: Vec<Speaker>,
+    /// The user corrected lines or named speakers (a re-run would replace them).
+    pub transcript_edited: bool,
+    pub transcription_job: Option<Job>,
+    /// Language of the saved translation (ML-05), if any.
+    pub translation_language: Option<String>,
+    pub translation_job: Option<Job>,
+}
+
+#[tauri::command]
+pub fn get_meeting(state: State<'_, AppState>, id: String) -> AppResult<MeetingDetail> {
+    let db = state.db()?;
+    let mut recordings = db.recordings_for(&id)?;
+    // Never offer playback of audio that is gone (FR-26.3: never fabricate a recording).
+    for r in recordings.iter_mut() {
+        if r.retained && !std::path::Path::new(&r.path).exists() {
+            r.retained = false;
+        }
+    }
+    Ok(MeetingDetail {
+        meeting: db.get_meeting(&id)?,
+        recordings,
+        notes: db.get_notes(&id)?,
+        actions: db.list_actions(Some(&id))?,
+        transcript: db.transcript(&id)?,
+        speakers: db.speakers(&id)?,
+        transcript_edited: db.transcript_has_user_changes(&id)?,
+        transcription_job: db.latest_job(&id, crate::transcription::JOB_KIND)?,
+        translation_language: db.translation_language(&id)?,
+        translation_job: db.latest_job(&id, crate::translation::JOB_KIND)?,
+    })
+}
+
+#[tauri::command]
+pub fn update_meeting(app: AppHandle, state: State<'_, AppState>, id: String, patch: MeetingPatch) -> AppResult<Meeting> {
+    let m = state.db()?.update_meeting(&id, &patch)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(m)
+}
+
+#[tauri::command]
+pub fn delete_meeting(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
+    if state.active()?.as_ref().map(|a| a.meeting_id == id).unwrap_or(false) {
+        return Err(crate::error::AppError::msg("Stop the recording before deleting this meeting"));
+    }
+    // Stop any transcription or summary of it first.
+    let _ = crate::transcription::cancel(&app, &id);
+    let _ = crate::transcription::cancel_kind(&app, &id, crate::intelligence::JOB_KIND);
+    let _ = crate::transcription::cancel_kind(&app, &id, crate::memory::JOB_KIND);
+    let db = state.db()?;
+    for path in db.delete_meeting(&id)? {
+        if let Err(e) = std::fs::remove_file(&path) {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                tracing::warn!(%path, error = %e, "could not delete audio file");
+            }
+        }
+    }
+    db.log_privacy_event("meeting_deleted", Some(&id), None)?;
+    drop(db);
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    // Memory that came from it was invalidated with it (FR-17).
+    crate::memory::changed(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn save_notes(app: AppHandle, state: State<'_, AppState>, meeting_id: String, body_md: String) -> AppResult<Notes> {
+    let n = state.db()?.save_notes(&meeting_id, &body_md)?;
+    crate::knowledge::touch(&app, &meeting_id);
+    Ok(n)
+}
+
+/// Re-indexes the meeting an edited item belongs to (search by meaning).
+fn reindex(app: &AppHandle, state: &AppState, kind: &str, id: &str) {
+    if let Ok(Some(m)) = state.db().and_then(|db| Ok(db.meeting_of(kind, id)?)) {
+        crate::knowledge::touch(app, &m);
+    }
+}
+
+// ---- recording ---------------------------------------------------------------
+
+#[tauri::command]
+pub fn start_recording(app: AppHandle, title: Option<String>) -> AppResult<Meeting> {
+    recording::start(&app, title)
+}
+
+#[tauri::command]
+pub fn stop_recording(app: AppHandle) -> AppResult<Meeting> {
+    recording::stop(&app)
+}
+
+#[tauri::command]
+pub fn pause_recording(app: AppHandle) -> AppResult<RecordingStatus> {
+    recording::set_paused(&app, true)
+}
+
+#[tauri::command]
+pub fn resume_recording(app: AppHandle) -> AppResult<RecordingStatus> {
+    recording::set_paused(&app, false)
+}
+
+#[tauri::command]
+pub fn cancel_recording(app: AppHandle) -> AppResult<()> {
+    recording::cancel(&app)
+}
+
+#[tauri::command]
+pub fn recording_status(state: State<'_, AppState>) -> AppResult<RecordingStatus> {
+    recording::status(&state)
+}
+
+#[tauri::command]
+pub fn list_input_devices() -> AppResult<Vec<wisp_audio::InputDevice>> {
+    Ok(wisp_audio::list_input_devices()?)
+}
+
+/// Meters the microphone or system audio without recording (FR-02.06).
+#[tauri::command]
+pub fn start_audio_test(app: AppHandle, source: Source, device_id: Option<String>) -> AppResult<wisp_audio::StreamInfo> {
+    recording::start_audio_test(&app, source, device_id)
+}
+
+#[tauri::command]
+pub fn stop_audio_test(state: State<'_, AppState>) {
+    recording::stop_mic_test(&state);
+}
+
+#[tauri::command]
+pub fn system_audio_support() -> wisp_audio::SystemAudioSupport {
+    wisp_audio::system_audio_support()
+}
+
+/// Opens the operating system's privacy settings for a permission
+/// (FR-02.08). Only fixed, known destinations can be opened.
+#[tauri::command]
+pub fn open_privacy_settings(pane: String) -> AppResult<()> {
+    #[cfg(target_os = "macos")]
+    let url = match pane.as_str() {
+        "microphone" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+        "systemAudio" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+        _ => return Err(crate::error::AppError::msg("unknown settings page")),
+    };
+    #[cfg(target_os = "windows")]
+    let url = match pane.as_str() {
+        "microphone" => "ms-settings:privacy-microphone",
+        "systemAudio" => "ms-settings:sound",
+        _ => return Err(crate::error::AppError::msg("unknown settings page")),
+    };
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        #[cfg(target_os = "macos")]
+        let mut cmd = std::process::Command::new("open");
+        #[cfg(target_os = "windows")]
+        let mut cmd = {
+            let mut c = std::process::Command::new("cmd");
+            c.args(["/C", "start", ""]);
+            c
+        };
+        cmd.arg(url).spawn().map_err(|e| crate::error::AppError::msg(format!("could not open settings: {e}")))?;
+        Ok(())
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = pane;
+        Err(crate::error::AppError::msg("Open your desktop's sound settings to check permissions."))
+    }
+}
+
+// ---- launch at login (FR-01.06) ----------------------------------------------
+
+#[tauri::command]
+pub fn get_launch_at_login(app: AppHandle) -> AppResult<bool> {
+    use tauri_plugin_autostart::ManagerExt;
+    app.autolaunch().is_enabled().map_err(|e| crate::error::AppError::msg(e.to_string()))
+}
+
+#[tauri::command]
+pub fn set_launch_at_login(app: AppHandle, enabled: bool) -> AppResult<bool> {
+    use tauri_plugin_autostart::ManagerExt;
+    let al = app.autolaunch();
+    let r = if enabled { al.enable() } else { al.disable() };
+    r.map_err(|e| crate::error::AppError::msg(format!("could not change launch at login: {e}")))?;
+    al.is_enabled().map_err(|e| crate::error::AppError::msg(e.to_string()))
+}
+
+// ---- transcript editing and speakers (FR-06.08, FR-06.11) --------------------
+
+#[tauri::command]
+pub fn update_transcript_segment(app: AppHandle, state: State<'_, AppState>, segment_id: String, text: String) -> AppResult<TranscriptSegment> {
+    let s = state.db()?.update_segment_text(&segment_id, &text)?;
+    crate::knowledge::touch(&app, &s.meeting_id);
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(s)
+}
+
+#[tauri::command]
+pub fn set_segment_speaker(app: AppHandle, state: State<'_, AppState>, segment_id: String, speaker_id: Option<String>) -> AppResult<()> {
+    state.db()?.set_segment_speaker(&segment_id, speaker_id.as_deref())?;
+    reindex(&app, &state, "segment", &segment_id);
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn rename_speaker(app: AppHandle, state: State<'_, AppState>, speaker_id: String, name: String) -> AppResult<()> {
+    state.db()?.rename_speaker(&speaker_id, &name)?;
+    reindex(&app, &state, "speaker", &speaker_id);
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn merge_speakers(app: AppHandle, state: State<'_, AppState>, from: String, into: String) -> AppResult<()> {
+    state.db()?.merge_speakers(&from, &into)?;
+    reindex(&app, &state, "speaker", &into);
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+// ---- actions -----------------------------------------------------------------
+
+#[tauri::command]
+pub fn list_actions(state: State<'_, AppState>, meeting_id: Option<String>) -> AppResult<Vec<ActionItem>> {
+    Ok(state.db()?.list_actions(meeting_id.as_deref())?)
+}
+
+#[tauri::command]
+pub fn create_action(app: AppHandle, state: State<'_, AppState>, action: NewAction) -> AppResult<ActionItem> {
+    let a = state.db()?.create_action(&action)?;
+    if let Some(m) = &a.meeting_id {
+        crate::knowledge::touch(&app, m);
+    }
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(a)
+}
+
+#[tauri::command]
+pub fn update_action(app: AppHandle, state: State<'_, AppState>, id: String, patch: ActionPatch) -> AppResult<ActionItem> {
+    let a = state.db()?.update_action(&id, &patch)?;
+    if let Some(m) = &a.meeting_id {
+        crate::knowledge::touch(&app, m);
+    }
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(a)
+}
+
+#[tauri::command]
+pub fn delete_action(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
+    let meeting = state.db()?.meeting_of("action", &id)?;
+    state.db()?.delete_action(&id)?;
+    if let Some(m) = meeting {
+        crate::knowledge::touch(&app, &m);
+    }
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+// ---- settings & system -------------------------------------------------------
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> AppResult<serde_json::Map<String, serde_json::Value>> {
+    Ok(state.db()?.all_settings()?)
+}
+
+#[tauri::command]
+pub fn set_setting(state: State<'_, AppState>, key: String, value: serde_json::Value) -> AppResult<()> {
+    state.db()?.set_setting(&key, &value)?;
+    if key == recording::SETTING_RETENTION_DAYS {
+        let n = recording::apply_retention(&state)?;
+        if n > 0 {
+            tracing::info!(deleted = n, "retention applied after settings change");
+        }
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemInfo {
+    pub os: String,
+    pub os_version: String,
+    pub arch: String,
+    pub cpu: String,
+    pub cpu_cores: usize,
+    pub total_memory_bytes: u64,
+    pub data_dir: String,
+    pub free_disk_bytes: Option<u64>,
+    pub app_version: String,
+}
+
+#[tauri::command]
+pub fn system_info(app: AppHandle, state: State<'_, AppState>) -> SystemInfo {
+    use sysinfo::{Disks, System};
+    let mut sys = System::new();
+    sys.refresh_memory();
+    sys.refresh_cpu_all();
+    let disks = Disks::new_with_refreshed_list();
+    // The disk whose mount point is the longest prefix of the data dir.
+    let free = disks
+        .list()
+        .iter()
+        .filter(|d| state.data_dir.starts_with(d.mount_point()))
+        .max_by_key(|d| d.mount_point().as_os_str().len())
+        .map(|d| d.available_space());
+    SystemInfo {
+        os: System::name().unwrap_or_else(|| std::env::consts::OS.into()),
+        os_version: System::os_version().unwrap_or_default(),
+        arch: std::env::consts::ARCH.into(),
+        cpu: sys.cpus().first().map(|c| c.brand().trim().to_string()).unwrap_or_default(),
+        cpu_cores: sys.cpus().len(),
+        total_memory_bytes: sys.total_memory(),
+        data_dir: state.data_dir.to_string_lossy().into_owned(),
+        free_disk_bytes: free,
+        app_version: app.package_info().version.to_string(),
+    }
+}
+
+/// The global record shortcut as registered at startup.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutInfo {
+    pub label: String,
+    /// False when another app already owns the combination.
+    pub registered: bool,
+}
+
+#[tauri::command]
+pub fn shortcut_info(info: State<'_, ShortcutInfo>) -> ShortcutInfo {
+    info.inner().clone()
+}
+
+// ---- speech models -----------------------------------------------------------
+
+#[tauri::command]
+pub fn list_models(app: AppHandle) -> AppResult<Vec<crate::models::ModelInfo>> {
+    crate::models::list(&app)
+}
+
+/// Starts a user-requested download; progress arrives as `models://progress`.
+#[tauri::command]
+pub fn download_model(app: AppHandle, id: String) -> AppResult<()> {
+    crate::models::download(&app, &id)
+}
+
+#[tauri::command]
+pub fn cancel_model_download(app: AppHandle, id: String) -> AppResult<()> {
+    crate::models::cancel(&app, &id)
+}
+
+#[tauri::command]
+pub fn delete_model(app: AppHandle, id: String) -> AppResult<()> {
+    crate::models::delete(&app, &id)
+}
+
+#[tauri::command]
+pub fn select_model(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    let spec = wisp_models::find(&id).map_err(|e| crate::error::AppError::msg(e.to_string()))?;
+    let key = if spec.kind == "llm" { crate::intelligence::SETTING_MODEL } else { crate::models::SETTING_SPEECH_MODEL };
+    state.db()?.set_setting(key, &serde_json::Value::String(id))?;
+    Ok(())
+}
+
+// ---- meeting intelligence ------------------------------------------------------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IntelligenceView {
+    pub summary: Option<Summary>,
+    pub decisions: Vec<Decision>,
+    pub job: Option<Job>,
+    /// Why a queued summary is waiting: "recording" or "battery".
+    pub waiting: Option<String>,
+    /// Translated summary, decision and action texts by key (see
+    /// `Db::intel_sources`), only those still matching their original.
+    pub translation: Option<IntelTranslation>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IntelTranslation {
+    pub language: String,
+    pub items: std::collections::HashMap<String, String>,
+}
+
+#[tauri::command]
+pub fn get_intelligence(app: AppHandle, meeting_id: String) -> AppResult<IntelligenceView> {
+    let state = app.state::<AppState>();
+    let db = state.db()?;
+    let summary = db.latest_summary(&meeting_id)?;
+    let decisions = db.decisions(&meeting_id)?;
+    let job = db.latest_job(&meeting_id, crate::intelligence::JOB_KIND)?;
+    let translation = match db.translation_language(&meeting_id)? {
+        Some(language) => Some(IntelTranslation { language, items: db.intel_translations(&meeting_id)? }),
+        None => None,
+    };
+    drop(db);
+    let waiting = match &job {
+        Some(j) if j.status == "queued" => {
+            let d = crate::intelligence::deferral(&app);
+            (!crate::intelligence::may_start(j, d)).then(|| d.unwrap_or_default().to_string())
+        }
+        _ => None,
+    };
+    Ok(IntelligenceView { summary, decisions, job, waiting, translation })
+}
+
+#[tauri::command]
+pub fn summarize_meeting(app: AppHandle, meeting_id: String, options: Option<crate::intelligence::SummaryOptions>) -> AppResult<Job> {
+    let state = app.state::<AppState>();
+    if state.active()?.as_ref().is_some_and(|a| a.meeting_id == meeting_id) {
+        return Err(crate::error::AppError::msg("Stop the recording before summarizing it"));
+    }
+    if crate::intelligence::active_model(&state)?.is_none() {
+        return Err(crate::error::AppError::msg(crate::intelligence::NO_MODEL));
+    }
+    if crate::intelligence::engine_path().is_none() {
+        return Err(crate::error::AppError::msg(crate::intelligence::NO_ENGINE));
+    }
+    let job = crate::intelligence::enqueue(&app, &meeting_id, options.unwrap_or_default())?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(job)
+}
+
+#[tauri::command]
+pub fn cancel_summary(app: AppHandle, meeting_id: String) -> AppResult<()> {
+    crate::transcription::cancel_kind(&app, &meeting_id, crate::intelligence::JOB_KIND)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_decision_status(app: AppHandle, state: State<'_, AppState>, id: String, status: String) -> AppResult<()> {
+    state.db()?.set_decision_status(&id, &status)?;
+    reindex(&app, &state, "decision", &id);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn delete_decision(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
+    let meeting = state.db()?.meeting_of("decision", &id)?;
+    state.db()?.delete_decision(&id)?;
+    if let Some(m) = meeting {
+        crate::knowledge::touch(&app, &m);
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateInfo {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub focus: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiInfo {
+    pub engine_available: bool,
+    /// GPU acceleration this build can use ("Metal") or none (CPU only).
+    pub gpu: Option<&'static str>,
+    pub on_battery: Option<bool>,
+    pub cpu_threads: usize,
+    pub templates: Vec<TemplateInfo>,
+    /// Context the active model would get with the current profile.
+    pub context_tokens: Option<u32>,
+    pub plan_error: Option<String>,
+}
+
+#[tauri::command]
+pub fn ai_info(state: State<'_, AppState>) -> AppResult<AiInfo> {
+    let (context_tokens, plan_error) = match crate::intelligence::active_model(&state)? {
+        Some(m) => match crate::intelligence::plan(&state, &m) {
+            Ok(p) => (Some(p.settings.ctx_size), None),
+            Err(e) => (None, Some(e.to_string())),
+        },
+        None => (None, None),
+    };
+    Ok(AiInfo {
+        engine_available: crate::intelligence::engine_path().is_some(),
+        gpu: cfg!(target_os = "macos").then_some("Metal"),
+        on_battery: crate::power::on_battery(),
+        cpu_threads: std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4),
+        templates: wisp_llm::prompts::TEMPLATES.iter().map(|t| TemplateInfo { id: t.0, name: t.1, focus: t.2 }).collect(),
+        context_tokens,
+        plan_error,
+    })
+}
+
+// ---- transcription -----------------------------------------------------------
+
+#[tauri::command]
+pub fn transcribe_meeting(app: AppHandle, meeting_id: String, replace_edits: Option<bool>) -> AppResult<Job> {
+    let state = app.state::<AppState>();
+    if state.active()?.as_ref().is_some_and(|a| a.meeting_id == meeting_id) {
+        return Err(crate::error::AppError::msg("Stop the recording before transcribing it"));
+    }
+    // Never silently overwrite what the user corrected.
+    if !replace_edits.unwrap_or(false) && state.db()?.transcript_has_user_changes(&meeting_id)? {
+        return Err(crate::error::AppError::msg(
+            "This transcript has your corrections or speaker names. Confirm to replace them with a new transcript.",
+        ));
+    }
+    crate::transcription::enqueue(&app, &meeting_id, replace_edits.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn cancel_transcription(app: AppHandle, meeting_id: String) -> AppResult<()> {
+    crate::transcription::cancel(&app, &meeting_id)
+}
+
+// ---- exports (FR-20) -----------------------------------------------------------
+
+#[tauri::command]
+pub fn export_info(app: AppHandle, meeting_id: String) -> AppResult<crate::export::ExportInfo> {
+    crate::export::info(&app, &meeting_id)
+}
+
+#[tauri::command]
+pub async fn export_meeting(
+    app: AppHandle,
+    meeting_id: String,
+    request: crate::export::ExportRequest,
+) -> AppResult<crate::export::ExportResult> {
+    crate::export::run(app, meeting_id, request).await
+}
+
+#[tauri::command]
+pub fn cancel_export() {
+    crate::export::cancel();
+}
+
+/// Shows an exported file in Finder / Explorer / the file manager.
+#[tauri::command]
+pub fn reveal_in_folder(exported: State<'_, crate::export::Exported>, path: String) -> AppResult<()> {
+    let p = std::path::PathBuf::from(&path);
+    // Only files Wisp itself exported this session.
+    let known = exported.0.lock().map(|e| e.contains(&p)).unwrap_or(false);
+    if !known || !p.exists() {
+        return Err(crate::error::AppError::msg("That file is no longer there"));
+    }
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg("-R").arg(&p).spawn();
+    #[cfg(target_os = "windows")]
+    let r = std::process::Command::new("explorer").arg(format!("/select,{}", p.display())).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(p.parent().unwrap_or(&p)).spawn();
+    r.map(|_| ()).map_err(|e| crate::error::AppError::msg(format!("could not open the folder: {e}")))
+}
+
+// ---- meeting detection (FR-04 / FR-05.01–04) -----------------------------------
+
+#[tauri::command]
+pub fn detection_status(app: AppHandle) -> crate::detection::DetectionStatus {
+    crate::detection::status(&app)
+}
+
+#[tauri::command]
+pub fn answer_detection(app: AppHandle, answer: crate::detection::machine::Answer) -> AppResult<()> {
+    crate::detection::answer(&app, answer)
+}
+
+/// Every app Wisp can detect, for the allow and block lists in Settings.
+#[tauri::command]
+pub fn detection_apps() -> Vec<crate::detection::machine::CallApp> {
+    crate::detection::probe::known_apps()
+}
+
+// ---- translation (ML-05) -------------------------------------------------------
+
+#[tauri::command]
+pub fn translate_meeting(app: AppHandle, meeting_id: String, language: String, run_now: Option<bool>) -> AppResult<Job> {
+    let job = crate::translation::enqueue(&app, &meeting_id, &language, run_now.unwrap_or(false))?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(job)
+}
+
+#[tauri::command]
+pub fn cancel_translation(app: AppHandle, meeting_id: String) -> AppResult<()> {
+    crate::transcription::cancel_kind(&app, &meeting_id, crate::translation::JOB_KIND)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn clear_translation(app: AppHandle, state: State<'_, AppState>, meeting_id: String) -> AppResult<()> {
+    state.db()?.clear_translation(&meeting_id)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+// ---- search (FR-15) -------------------------------------------------------------
+
+/// Keyword search, plus search by meaning when the search model is
+/// installed. Async so the query engine never blocks the UI thread.
+#[tauri::command]
+pub async fn search(app: AppHandle, query: wisp_storage::SearchQuery) -> AppResult<crate::knowledge::SearchResults> {
+    tauri::async_runtime::spawn_blocking(move || crate::knowledge::search(&app, &query))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+/// Ask AI (FR-16): a cited answer from the user's meetings, made on this
+/// computer.
+#[tauri::command]
+pub async fn ask(app: AppHandle, request: crate::knowledge::AskRequest) -> AppResult<crate::knowledge::AskResult> {
+    tauri::async_runtime::spawn_blocking(move || crate::knowledge::ask(&app, &request))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub fn search_status(app: AppHandle) -> AppResult<crate::knowledge::SearchStatus> {
+    crate::knowledge::status(&app)
+}
+
+// ---- memory (FR-17) and preparation (FR-18) -------------------------------------
+
+#[tauri::command]
+pub fn memory_overview(app: AppHandle) -> AppResult<crate::memory::MemoryOverview> {
+    crate::memory::overview(&app)
+}
+
+#[tauri::command]
+pub fn create_memory(app: AppHandle, state: State<'_, AppState>, entry: wisp_storage::NewMemory) -> AppResult<wisp_storage::MemoryEntry> {
+    let e = state.db()?.create_memory(&entry)?;
+    crate::memory::changed(&app);
+    Ok(e)
+}
+
+#[tauri::command]
+pub fn update_memory(app: AppHandle, state: State<'_, AppState>, id: String, patch: wisp_storage::MemoryPatch) -> AppResult<wisp_storage::MemoryEntry> {
+    let e = state.db()?.update_memory(&id, &patch)?;
+    crate::memory::changed(&app);
+    Ok(e)
+}
+
+#[tauri::command]
+pub fn delete_memory(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
+    state.db()?.delete_memory(&id)?;
+    crate::memory::changed(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn clear_memory(app: AppHandle, state: State<'_, AppState>) -> AppResult<usize> {
+    let db = state.db()?;
+    let n = db.clear_memory()?;
+    db.log_privacy_event("memory_cleared", None, Some(&format!("{n} memory entr(ies) deleted")))?;
+    drop(db);
+    crate::memory::changed(&app);
+    Ok(n)
+}
+
+/// Asks Wisp AI for memory suggestions from one meeting now.
+#[tauri::command]
+pub fn suggest_memories(app: AppHandle, meeting_id: String) -> AppResult<Job> {
+    crate::memory::enqueue(&app, &meeting_id, true)
+}
+
+#[tauri::command]
+pub fn known_people(state: State<'_, AppState>) -> AppResult<Vec<String>> {
+    Ok(state.db()?.known_people(12)?)
+}
+
+/// A preparation brief from the user's own meetings; Wisp AI runs on this
+/// computer.
+#[tauri::command]
+pub async fn prepare_brief(app: AppHandle, request: crate::prep::PrepRequest) -> AppResult<crate::prep::PrepBrief> {
+    tauri::async_runtime::spawn_blocking(move || crate::prep::prepare(&app, &request))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+/// Settings → About → Open-source licenses (bundled with the app).
+#[tauri::command]
+pub fn third_party_notices(app: AppHandle) -> AppResult<String> {
+    let path = app
+        .path()
+        .resolve("THIRD_PARTY_NOTICES.md", tauri::path::BaseDirectory::Resource)
+        .map_err(|e| crate::error::AppError::msg(e.to_string()))?;
+    std::fs::read_to_string(path).map_err(|_| crate::error::AppError::msg("The license list isn't included in this build."))
+}
+
+/// Settings → Privacy: encryption at rest.
+#[tauri::command]
+pub fn encryption_status(app: AppHandle) -> AppResult<crate::vault::EncryptionStatus> {
+    crate::vault::status(&app)
+}
+
+/// Whether Wisp started locked out of its data (and why).
+#[tauri::command]
+pub async fn lock_status(app: AppHandle) -> Option<crate::vault::Locked> {
+    // Startup may still be waiting for the keychain (a prompt the user answers).
+    let _ = tauri::async_runtime::spawn_blocking(|| {
+        while !crate::READY.load(std::sync::atomic::Ordering::SeqCst) {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    })
+    .await;
+    app.try_state::<crate::vault::Locked>().map(|l| l.inner().clone())
+}
+
+/// The locked screen: unlock with the recovery key, then restart.
+#[tauri::command]
+pub fn unlock_with_recovery_key(app: AppHandle, key: String) -> AppResult<()> {
+    if app.try_state::<crate::vault::Locked>().is_none() {
+        return Err(AppError::msg("Wisp isn't locked"));
+    }
+    let dir = app.path().app_data_dir().map_err(|e| AppError::msg(e.to_string()))?;
+    crate::vault::recover(&dir, &key).map_err(AppError::msg)?;
+    tracing::info!("unlocked with the recovery key; restarting");
+    app.restart()
+}
+
+/// Settings → Privacy: the recovery key, shown when the user asks for it.
+#[tauri::command]
+pub fn recovery_key(state: State<'_, AppState>) -> AppResult<String> {
+    let key = wisp_crypto::installed().ok_or_else(|| AppError::msg("Encryption isn't set up"))?;
+    if let Ok(db) = state.db() {
+        let _ = db.log_privacy_event("recovery_key_shown", None, None);
+    }
+    Ok(crate::vault::format_recovery_key(key))
+}

@@ -1,0 +1,5 @@
+# Native code (whisper.cpp, SQLite) must target the same minimum macOS as the
+# app bundle (tauri.conf.json → bundle.macOS.minimumSystemVersion), not the
+# version of the machine that happens to build it.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "12.3"

@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens — see docs/DESIGN-SYSTEM.md. Calm, warm neutrals; one accent;
+   red is reserved for the recording state. Every text colour meets WCAG AA
+   (4.5:1) on canvas, panel and sunken surfaces in both themes. */
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "Noto Sans Tamil",
+    "Noto Sans Devanagari", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-canvas: var(--wisp-canvas);
+  --color-panel: var(--wisp-panel);
+  --color-sunken: var(--wisp-sunken);
+  --color-ink: var(--wisp-ink);
+  --color-ink-2: var(--wisp-ink-2);
+  --color-ink-3: var(--wisp-ink-3);
+  --color-line: var(--wisp-line);
+  --color-accent: var(--wisp-accent);
+  --color-accent-ink: var(--wisp-accent-ink);
+  --color-rec: var(--wisp-rec);
+  --color-rec-solid: var(--wisp-rec-solid);
+  --color-ok: var(--wisp-ok);
+}
+
+:root {
+  --wisp-canvas: #fbfaf7;
+  --wisp-panel: #f3f1ec;
+  --wisp-sunken: #ece9e2;
+  --wisp-ink: #1d1c21;
+  --wisp-ink-2: #5d5a63;
+  --wisp-ink-3: #6b6771;
+  --wisp-line: #dfdad1;
+  --wisp-accent: #8f4f0a;
+  --wisp-accent-ink: #ffffff;
+  --wisp-rec: #b52a2a;
+  --wisp-rec-solid: #b52a2a;
+  --wisp-ok: #23703f;
+  color-scheme: light;
+}
+
+.dark {
+  --wisp-canvas: #17161b;
+  --wisp-panel: #1e1d23;
+  --wisp-sunken: #26252c;
+  --wisp-ink: #eeebe6;
+  --wisp-ink-2: #aeaab4;
+  --wisp-ink-3: #8e8a96;
+  --wisp-line: #2e2d35;
+  --wisp-accent: #e8a24a;
+  --wisp-accent-ink: #1d1c21;
+  --wisp-rec: #f0605f;
+  --wisp-rec-solid: #d23c3c;
+  --wisp-ok: #57b986;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--wisp-canvas);
+  color: var(--wisp-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+input,
+textarea,
+[contenteditable] {
+  user-select: text;
+  cursor: text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--wisp-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--wisp-accent) 30%, transparent);
+}
+
+@keyframes wisp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.rec-dot {
+  animation: wisp-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot {
+    animation: none;
+  }
+}

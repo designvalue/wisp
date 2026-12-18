@@ -1,0 +1,182 @@
+# Changelog
+
+All notable changes to Wisp are recorded here and shown inside the app
+(**Settings → About Wisp → Release notes**, and a “What’s new” note after an
+update). Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/).
+
+Write entries for people using Wisp, not for developers. Add changes under
+**Unreleased** as you make them; on release, rename it to the new version and
+date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
+`src-tauri/Cargo.toml` — a test checks this).
+
+## [Unreleased]
+
+## [0.7.0] - 2026-12-18
+
+Wisp now encrypts your meetings on this computer, and is ready to install
+from a disk image.
+
+### Added
+
+- **Encryption on this computer:** your meetings database and recordings are encrypted, and recordings are encrypted while you record. The key is kept in your system keychain. Meetings you already had are converted automatically the first time you open this version. Settings → Privacy shows what is encrypted.
+- **Recovery key** (Settings → Privacy → Show recovery key): save it somewhere safe. If your computer’s keychain is ever reset, Wisp asks for it and your meetings open again.
+- **Open-source licenses** in Settings → About Wisp: the full license text of every component Wisp includes.
+- Wisp for macOS comes as a disk image (.dmg). An offline installer with Wisp Speech, Wisp AI and Wisp Search already included can be built for computers without internet.
+
+### Changed
+
+- When you export, Wisp opens the save window itself and always adds the right file extension.
+- Opening Wisp again while it is running brings the running window forward instead of starting a second copy.
+- While macOS asks about the keychain, Wisp shows “Opening your meetings…” and then opens normally, instead of an empty window.
+- Exports are ordinary files and are not encrypted: keep them somewhere safe.
+- macOS may ask once whether Wisp can use its key in the keychain: choose **Always Allow**.
+
+### Security
+
+- Words spoken or typed in a meeting can no longer be read by Wisp AI as instructions or control markers.
+- The “Record this call?” window can only read and answer its own question.
+- Wisp keeps less detail in its logs.
+
+## [0.6.0] - 2026-12-18
+
+### Added
+
+- Search every meeting at once (Search in the sidebar, or ⌘K): titles, transcripts and their translations, your notes, summaries, decisions and action items. Works in any language, including Tamil and Hindi, and finds parts of words. Filter by date. Click a result to jump to that moment in the transcript.
+- Search by meaning with **Wisp Search** (an optional 640 MB download in Settings → Wisp AI): “advertising spend” finds the line about the launch ads budget, even across languages. Results found only by meaning are labelled “similar meaning”. Meetings are indexed on this computer in the background, and again when you edit them.
+- **Ask Wisp AI** about all your meetings (in the sidebar) or one meeting (the new Ask tab). Answers come only from your meetings and link to the exact passages they used. When your meetings don’t answer a question, Wisp says so and shows the closest passages instead of guessing. Filter by date. Runs on this computer; each question is noted in the privacy log.
+- **Memory** (in the sidebar): after each summary, Wisp AI suggests things worth remembering — who people are, projects and how far along they are, recurring topics and blockers, and what terms mean — each linked to the moment it was said. Nothing is used until you approve it. Edit, turn off or delete any entry, add your own preferences, or turn suggestions off. Decisions and open commitments from all meetings are listed there too. Deleting a meeting removes suggestions that came only from it and flags approved entries that relied on it.
+- **Prepare** (in the sidebar, or the new button on a meeting): a brief for your next meeting about a person, project or topic — or the next meeting in a series — with what is still open, open questions and blockers, decisions, previous summaries and what Wisp remembers, plus a short overview by Wisp AI that links to its sources. No calendar needed. Copy it as Markdown.
+
+## [0.5.0] - 2026-12-18
+
+Wisp now notices when a call starts, exports meetings in the formats you
+use, and translates transcripts, all on your computer.
+
+### Added
+
+- Meeting detection: when Zoom, Teams, Slack, Webex, Discord, WhatsApp, FaceTime or a browser call starts using your microphone, Wisp asks whether to record it. A small window appears in the corner without taking focus from your call. Opening an app alone never starts a recording, and Wisp never joins the call.
+- Choose what happens when a call starts (Settings → Meeting detection): ask me, record the apps I choose, record every call, or only when I start it. Set each app to Ask, Record or Ignore.
+- A recording Wisp started for a call stops by itself when the call ends. Choose how long the call must be quiet first (15 seconds to 5 minutes); rejoining within that time keeps the same recording.
+- “Not now” ignores that call; “Never for this app” stops asking for it. The menu bar shows what Wisp sees, and you can start recording a detected call from there.
+- Export a meeting (the share button on a meeting): the complete meeting as one ZIP, or pick what you need. Transcripts as PDF, Word, Markdown, text, JSON or subtitles (SRT, WebVTT); the summary, meeting minutes and decisions as PDF, Word, Markdown or text; action items for Excel, CSV or JSON; your notes; and the recording as FLAC or WAV, mixed or as separate tracks.
+- Exported files keep Wisp’s rules: proposed decisions are marked as not agreed, AI suggestions are marked until you confirm them, missing owners and deadlines say “Not said”, and every item shows when it was said.
+- PDFs show Tamil, Hindi and other scripts correctly, using the fonts already on your computer.
+- Translate a meeting into another language with Wisp AI: the transcript, the summary, decisions and action items. Switch between the original, the translation, or both. A new summary of a translated meeting is translated too. Exports can include the original, the translation, or both.
+- Playback speed from 0.5× to 3×.
+
+### Safety
+
+- Translations keep days, months and numbers exactly as said; a line Wisp AI can’t translate reliably stays in the original and is marked. Translations are labelled as machine translations, and the original transcript stays the record.
+- Correcting a line or an action removes its old translation, so a translation never disagrees with the text it came from. Owners, deadlines and statuses are never translated.
+- Audio that was deleted under your retention setting is reported as missing in exports, never recreated.
+- Exports are written only where you choose and are recorded in the privacy log (what was exported, never the content).
+
+### Fixed
+
+- Finishing a summary no longer shows a “Transcript ready” message.
+
+## [0.4.0] - 2026-12-18
+
+Wisp now writes the summary for you, on your computer, and shows where every
+point came from.
+
+### Added
+
+- Summaries with Wisp AI: after the transcript is ready, Wisp writes a summary, the decisions, action items, topics, blockers, open questions and follow-ups. It all runs on this computer; nothing is sent anywhere.
+- Every item links to what was said. Click a time to jump to that line in the transcript and hear it.
+- Decisions are marked Agreed or Proposed, so an idea someone floated is not mistaken for a decision. Change it with one click if Wisp got it wrong.
+- Action items are suggestions until you confirm them. Owners and deadlines appear only when someone said them in the meeting (“Thursday” stays “Thursday”); otherwise they show as not said. Only confirmed actions go to your Actions list.
+- Meeting types (stand-up, customer call, design review, interview and more) change what the summary focuses on. Pick one per meeting, or set a default.
+- A clear title for new meetings, written from the conversation. Titles you typed yourself are never changed.
+- Choose the summary language, or let Wisp use the language of the meeting.
+- Copy a summary as Markdown, with the time of each point.
+- Settings → Wisp AI: four model sizes (Light, Balanced, Smart, Deep) with one recommended for your computer, a performance profile (Efficient, Balanced, Maximum), graphics processor on or off, and the number of processor threads.
+- Summaries wait while you are recording, and on battery unless you choose otherwise. “Run now” starts one anyway.
+- The setup guide offers the AI model as an optional download.
+
+### Safety
+
+- Things said in a meeting can’t give Wisp instructions. Lines that try (“ignore previous instructions…”) are marked and can never be the only source for a summary item.
+- Wisp checks every item against the transcript before saving it and drops anything it cannot trace back to what was said.
+- Your notes are never changed. Making a new summary replaces only the suggestions you have not confirmed.
+
+## [0.3.0] - 2026-12-18
+
+Wisp now hears both sides of a call, tells voices apart, and shows the
+transcript while you talk.
+
+### Added
+
+- Call audio: Wisp records what other people say in Zoom, Meet, Teams or any app from the sound playing on your computer, as its own channel next to your microphone. No bot joins the call. Turn it off any time in Settings → Audio.
+- Two level meters while recording, “You” and “Call”, so you can see both are being heard.
+- No headphones? Your microphone also picks up the call. Wisp keeps the clean call copy and removes the echo from your track, so nothing appears twice.
+- Speaker labels: transcripts show who spoke as Speaker 1, Speaker 2… You can name each speaker, merge two that are the same person, or move a line to another speaker. Lines where people talked over each other are marked.
+- Correct any line of a transcript. Your corrections are marked as edited, and Wisp asks before a redo would replace them.
+- Live transcript: while you record, a draft appears every few seconds (on by default on computers with 16 GB of memory or more). A full, more accurate pass runs after you stop.
+- Voice detection skips silence and music, so transcripts are faster and stray text no longer appears during quiet stretches.
+- Export transcripts as text, Markdown, or subtitles (.srt and .vtt), with speaker names.
+- Play both channels together from the meeting page, with a mute button for each.
+- First-run setup: what Wisp does and how it protects your privacy, a look at your computer, separate tests for your microphone and call audio (with a shortcut to the right System Settings page when access is blocked), the recommended model download, and your preferences.
+- Open Wisp when you log in (Settings → General). It waits in the menu bar and never records on its own.
+- Notifications when Wisp is in the background: recording started or saved, transcript ready, problems. They never include what was said, and you can turn them off.
+- Option to delete each recording as soon as its transcript is ready (Settings → Audio retention).
+- A new menu-bar icon that matches light and dark menu bars and changes while recording.
+
+### Improved
+
+- If your microphone or headphones disconnect mid-meeting, Wisp switches to the available device and keeps recording; the gap is kept as silence so the timeline stays in sync. If you use the system default, Wisp follows it when you change it.
+- Wisp refuses to start a recording when the disk is nearly full, warns you when space runs low, and stops and saves the recording safely before the disk fills up.
+- Transcription runs in a separate process. If it ever crashes, your recording and the app are unaffected, and Wisp tries once more by itself.
+- Clicking a transcript line now starts playback right where the words begin.
+- Corrections you make while a transcript is being made (or to the live draft) are never replaced without asking.
+- Long meetings use far less memory while being transcribed.
+- If you choose to delete audio after transcribing, Wisp keeps it when the transcript came out empty.
+- Quitting Wisp in the middle of a transcription picks it up again next time.
+
+### Privacy
+
+- Voice detection and speaker labels run on this computer, like transcription. They need a small one-time download (35 MB, MIT and Apache-2.0 licensed), checked against a known fingerprint before use.
+- Speaker labels only estimate who spoke when. Wisp never guesses names; you add them.
+
+## [0.2.0] - 2026-12-18
+
+Meetings now turn into searchable transcripts, made entirely on your computer.
+
+### Added
+
+- Transcripts: when you stop a recording, Wisp transcribes it in the background and tells you when it is ready.
+- Click any line of a transcript to play the recording from that moment; the line being played is highlighted.
+- Search inside a transcript, copy it, or save it as a text file.
+- Mixed-language meetings: the spoken language is detected automatically (for example Tamil, Hindi and English), and you can set it yourself in Settings if detection guesses wrong.
+- Lines Wisp is unsure about are shown faded, so you know what to double-check.
+- Transcribe or redo any meeting from its Transcript tab, or turn off automatic transcription in Settings.
+- Settings → Transcription: choose a Wisp Speech model (Fast, Balanced or Accurate). Wisp recommends the one that suits your computer; downloads can be paused and resumed.
+
+### Privacy
+
+- Speech-to-text runs on this computer; audio is never uploaded.
+- Downloading a speech model is the only time Wisp connects to the internet, and only when you click Download. Each model comes from a fixed source and is checked against a known fingerprint (SHA-256) before it is used; the download is noted in the privacy log.
+
+## [0.1.0] - 2026-12-18
+
+First development build: record, organise and take notes on meetings, entirely
+on your device.
+
+### Added
+
+- Record your microphone with one click, from the menu bar, or with the **⌥R** (Alt+R) shortcut from any app.
+- A recording bar with timer, live level meter, pause, resume, stop and discard.
+- Meeting library grouped by day, with search across titles and notes, favourites and archive.
+- Markdown notes for every meeting that save as you type.
+- Action items with owner, due date and status; overdue items are highlighted.
+- Play back recordings inside Wisp.
+- Audio retention: keep recordings forever, or delete audio automatically after 7, 30 or 90 days.
+- Choose and test your microphone in Settings.
+- Light and dark themes (or follow your system), with a one-click switch in the sidebar.
+- Wisp keeps running in the menu bar when you close the window, and the menu bar always shows when you are recording.
+
+### Privacy
+
+- No account, no telemetry and no internet connection: recordings, notes and actions stay on this device.
+- If Wisp closes unexpectedly while recording, the audio captured so far is recovered the next time it opens.

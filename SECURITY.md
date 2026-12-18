@@ -1,0 +1,83 @@
+# Security policy
+
+Wisp handles private meeting audio and notes, so we take security reports
+seriously.
+
+## Reporting
+
+Please report vulnerabilities privately through GitHub Security Advisories on
+this repository rather than in public issues. Include steps to reproduce and
+the affected version/OS. We aim to acknowledge within 5 working days.
+
+## Design commitments
+
+- All data stays on the device by default; no telemetry, accounts or hidden
+  network calls. The only network access is a model download the user starts,
+  from a pinned revision with its size and SHA-256 checked, recorded in the
+  privacy log.
+- Transcripts, notes and titles are treated as untrusted input to AI
+  components (see below).
+- Only permissive licenses ship (`scripts/licenses.py --check` in CI).
+
+## Encryption at rest (since 0.7.0)
+
+Design: [docs/adr/0007-encryption-at-rest.md](docs/adr/0007-encryption-at-rest.md).
+
+- **Database:** SQLCipher (AES-256, per-page HMAC), with a key derived from a
+  random 256-bit master key. An existing plaintext database is converted on
+  first launch and checked before it replaces the original.
+- **Recordings:** `.wav.enc` files, sealed in 64 KiB ChaCha20-Poly1305 chunks
+  with a per-file key (HKDF from the master key and a random file id). The
+  header is authenticated; reordered, changed or removed chunks fail to open.
+  Audio is encrypted while it is recorded.
+- **Key:** kept in the system keychain (macOS Keychain, Windows Credential
+  Manager, Secret Service on Linux). Only on Linux without a usable keychain
+  does Wisp keep it in a private file (`data.key`, mode 0600) and say so in
+  Settings → Privacy. It reaches the speech engine over stdin, never in
+  arguments, the environment or logs.
+- **Recovery key:** Settings → Privacy → Show recovery key. If the keychain is
+  reset, the "Wisp can't open your meetings" screen accepts it.
+- **Not encrypted:** exports (they are ordinary files the user saves), models,
+  settings in the database file name/size, and plaintext that existed before
+  0.7.0 in backups or file-system snapshots.
+
+## Webview and IPC
+
+- Strict CSP: scripts and styles from the app only; `connect-src` allows IPC.
+  No HTML or markdown from content is rendered.
+- Each window gets only the commands it needs: the "Record this call?" window
+  can read the detection state and answer it, nothing else
+  (`src-tauri/permissions/windows.toml`; a test checks every command is
+  declared).
+- No file-system, shell or opener plugin. Recordings play through the
+  `wisp-audio://` protocol: main window only, GET only, by recording id
+  (looked up in the database, never a path), byte ranges capped at 1 MiB.
+- Exports: Wisp opens the save dialog itself; the page can't name a path.
+  "Show in folder" opens only files Wisp exported in this session.
+- One copy of Wisp runs at a time (single-instance plugin plus a lock on the
+  data folder).
+
+## AI components
+
+- Prompts are assembled so meeting content is tokenized as plain text: no
+  spoken or typed words can become a chat-control token. Markers and the
+  tags that frame untrusted text are also broken up (`defuse`).
+- Output is constrained by a grammar and validated: references must point to
+  real transcript lines, missing owners and dates stay empty, and AI action
+  items are suggestions until the user confirms them.
+- Inference runs in separate processes; a crash never touches the recording.
+
+## Known limits (0.7.0)
+
+- Builds are **not signed or notarized** yet (macOS Gatekeeper warns; the
+  release workflow is ready for a Developer ID). Unsigned builds may ask
+  again for keychain access after each update.
+- Windows and Linux builds come from CI and have not been tested on real
+  machines yet.
+- The `sherpa-onnx` build downloads prebuilt native libraries without a
+  pinned checksum; pinning them is planned.
+- Installed models are checked by size at load (by SHA-256 on download).
+- Plain `.wav` files that no meeting points to (left from before 0.7.0) are
+  not swept.
+- Debug logs are off in release builds; logs never contain transcript or
+  notes text.

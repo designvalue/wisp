@@ -1,0 +1,11 @@
+{
+  "$comment": "Models included in the full offline installer (FR-01.11). Chosen to run on the 8 GB minimum (PRD §11). Ids from registry.json.",
+  "models": [
+    "whisper-small",
+    "silero-vad",
+    "pyannote-segmentation-3",
+    "campplus-speaker-embedding",
+    "qwen3-1.7b-q8",
+    "qwen3-embedding-0.6b-q8"
+  ]
+}

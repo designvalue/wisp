@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-create-action"
+description = "Enables the create_action command without any pre-configured scope."
+commands.allow = ["create_action"]
+
+[[permission]]
+identifier = "deny-create-action"
+description = "Denies the create_action command without any pre-configured scope."
+commands.deny = ["create_action"]

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Wisp records your microphone only when you start a recording, and keeps the audio on this device.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Wisp records the other side of your calls (audio playing on this Mac) only while you are recording a meeting. It stays on this device.</string>
+</dict>
+</plist>

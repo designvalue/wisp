@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shortcut-info"
+description = "Enables the shortcut_info command without any pre-configured scope."
+commands.allow = ["shortcut_info"]
+
+[[permission]]
+identifier = "deny-shortcut-info"
+description = "Denies the shortcut_info command without any pre-configured scope."
+commands.deny = ["shortcut_info"]

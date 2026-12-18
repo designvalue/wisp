@@ -1,0 +1,16 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.wav
+*.gguf
+*.bin
+.DS_Store
+.env*
+!.env.example
+
+# AI engine sidecar, built by src-tauri/build.rs
+src-tauri/binaries/
+
+# Models for the offline installer (scripts/build-offline.sh)
+src-tauri/offline-models/

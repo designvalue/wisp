@@ -1,0 +1,18 @@
+[package]
+name = "wisp-transcription"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hound = "3.5.1"
+wisp-crypto = { path = "../wisp-crypto" }
+rubato = "5.1.1"
+serde = { version = "1.0.230", features = ["derive"] }
+sherpa-onnx = "2.0.4"
+thiserror = "2.0.21"
+whisper-rs = "0.16.0"
+
+# Metal GPU acceleration on Apple Silicon/Intel Macs (FR-07.08); CPU elsewhere for now.
+[target.'cfg(target_os = "macos")'.dependencies]
+whisper-rs = { version = "0.16.0", features = ["metal"] }

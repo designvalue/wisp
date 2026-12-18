@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-intelligence"
+description = "Enables the get_intelligence command without any pre-configured scope."
+commands.allow = ["get_intelligence"]
+
+[[permission]]
+identifier = "deny-get-intelligence"
+description = "Denies the get_intelligence command without any pre-configured scope."
+commands.deny = ["get_intelligence"]
