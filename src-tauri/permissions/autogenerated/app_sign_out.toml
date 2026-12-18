@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-app-sign-out"
+description = "Enables the app_sign_out command without any pre-configured scope."
+commands.allow = ["app_sign_out"]
+
+[[permission]]
+identifier = "deny-app-sign-out"
+description = "Denies the app_sign_out command without any pre-configured scope."
+commands.deny = ["app_sign_out"]

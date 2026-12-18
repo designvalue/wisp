@@ -43,9 +43,9 @@ function MeetingList() {
 
   return (
     <div className="mx-auto max-w-3xl px-8 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Meetings</h1>
+      <h1 className="font-display text-[30px] leading-tight tracking-tight">Meetings</h1>
       <p className="mt-1 text-[13px] text-ink-3">
-        {currentSpace === ALL_SPACES ? "Every space" : `In ${spaceName(currentSpace, spaces)} · switch spaces at the top of the sidebar`}
+        {currentSpace === ALL_SPACES ? "Every space" : `In ${spaceName(currentSpace, spaces)}. Pick another space in the sidebar.`}
       </p>
       <div className="mt-6 flex items-center gap-2">
         <label className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-line px-3 focus-within:border-accent">

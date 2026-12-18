@@ -21,7 +21,7 @@ export function LicensesPage() {
       >
         <ArrowLeft size={15} /> Settings
       </button>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight">Open-source licenses</h1>
+      <h1 className="mt-3 font-display text-[30px] leading-tight tracking-tight">Open-source licenses</h1>
       <p className="mt-1 text-[13px] text-ink-2">
         Wisp is open source under the Apache-2.0 license and is built with the software below, each under its own license.
       </p>

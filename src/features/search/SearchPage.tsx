@@ -77,7 +77,7 @@ export function SearchPage({ initial }: { initial?: string }) {
 
   return (
     <div className="mx-auto max-w-3xl px-10 pb-16 pt-12">
-      <h1 className="text-[26px] font-semibold tracking-tight">Search</h1>
+      <h1 className="font-display text-[30px] leading-tight tracking-tight">Search</h1>
       <p className="mt-1 text-[13px] text-ink-3">
         Titles, transcripts and their translations, notes, summaries, decisions and actions. Searched on this computer.
       </p>

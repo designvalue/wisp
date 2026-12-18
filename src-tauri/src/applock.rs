@@ -82,6 +82,20 @@ pub fn unlock(app: &AppHandle) -> AppResult<AppLockStatus> {
     Ok(status(app))
 }
 
+/// Signs out: locks Wisp until the user signs in again. Only when sign-in is
+/// on, so nobody locks themselves out of a Wisp that never asks.
+pub fn sign_out(app: &AppHandle) -> AppResult<AppLockStatus> {
+    let s = status(app);
+    if !s.enabled || !s.available {
+        return Err(AppError::msg("Turn on sign-in in Settings → Privacy first."));
+    }
+    LOCKED.store(true, Ordering::SeqCst);
+    if let Some(state) = app.try_state::<AppState>() {
+        let _ = state.db().map(|db| db.log_privacy_event("signed_out", None, None));
+    }
+    Ok(status(app))
+}
+
 /// Turns sign-in on or off. Both need the system password, so nobody at an
 /// unlocked Wisp can quietly switch it off.
 pub fn set_enabled(app: &AppHandle, on: bool) -> AppResult<AppLockStatus> {

@@ -82,6 +82,10 @@ export const ipc = {
   appUnlock: () => invoke<AppLockStatus>("app_unlock"),
   /** Turns sign-in on or off; asks for the password either way. */
   appLockSet: (enabled: boolean) => invoke<AppLockStatus>("app_lock_set", { enabled }),
+  /** Locks Wisp until the user signs in again (only when sign-in is on). */
+  appSignOut: () => invoke<AppLockStatus>("app_sign_out"),
+  /** Quits Wisp; a recording in progress is stopped and saved first. */
+  quitApp: () => invoke<void>("quit_app"),
 
   dataLocation: () => invoke<DataLocation>("data_location"),
   /** Opens a folder picker (or takes the default folder) and checks it; null when cancelled. */

@@ -170,6 +170,8 @@ const COMMANDS: &[&str] = &[
     "app_lock_status",
     "app_unlock",
     "app_lock_set",
+    "app_sign_out",
+    "quit_app",
     "list_spaces",
     "create_space",
     "rename_space",

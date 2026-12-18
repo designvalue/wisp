@@ -52,10 +52,10 @@ export function SettingsPage() {
     ipc.getLaunchAtLogin().then(setLaunchAtLogin).catch(() => setLaunchAtLogin(null));
   }, [toast]);
 
-  // Opened from "Choose an AI model": scroll to that section once it renders.
+  // Opened from "Choose an AI model" or "Set up sign-in": scroll to that section once it renders.
   useEffect(() => {
-    if (section !== "ai" || !system) return;
-    requestAnimationFrame(() => document.getElementById("settings-ai")?.scrollIntoView({ block: "start" }));
+    if (!section || !system) return;
+    requestAnimationFrame(() => document.getElementById(`settings-${section}`)?.scrollIntoView({ block: "start" }));
   }, [section, system]);
 
   const save = (key: string, value: unknown) => ipc.setSetting(key, value).catch((e) => toast(errorMessage(e)));
@@ -75,7 +75,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-8 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <h1 className="font-display text-[30px] leading-tight tracking-tight">Settings</h1>
 
       <Section title="Profile" description="Who you are in your meetings. Kept only on this computer.">
         <div className="mt-4 max-w-md">
@@ -211,6 +211,7 @@ export function SettingsPage() {
       </Section>
 
       <Section
+        id="settings-privacy"
         title="Privacy"
         description="Wisp has no account, no telemetry and no cloud processing. Wisp goes online only for model downloads you start, cloud AI you set up, and the daily update check (which you can turn off under About Wisp)."
       >

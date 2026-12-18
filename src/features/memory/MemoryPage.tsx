@@ -56,7 +56,7 @@ export function MemoryPage() {
     <div className="mx-auto max-w-3xl px-10 pb-10 pt-12">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight">Memory</h1>
+          <h1 className="font-display text-[30px] leading-tight tracking-tight">Memory</h1>
           <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-2">
             What Wisp remembers across meetings, for briefs and answers. Wisp AI only suggests; nothing is used until you approve it. Stays on this
             computer.

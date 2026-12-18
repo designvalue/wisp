@@ -109,9 +109,9 @@ export function EmptyState({ icon, title, children }: { icon: ReactNode; title: 
   );
 }
 
-export function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+export function Section({ id, title, description, children }: { id?: string; title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="border-b border-line py-6 last:border-0">
+    <section id={id} className="scroll-mt-4 border-b border-line py-6 last:border-0">
       <h2 className="text-[15px] font-semibold">{title}</h2>
       {description && <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-2">{description}</p>}
       <div className="mt-4">{children}</div>

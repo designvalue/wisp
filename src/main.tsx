@@ -7,6 +7,7 @@ import { SignInScreen } from "./features/signin/SignInScreen";
 import { ipc } from "./services/ipc";
 import { DetectPrompt } from "./features/detection/DetectPrompt";
 import type { AppLockStatus, LockStatus } from "./types";
+import { SIGNED_OUT_EVENT } from "./lib/signout";
 import "./styles.css";
 
 /** The "Record this call?" window loads the same bundle; it shows only the prompt. */
@@ -25,6 +26,15 @@ function isPromptWindow() {
 function Main() {
   const [lock, setLock] = useState<LockStatus | null | undefined>(undefined);
   const [signIn, setSignIn] = useState<AppLockStatus | null | undefined>(undefined);
+  const [signedOut, setSignedOut] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => {
+      setSignedOut(true);
+      setSignIn((e as CustomEvent<AppLockStatus>).detail);
+    };
+    window.addEventListener(SIGNED_OUT_EVENT, on);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, on);
+  }, []);
   useEffect(() => {
     ipc
       .lockStatus()
@@ -38,7 +48,15 @@ function Main() {
   if (lock === undefined || (lock === null && signIn === undefined))
     return <div className="flex h-screen items-center justify-center bg-canvas text-[13px] text-ink-3">Opening your meetings…</div>;
   if (lock) return <LockedScreen status={lock} />;
-  if (signIn?.locked) return <SignInScreen status={signIn} onUnlocked={() => setSignIn({ ...signIn, locked: false })} />;
+  if (signIn?.locked)
+    return (
+      <SignInScreen
+        key={signedOut ? "out" : "start"}
+        status={signIn}
+        askNow={!signedOut}
+        onUnlocked={() => (setSignedOut(false), setSignIn({ ...signIn, locked: false }))}
+      />
+    );
   return <App />;
 }
 
