@@ -39,6 +39,14 @@ pub struct DocLine {
 
 const FOOTER: &str = "Made on this computer by Wisp. AI items are suggestions; check them against the transcript.";
 
+/// The footer, with who recorded the meeting when their profile has a name.
+fn footer(m: &MeetingExport, base: &str) -> String {
+    match m.recorded_by.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+        Some(r) => format!("Recorded by {r}. {base}"),
+        None => base.to_string(),
+    }
+}
+
 fn section(heading: &str, blocks: Vec<Block>) -> Section {
     Section { heading: Some(heading.into()), blocks }
 }
@@ -116,7 +124,7 @@ pub fn transcript(m: &MeetingExport, opts: &Options) -> Doc {
         title: m.title.clone(),
         subtitle: subtitle(m),
         sections: vec![Section { heading: None, blocks }],
-        footer: "Transcript made on this computer by Wisp.".into(),
+        footer: footer(m, "Transcript made on this computer by Wisp."),
     }
 }
 
@@ -228,7 +236,7 @@ pub fn summary(m: &MeetingExport) -> Doc {
         sections.extend(notes_list(m, "Open questions", &i.open_questions));
         sections.extend(notes_list(m, "Follow-ups", &i.follow_ups));
     }
-    Doc { title: m.title.clone(), subtitle: subtitle(m), sections, footer: FOOTER.into() }
+    Doc { title: m.title.clone(), subtitle: subtitle(m), sections, footer: footer(m, FOOTER) }
 }
 
 /// Formal minutes: who, what was decided, who does what, what is open.
@@ -250,22 +258,22 @@ pub fn minutes(m: &MeetingExport) -> Doc {
         sections.extend(notes_list(m, "Open questions", &i.open_questions));
         sections.extend(notes_list(m, "Follow-ups", &i.follow_ups));
     }
-    Doc { title: format!("Minutes — {}", m.title), subtitle: m.date_label.clone(), sections, footer: FOOTER.into() }
+    Doc { title: format!("Minutes — {}", m.title), subtitle: m.date_label.clone(), sections, footer: footer(m, FOOTER) }
 }
 
 pub fn decisions(m: &MeetingExport) -> Doc {
-    Doc { title: format!("Decisions — {}", m.title), subtitle: subtitle(m), sections: vec![decisions_section(m)], footer: FOOTER.into() }
+    Doc { title: format!("Decisions — {}", m.title), subtitle: subtitle(m), sections: vec![decisions_section(m)], footer: footer(m, FOOTER) }
 }
 
 pub fn actions(m: &MeetingExport) -> Doc {
-    Doc { title: format!("Action items — {}", m.title), subtitle: subtitle(m), sections: vec![actions_section(m)], footer: FOOTER.into() }
+    Doc { title: format!("Action items — {}", m.title), subtitle: subtitle(m), sections: vec![actions_section(m)], footer: footer(m, FOOTER) }
 }
 
 pub fn open_questions(m: &MeetingExport) -> Doc {
     let items = m.intel.as_ref().map(|i| i.open_questions.clone()).unwrap_or_default();
     let s = notes_list(m, "Open questions", &items)
         .unwrap_or_else(|| section("Open questions", vec![Block::Para { text: "No open questions were recorded.".into() }]));
-    Doc { title: format!("Open questions — {}", m.title), subtitle: subtitle(m), sections: vec![s], footer: FOOTER.into() }
+    Doc { title: format!("Open questions — {}", m.title), subtitle: subtitle(m), sections: vec![s], footer: footer(m, FOOTER) }
 }
 
 // ---- plain renderers ----------------------------------------------------------

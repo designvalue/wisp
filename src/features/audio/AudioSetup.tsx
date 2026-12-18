@@ -29,6 +29,7 @@ interface TestState {
  */
 export function AudioSetup() {
   const { toast, recording } = useApp();
+  const selfName = useApp((s) => s.profile?.name.trim()) || "You";
   const [devices, setDevices] = useState<InputDevice[]>([]);
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [captureSystem, setCaptureSystem] = useState(true);
@@ -107,7 +108,7 @@ export function AudioSetup() {
       <div className="rounded-xl border border-line p-4">
         <div className="flex items-center gap-2 text-[14px] font-medium">
           <Mic size={15} className="text-ink-2" /> Your microphone
-          <span className="text-[12px] font-normal text-ink-3">· labelled “You” in transcripts</span>
+          <span className="text-[12px] font-normal text-ink-3">· labelled “{selfName}” in transcripts</span>
         </div>
         <div className="mt-3 flex items-center gap-2">
           <select

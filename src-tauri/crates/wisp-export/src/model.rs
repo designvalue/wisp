@@ -28,6 +28,10 @@ pub struct MeetingExport {
     /// `question.<i>`, `followup.<i>`. Decisions and actions carry theirs.
     #[serde(default)]
     pub intel_translations: std::collections::HashMap<String, String>,
+    /// Who recorded the meeting, from their profile: "Name" or
+    /// "Name <email>". `None` when no name is set.
+    #[serde(default)]
+    pub recorded_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

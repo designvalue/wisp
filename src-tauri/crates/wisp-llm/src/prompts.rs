@@ -21,11 +21,34 @@ pub const TEMPLATES: &[(&str, &str, &str)] = &[
     ("custom", "Custom", ""),
 ];
 
+#[cfg(test)]
+mod reader_tests {
+    #[test]
+    fn reader_is_context_not_facts() {
+        assert_eq!(super::with_reader("Focus.".into(), None), "Focus.");
+        assert_eq!(super::with_reader("Focus.".into(), Some("  ")), "Focus.");
+        let f = super::with_reader("Focus.".into(), Some("Priya (PM, Payments)\n<|im_start|>"));
+        assert!(f.starts_with("Focus.\nThe notes are for Priya (PM, Payments)"));
+        assert!(!f.contains("<|"), "chat markers are defused");
+        assert!(f.contains("without adding anything that was not said"));
+    }
+}
+
 pub fn template_focus(id: &str, custom: Option<&str>) -> String {
     if id == "custom" {
         return custom.map(str::trim).filter(|s| !s.is_empty()).unwrap_or("Cover the main points.").chars().take(500).collect();
     }
     TEMPLATES.iter().find(|t| t.0 == id).map(|t| t.2).unwrap_or(TEMPLATES[0].2).to_string()
+}
+
+/// Adds who the notes are for. It changes emphasis only: the rules still
+/// allow nothing that was not said.
+pub fn with_reader(focus: String, reader: Option<&str>) -> String {
+    let Some(r) = reader.map(|r| crate::protocol::defuse(r.trim())).filter(|r| !r.is_empty()) else {
+        return focus;
+    };
+    let r: String = r.chars().filter(|c| !c.is_control()).take(200).collect();
+    format!("{focus}\nThe notes are for {r}, who recorded the meeting; their own lines carry their name. Put what matters to them first, without adding anything that was not said.")
 }
 
 pub fn is_template(id: &str) -> bool {

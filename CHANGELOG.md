@@ -12,6 +12,15 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ## [Unreleased]
 
+### Added
+
+- **Your profile.** Add your name, role, team, email and a picture during setup, in Settings → Profile, or from the card at the bottom of the sidebar. It stays on this computer, encrypted with your meetings.
+- Your name replaces “You” on your own lines in transcripts and exports, and Wisp AI can now name you as the owner of the action items you took on.
+- Wisp AI on this computer uses your role and team to put what matters to you first. They are never sent to a cloud provider.
+- Exports say who recorded the meeting when your profile has a name.
+- Home greets you by name, and asks once if you'd like to add a profile.
+- **Updates.** Wisp checks for a new version once a day and shows “Update available” with what's new and an Install button. Turn on “Install updates automatically” in Settings → About Wisp to have it install by itself when you aren't recording or using the window. Updates are verified before they're installed, and Wisp never restarts during a recording.
+
 ### Security
 
 - Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.

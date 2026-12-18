@@ -116,6 +116,9 @@
 - [x] Released v0.8.0
 - [x] CI audit: DOCX written directly (docx-rs and its zip 8 removed); quick-xml advisories documented in `src-tauri/.cargo/audit.toml`
 - [ ] Drop the quick-xml exception when Typst moves to quick-xml >= 0.41
+- [x] App updates (ADR 0009): every green push to main is released and signed; daily check, "Update available", optional automatic install
+- [ ] Updates: first end-to-end run once the `TAURI_SIGNING_PRIVATE_KEY` secret is set; Intel Mac builds; a stable signing identity so updates don't re-ask for keychain access
+- [x] User profile: name/role/team/email/picture in onboarding, Settings and the sidebar card; name labels your own lines (transcript, exports, Wisp AI owners); role/team steer local Wisp AI only; "Recorded by" in export footers
 
 ## Next — later
 

@@ -32,6 +32,8 @@ fn options(template: Option<String>, language: Option<String>) -> Options {
     Options {
         template: template.filter(|t| wisp_llm::prompts::is_template(t)).unwrap_or_else(|| "general".into()),
         custom_focus: None,
+        // Your role and team stay on this computer.
+        reader: None,
         language: language.filter(|l| l != "auto"),
         ctx_size: crate::cloud::CLOUD_CTX,
         max_output_tokens: 4_000,

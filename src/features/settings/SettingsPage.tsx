@@ -7,6 +7,8 @@ import { useApp, type Theme } from "../../stores/app";
 import type { EncryptionStatus, Settings, SystemInfo } from "../../types";
 import { AudioSetup } from "../audio/AudioSetup";
 import { RELEASES } from "../releases/ReleaseNotes";
+import { ProfileForm } from "../profile/ProfileForm";
+import { UpdateSettings } from "../updates/UpdateSettings";
 import { AiSettings } from "./AiSettings";
 import { CloudSettings } from "./CloudSettings";
 import { DetectionSettings } from "./DetectionSettings";
@@ -71,6 +73,12 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl px-8 py-10">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+
+      <Section title="Profile" description="Who you are in your meetings. Kept only on this computer.">
+        <div className="mt-4 max-w-md">
+          <ProfileForm onSaved={() => toast("Profile saved", "info")} />
+        </div>
+      </Section>
 
       <Section
         title="Audio"
@@ -170,6 +178,7 @@ export function SettingsPage() {
           </div>
           <ChevronRight size={16} className="text-ink-3" />
         </button>
+        <UpdateSettings />
         <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
           Wisp Speech is built on OpenAI Whisper model weights and the whisper.cpp engine, both under the MIT license.
           Copyright (c) 2022 OpenAI; Copyright (c) 2023–2024 The ggml authors. Voice detection uses the Silero VAD model
@@ -198,7 +207,7 @@ export function SettingsPage() {
 
       <Section
         title="Privacy"
-        description="Wisp has no account, no telemetry and no cloud processing. The only network requests are model downloads you start yourself."
+        description="Wisp has no account, no telemetry and no cloud processing. Wisp goes online only for model downloads you start, cloud AI you set up, and the daily update check (which you can turn off under About Wisp)."
       >
         {encryption && <EncryptionNote status={encryption} />}
         <ul className="space-y-1.5 text-[13px] text-ink-2">

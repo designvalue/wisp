@@ -60,16 +60,22 @@ export type NameOf = (s: Line) => string | null;
 /** Channel labels: the microphone is the people in the room, system audio is the call. */
 export const CHANNEL_LABEL: Record<string, string> = { microphone: "You", system: "Call", combined: "Mixed" };
 
+/** A channel's label; your own (microphone) lines carry your profile name when set. */
+export function channelLabel(channel: string, me?: string | null) {
+  const name = me?.trim();
+  return channel === "microphone" && name ? name : (CHANNEL_LABEL[channel] ?? channel);
+}
+
 export const speakerName = (s: Pick<Speaker, "displayName" | "label">) => s.displayName?.trim() || s.label;
 
 /**
  * Names lines by speaker when speakers were detected, else by channel when
  * the meeting has more than one. Never invents a person's name.
  */
-export function makeNameOf(speakers: Speaker[], segments: Pick<TranscriptSegment, "channel">[]): NameOf {
+export function makeNameOf(speakers: Speaker[], segments: Pick<TranscriptSegment, "channel">[], me?: string | null): NameOf {
   const byId = new Map(speakers.map((sp) => [sp.id, speakerName(sp)]));
   const multiChannel = new Set(segments.map((s) => s.channel)).size > 1;
-  return (s) => (s.speakerId && byId.get(s.speakerId)) || (multiChannel ? (CHANNEL_LABEL[s.channel] ?? s.channel) : null);
+  return (s) => (s.speakerId && byId.get(s.speakerId)) || (multiChannel ? channelLabel(s.channel, me) : null);
 }
 
 /** Plain-text export: "[m:ss] Name: text" per line. */

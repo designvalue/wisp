@@ -6,6 +6,7 @@ import { ActionsPage } from "../features/actions/ActionsPage";
 import { HomePage } from "../features/home/HomePage";
 import { MeetingsPage } from "../features/meetings/MeetingsPage";
 import { Onboarding, ONBOARDED_KEY } from "../features/onboarding/Onboarding";
+import { UpdateBar } from "../features/updates/UpdateBar";
 import { RecordingBar } from "../features/recording/RecordingBar";
 import { RELEASES, ReleaseNotesPage, WhatsNewDialog } from "../features/releases/ReleaseNotes";
 import { LicensesPage } from "../features/settings/LicensesPage";
@@ -21,11 +22,12 @@ import { useApp } from "../stores/app";
 import { useThemeClass } from "./theme";
 
 function useBackendEvents() {
-  const { refreshMeetings, loadShortcut, setRecording, setLevels, navigate, toast, bumpLive, setOnboarded } =
+  const { refreshMeetings, loadShortcut, loadProfile, setRecording, setLevels, navigate, toast, bumpLive, setOnboarded } =
     useApp.getState();
   useEffect(() => {
     refreshMeetings();
     loadShortcut();
+    loadProfile();
     ipc.recordingStatus().then(setRecording).catch((e) => toast(errorMessage(e)));
     ipc
       .getSettings()
@@ -48,7 +50,7 @@ function useBackendEvents() {
       }),
     ];
     return () => subs.forEach((p) => p.then((un) => un()));
-  }, [refreshMeetings, loadShortcut, setRecording, setLevels, navigate, toast, bumpLive, setOnboarded]);
+  }, [refreshMeetings, loadShortcut, loadProfile, setRecording, setLevels, navigate, toast, bumpLive, setOnboarded]);
 }
 
 const LAST_SEEN_VERSION = "app.lastSeenVersion";
@@ -146,6 +148,7 @@ export function App() {
       <main className="flex min-w-0 flex-1 flex-col">
         <div data-tauri-drag-region className="h-3 shrink-0" />
         <RecordingBar />
+        <UpdateBar />
         <div className="min-h-0 flex-1 overflow-y-auto">
           {route.name === "home" && <HomePage />}
           {route.name === "meetings" && <MeetingsPage meetingId={route.meetingId} tab={route.tab} lineId={route.lineId} />}

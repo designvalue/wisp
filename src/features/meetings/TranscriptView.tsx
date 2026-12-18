@@ -23,6 +23,7 @@ import { formatClock } from "../../lib/format";
 import {
   activeSegmentIndex,
   CHANNEL_LABEL,
+  channelLabel,
   isLowConfidence,
   languageName,
   makeNameOf,
@@ -115,7 +116,8 @@ export function TranscriptView({
     };
   }, [audio, transcript.length]);
 
-  const nameOf = useMemo(() => makeNameOf(speakers, transcript), [speakers, transcript]);
+  const me = useApp((s) => s.profile?.name ?? null);
+  const nameOf = useMemo(() => makeNameOf(speakers, transcript, me), [speakers, transcript, me]);
   const position = useMemo(() => new Map(speakers.map((s) => [s.id, s.position])), [speakers]);
   const active = activeSegmentIndex(transcript, nowMs);
   const shown = useMemo(() => {
@@ -428,6 +430,7 @@ function TranscriptLine({
   onDone: () => void;
 }) {
   const toast = useApp((s) => s.toast);
+  const me = useApp((s) => s.profile?.name ?? null);
   const [text, setText] = useState(seg.text);
   const [speakerId, setSpeakerId] = useState(seg.speakerId);
 
@@ -461,7 +464,7 @@ function TranscriptLine({
             <Mic size={11} />
           )}
           {name}
-          {color && <span className="font-normal text-ink-3">· {CHANNEL_LABEL[seg.channel] ?? seg.channel}</span>}
+          {color && <span className="font-normal text-ink-3">· {channelLabel(seg.channel, me)}</span>}
         </div>
       )}
       {editing ? (
@@ -588,6 +591,7 @@ function SpeakersPanel({
   onDone: () => void;
 }) {
   const toast = useApp((s) => s.toast);
+  const me = useApp((s) => s.profile?.name ?? null);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const s of transcript) if (s.speakerId) m.set(s.speakerId, (m.get(s.speakerId) ?? 0) + 1);
@@ -642,7 +646,7 @@ function SpeakersPanel({
               className="h-8 min-w-0 flex-1 rounded-md border border-line bg-canvas px-2 text-[13px] placeholder:text-ink-3 focus:border-accent focus:outline-none"
             />
             <span className="w-28 shrink-0 text-[12px] text-ink-3">
-              {CHANNEL_LABEL[sp.channel] ?? sp.channel} · {counts.get(sp.id) ?? 0} lines
+              {channelLabel(sp.channel, me)} · {counts.get(sp.id) ?? 0} lines
             </span>
             {speakers.length > 1 && (
               <select

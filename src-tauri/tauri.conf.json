@@ -50,5 +50,16 @@
       "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
       "../LICENSE": "LICENSE"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDEzNzVENzk1RTA0ODYwM0UKUldRK1lFamdsZGQxRXpLS2RMU28xNkdGTTNOQktaZjg4WFY2MU40U0JwbzdLcVI4K3RnQktwYVgK",
+      "endpoints": [
+        "https://github.com/designvalue/wisp/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
