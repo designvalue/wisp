@@ -5,6 +5,9 @@ import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { CalendarSource, CalendarStatus } from "../../types";
 
+type Provider = "google" | "microsoft";
+const PROVIDER_LABEL: Record<Provider, string> = { google: "Google", microsoft: "Microsoft" };
+
 const KIND_LABEL: Record<CalendarSource["kind"], string> = {
   macos: "Mac Calendar",
   ics: "Calendar link",
@@ -33,6 +36,10 @@ export function CalendarSettings() {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
+  // Setting up a sign-in app (builds without one built in).
+  const [setupFor, setSetupFor] = useState<Provider | null>(null);
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
 
   useEffect(() => {
     ipc.calendarStatus().then(setStatus).catch(() => setStatus(null));
@@ -69,7 +76,28 @@ export function CalendarSettings() {
     }
   };
 
+  const signIn = (p: Provider) => {
+    const setup = p === "google" ? status?.googleSetup : status?.microsoftSetup;
+    if (setup === "none") {
+      setSetupFor(p);
+      return;
+    }
+    run(p, () => ipc.calendarConnect(p), `${PROVIDER_LABEL[p]} calendar connected`);
+  };
+
+  const saveApp = async () => {
+    if (!setupFor) return;
+    const p = setupFor;
+    const saved = await run(`app-${p}`, () => ipc.calendarSetApp(p, clientId, p === "google" ? clientSecret : undefined));
+    if (!saved) return;
+    setSetupFor(null);
+    setClientId("");
+    setClientSecret("");
+    run(p, () => ipc.calendarConnect(p), `${PROVIDER_LABEL[p]} calendar connected`);
+  };
+
   if (!status) return null;
+  const own = (["google", "microsoft"] as Provider[]).filter((p) => (p === "google" ? status.googleSetup : status.microsoftSetup) === "own");
   const has = (kind: CalendarSource["kind"]) => status.sources.some((s) => s.kind === kind);
 
   return (
@@ -90,6 +118,11 @@ export function CalendarSettings() {
                     {synced(s)}
                   </div>
                 </div>
+                {s.kind === "macos" && s.error && status.systemAccess !== "granted" && (
+                  <Button size="sm" disabled={busy !== null} onClick={() => run("system", () => ipc.calendarConnect("system"), "Mac Calendar connected")}>
+                    {busy === "system" ? "Waiting for macOS…" : "Reconnect"}
+                  </Button>
+                )}
                 <Switch
                   id={`cal-${s.id}`}
                   checked={s.enabled}
@@ -111,19 +144,15 @@ export function CalendarSettings() {
         )}
 
         <div className="flex flex-wrap gap-2">
+          <Button disabled={busy !== null} onClick={() => signIn("google")}>
+            {busy === "google" ? "Finish signing in in your browser…" : "Connect Google Calendar"}
+          </Button>
+          <Button disabled={busy !== null} onClick={() => signIn("microsoft")}>
+            {busy === "microsoft" ? "Finish signing in in your browser…" : "Connect Outlook / Microsoft 365"}
+          </Button>
           {status.systemAvailable && !has("macos") && (
             <Button disabled={busy !== null} onClick={() => run("system", () => ipc.calendarConnect("system"), "Mac Calendar connected")}>
               <CalendarDays size={14} /> {busy === "system" ? "Waiting for macOS…" : "Use Mac Calendar"}
-            </Button>
-          )}
-          {status.googleAvailable && (
-            <Button disabled={busy !== null} onClick={() => run("google", () => ipc.calendarConnect("google"), "Google Calendar connected")}>
-              {busy === "google" ? "Finish signing in in your browser…" : "Sign in with Google"}
-            </Button>
-          )}
-          {status.microsoftAvailable && (
-            <Button disabled={busy !== null} onClick={() => run("microsoft", () => ipc.calendarConnect("microsoft"), "Microsoft calendar connected")}>
-              {busy === "microsoft" ? "Finish signing in in your browser…" : "Sign in with Microsoft"}
             </Button>
           )}
           {!adding && (
@@ -175,9 +204,71 @@ export function CalendarSettings() {
           </form>
         )}
 
-        {!status.googleAvailable && !status.microsoftAvailable && (
-          <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
-            Google and Microsoft calendars: add them to the Mac Calendar app (System Settings → Internet Accounts) and use Mac Calendar, or add their calendar link.
+        {(busy === "google" || busy === "microsoft") && (
+          <p className="mt-2 text-[12px] text-ink-3">A browser tab opened. Sign in there and allow read-only calendar access; Wisp waits up to 5 minutes.</p>
+        )}
+
+        {setupFor && (
+          <form
+            className="mt-3 space-y-2 rounded-xl border border-line p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveApp();
+            }}
+          >
+            <div className="text-[13px] font-medium">Set up {PROVIDER_LABEL[setupFor]} sign-in</div>
+            <p className="text-[12px] leading-relaxed text-ink-2">
+              This copy of Wisp doesn’t include a {PROVIDER_LABEL[setupFor]} sign-in app. Create one once (free, about 5 minutes) and paste its{" "}
+              {setupFor === "google" ? "client ID and client secret" : "application (client) ID"} here. They’re kept in the system keychain.{" "}
+              <button type="button" onClick={() => ipc.calendarOpenGuide().catch((e) => toast(errorMessage(e)))} className="text-accent hover:underline">
+                Open the setup guide
+              </button>
+            </p>
+            <input
+              className={inputCls}
+              placeholder={setupFor === "google" ? "…apps.googleusercontent.com" : "Application (client) ID"}
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              aria-label="Client ID"
+              autoFocus
+              spellCheck={false}
+            />
+            {setupFor === "google" && (
+              <input
+                className={inputCls}
+                type="password"
+                placeholder="Client secret"
+                value={clientSecret}
+                onChange={(e) => setClientSecret(e.target.value)}
+                aria-label="Client secret"
+                spellCheck={false}
+              />
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setSetupFor(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" disabled={!clientId.trim() || busy !== null}>
+                Save and sign in
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {own.length > 0 && !setupFor && (
+          <p className="mt-3 text-[12px] text-ink-3">
+            {own.map((p, i) => (
+              <span key={p}>
+                {i > 0 && " · "}
+                {PROVIDER_LABEL[p]} sign-in uses your own app.{" "}
+                <button
+                  className="text-ink-2 hover:text-ink hover:underline"
+                  onClick={() => run(`app-${p}`, () => ipc.calendarClearApp(p), `${PROVIDER_LABEL[p]} app removed`)}
+                >
+                  Remove
+                </button>
+              </span>
+            ))}
           </p>
         )}
       </Section>

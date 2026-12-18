@@ -91,6 +91,9 @@ permissions = [
   "allow-calendar-upcoming",
   "allow-calendar-attendee-hints",
   "allow-calendar-join",
+  "allow-calendar-set-app",
+  "allow-calendar-clear-app",
+  "allow-calendar-open-guide",
   "allow-save-mcp-settings",
   "allow-set-meeting-shared",
   "allow-memory-overview",
@@ -106,6 +109,18 @@ permissions = [
   "allow-lock-status",
   "allow-unlock-with-recovery-key",
   "allow-recovery-key",
+  "allow-app-lock-status",
+  "allow-app-unlock",
+  "allow-app-lock-set",
+  "allow-list-spaces",
+  "allow-create-space",
+  "allow-rename-space",
+  "allow-delete-space",
+  "allow-move-to-space",
+  "allow-data-location",
+  "allow-data-location-choose",
+  "allow-data-location-apply",
+  "allow-data-location-reset",
 ]
 
 [[set]]

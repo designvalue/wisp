@@ -5,7 +5,7 @@ import { Button, Segmented, SettingRow, ShortcutKeys, Switch } from "../../compo
 import { formatBytes } from "../../lib/format";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
-import type { SystemInfo } from "../../types";
+import type { AppLockStatus, SystemInfo } from "../../types";
 import { AudioSetup } from "../audio/AudioSetup";
 import { ProfileForm, skipProfile } from "../profile/ProfileForm";
 import { AddonRow, ModelRow } from "../settings/ModelRows";
@@ -14,18 +14,39 @@ import { useModels } from "../settings/useModels";
 
 export const ONBOARDED_KEY = "app.onboarded";
 
-const STEPS = ["Welcome", "You", "This computer", "Audio", "Speech models", "Preferences"] as const;
+const STEPS = ["Welcome", "You", "Sign-in", "This computer", "Audio", "Speech models", "Preferences"] as const;
 const PROFILE_STEP = 1;
+const SIGNIN_STEP = 2;
 
 /** First-run setup (FR-02). Every step can be skipped and changed later in Settings. */
 export function Onboarding() {
   const { toast, setOnboarded } = useApp();
   const [step, setStep] = useState(0);
   const [system, setSystem] = useState<SystemInfo | null>(null);
+  // Sign-in step: ticked by default when this computer supports it.
+  const [lock, setLock] = useState<AppLockStatus | null>(null);
+  const [protect, setProtect] = useState(true);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     ipc.systemInfo().then(setSystem).catch((e) => toast(errorMessage(e)));
+    ipc.appLockStatus().then(setLock).catch(() => setLock(null));
   }, [toast]);
+
+  const next = async () => {
+    if (step === SIGNIN_STEP && lock?.available && protect !== lock.enabled) {
+      setBusy(true);
+      try {
+        setLock(await ipc.appLockSet(protect));
+      } catch (e) {
+        toast(`${errorMessage(e)} You can turn sign-in on later in Settings → Privacy.`);
+        setProtect(lock.enabled);
+      } finally {
+        setBusy(false);
+      }
+    }
+    setStep(step + 1);
+  };
 
   const finish = async () => {
     await ipc.stopAudioTest().catch(() => {});
@@ -53,10 +74,11 @@ export function Onboarding() {
           </ol>
           {step === 0 && <Welcome />}
           {step === PROFILE_STEP && <Profile onDone={() => setStep(step + 1)} />}
-          {step === 2 && <Computer system={system} />}
-          {step === 3 && <Audio />}
-          {step === 4 && <Models system={system} />}
-          {step === 5 && <Preferences system={system} />}
+          {step === SIGNIN_STEP && <SignIn status={lock} protect={protect} onChange={setProtect} />}
+          {step === 3 && <Computer system={system} />}
+          {step === 4 && <Audio />}
+          {step === 5 && <Models system={system} />}
+          {step === 6 && <Preferences system={system} />}
         </div>
       </div>
       <div className="shrink-0 border-t border-line">
@@ -73,7 +95,7 @@ export function Onboarding() {
             )}
           </div>
           {/* The profile step has its own Continue and Skip. */}
-          <Button variant="primary" className={clsx(step === PROFILE_STEP && "invisible")} onClick={() => (last ? finish() : setStep(step + 1))}>
+          <Button variant="primary" className={clsx(step === PROFILE_STEP && "invisible")} disabled={busy} onClick={() => (last ? finish() : next())}>
             {last ? (
               <>
                 <Check size={15} /> Start using Wisp
@@ -87,6 +109,29 @@ export function Onboarding() {
         </div>
       </div>
     </div>
+  );
+}
+
+function SignIn({ status, protect, onChange }: { status: AppLockStatus | null; protect: boolean; onChange: (v: boolean) => void }) {
+  if (!status) return null;
+  return (
+    <>
+      <Heading title="Keep your meetings private">
+        Wisp can ask for {status.available ? status.method : "your computer’s password"} each time it opens, so someone using your
+        computer can’t read your meetings. There’s no separate Wisp password to remember.
+      </Heading>
+      {status.available ? (
+        <div className="rounded-xl border border-line px-4">
+          <SettingRow title="Sign in when Wisp opens" hint="macOS asks for it when you continue. Recording still works from the menu bar while Wisp is locked.">
+            <Switch checked={protect} label="Sign in when Wisp opens" onChange={onChange} />
+          </SettingRow>
+        </div>
+      ) : (
+        <p className="rounded-xl border border-line px-4 py-3 text-[13px] text-ink-2">
+          Sign-in with the system password isn’t available on this computer yet. Your meetings are still encrypted.
+        </p>
+      )}
+    </>
   );
 }
 

@@ -56,9 +56,13 @@ pub struct CalendarStatus {
     pub system_available: bool,
     /// `granted`, `notAsked`, `denied`, or null off macOS.
     pub system_access: Option<String>,
-    /// This build was registered with Google / Microsoft for sign-in.
+    /// Google / Microsoft sign-in can run: an app registration is built in
+    /// or the user added their own.
     pub google_available: bool,
     pub microsoft_available: bool,
+    /// `builtIn`, `own` (added in Settings) or `none`.
+    pub google_setup: &'static str,
+    pub microsoft_setup: &'static str,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -84,13 +88,98 @@ fn build_or_env(name: &str, built: Option<&'static str>) -> Option<String> {
     std::env::var(name).ok().or(built.map(str::to_string)).filter(|s| !s.trim().is_empty())
 }
 
-fn google() -> Option<oauth::Provider> {
+/// The setup guide for registering your own sign-in apps.
+const SETUP_GUIDE: &str = "https://github.com/designvalue/wisp/blob/main/docs/CALENDAR-SETUP.md";
+
+/// An app registration the user added in Settings (builds without one built in).
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OwnApp {
+    client_id: String,
+    client_secret: Option<String>,
+}
+
+fn app_entry(kind: &str) -> AppResult<keyring::Entry> {
+    keyring::Entry::new(KEYCHAIN_SERVICE, &format!("calendar-app:{kind}")).map_err(|e| AppError::msg(e.to_string()))
+}
+
+fn own_app(kind: &str) -> Option<OwnApp> {
+    app_entry(kind).ok()?.get_password().ok().and_then(|s| serde_json::from_str(&s).ok())
+}
+
+fn built_in_google() -> Option<(String, Option<String>)> {
     let id = build_or_env("WISP_GOOGLE_CLIENT_ID", option_env!("WISP_GOOGLE_CLIENT_ID"))?;
-    Some(wisp_calendar::google::provider(id, build_or_env("WISP_GOOGLE_CLIENT_SECRET", option_env!("WISP_GOOGLE_CLIENT_SECRET"))))
+    Some((id, build_or_env("WISP_GOOGLE_CLIENT_SECRET", option_env!("WISP_GOOGLE_CLIENT_SECRET"))))
+}
+
+fn built_in_microsoft() -> Option<String> {
+    build_or_env("WISP_MICROSOFT_CLIENT_ID", option_env!("WISP_MICROSOFT_CLIENT_ID"))
+}
+
+fn google() -> Option<oauth::Provider> {
+    let (id, secret) = built_in_google().or_else(|| own_app("google").map(|a| (a.client_id, a.client_secret)))?;
+    Some(wisp_calendar::google::provider(id, secret))
 }
 
 fn microsoft() -> Option<oauth::Provider> {
-    Some(wisp_calendar::microsoft::provider(build_or_env("WISP_MICROSOFT_CLIENT_ID", option_env!("WISP_MICROSOFT_CLIENT_ID"))?))
+    Some(wisp_calendar::microsoft::provider(built_in_microsoft().or_else(|| own_app("microsoft").map(|a| a.client_id))?))
+}
+
+fn setup(built_in: bool, kind: &str) -> &'static str {
+    if built_in {
+        "builtIn"
+    } else if own_app(kind).is_some() {
+        "own"
+    } else {
+        "none"
+    }
+}
+
+/// Checks an app registration's shape before it's saved.
+fn check_app(kind: &str, client_id: &str, client_secret: Option<&str>) -> AppResult<()> {
+    let ok_chars = |s: &str| !s.is_empty() && s.len() <= 200 && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_.~".contains(c));
+    match kind {
+        "google" => {
+            if !(client_id.ends_with(".apps.googleusercontent.com") && ok_chars(client_id)) {
+                return Err(AppError::msg("A Google client ID ends in .apps.googleusercontent.com. Copy it from the Desktop app client you created."));
+            }
+            if client_secret.is_some_and(|s| !ok_chars(s)) {
+                return Err(AppError::msg("That client secret doesn't look right. Copy it again from the same client."));
+            }
+        }
+        "microsoft" => {
+            let parts: Vec<&str> = client_id.split('-').collect();
+            let lens = [8, 4, 4, 4, 12];
+            let guid = parts.len() == 5 && parts.iter().zip(lens).all(|(p, n)| p.len() == n && p.chars().all(|c| c.is_ascii_hexdigit()));
+            if !guid {
+                return Err(AppError::msg("A Microsoft application (client) ID looks like 1a2b3c4d-…-…: copy it from the app's Overview page."));
+            }
+        }
+        _ => return Err(AppError::msg("Unknown calendar type")),
+    }
+    Ok(())
+}
+
+/// Saves the user's own Google or Microsoft app registration (keychain).
+pub fn set_app(state: &AppState, kind: &str, client_id: &str, client_secret: Option<&str>) -> AppResult<CalendarStatus> {
+    let client_id = client_id.trim();
+    let client_secret = client_secret.map(str::trim).filter(|s| !s.is_empty());
+    check_app(kind, client_id, client_secret)?;
+    let app = OwnApp { client_id: client_id.into(), client_secret: if kind == "google" { client_secret.map(Into::into) } else { None } };
+    let text = serde_json::to_string(&app).map_err(|e| AppError::msg(e.to_string()))?;
+    app_entry(kind)?.set_password(&text).map_err(|e| AppError::msg(format!("Couldn't save to the system keychain: {e}")))?;
+    Ok(status(state))
+}
+
+pub fn clear_app(state: &AppState, kind: &str) -> AppResult<CalendarStatus> {
+    if let Ok(e) = app_entry(kind) {
+        let _ = e.delete_credential();
+    }
+    Ok(status(state))
+}
+
+pub fn open_guide() -> AppResult<()> {
+    open_in_browser(SETUP_GUIDE).map_err(AppError::msg)
 }
 
 fn sources(state: &AppState) -> Vec<Source> {
@@ -172,6 +261,8 @@ pub fn status(state: &AppState) -> CalendarStatus {
         system_access: system_access(),
         google_available: google().is_some(),
         microsoft_available: microsoft().is_some(),
+        google_setup: setup(built_in_google().is_some(), "google"),
+        microsoft_setup: setup(built_in_microsoft().is_some(), "microsoft"),
     }
 }
 
@@ -357,7 +448,7 @@ pub fn sign_in(app: &AppHandle, kind: &str) -> AppResult<CalendarStatus> {
         "microsoft" => microsoft(),
         _ => None,
     }
-    .ok_or_else(|| AppError::msg("This build of Wisp isn't set up to sign in to that calendar. Use a calendar link instead."))?;
+    .ok_or_else(|| AppError::msg("Add your app's client ID first (Settings → Calendars)."))?;
     let tokens = oauth::sign_in(&provider, open_in_browser).map_err(cal_err)?;
     let account = if kind == "google" { wisp_calendar::google::account(&tokens.access_token) } else { wisp_calendar::microsoft::account(&tokens.access_token) }.map_err(cal_err)?;
     let account = wisp_calendar::clean(&account, 120);
@@ -530,6 +621,17 @@ mod tests {
         assert_eq!(pick_current(rows.clone(), early).unwrap().title, "Next");
         let late = DateTime::parse_from_rfc3339("2026-12-18T13:00:00Z").unwrap().with_timezone(&Utc);
         assert!(pick_current(rows, late).is_none(), "all-day events never title a recording");
+    }
+
+    #[test]
+    fn app_registrations_are_checked() {
+        assert!(check_app("google", "123-abc.apps.googleusercontent.com", Some("GOCSPX-x_y")).is_ok());
+        assert!(check_app("google", "123-abc", None).is_err());
+        assert!(check_app("google", "a b.apps.googleusercontent.com", None).is_err());
+        assert!(check_app("google", "123.apps.googleusercontent.com", Some("has space")).is_err());
+        assert!(check_app("microsoft", "1a2b3c4d-1111-2222-3333-444455556666", None).is_ok());
+        assert!(check_app("microsoft", "not-a-guid", None).is_err());
+        assert!(check_app("other", "x", None).is_err());
     }
 
     #[test]

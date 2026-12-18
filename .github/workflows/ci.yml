@@ -37,7 +37,21 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Rust tests
         working-directory: src-tauri
-        run: cargo test --workspace --locked
+        shell: bash
+        env:
+          CARGO_TERM_COLOR: never
+        # Job logs need a GitHub sign-in; annotations don't. On failure, each
+        # failing test and its panic message become an annotation, so the
+        # cause is readable from the run page and the API.
+        run: |
+          set -o pipefail
+          if cargo test --workspace --locked --no-fail-fast 2>&1 | tee test.log; then exit 0; fi
+          grep -E "^---- .* stdout ----$" test.log | sed -E 's/^---- (.*) stdout ----$/\1/' | while read -r t; do
+            msg=$(awk -v t="---- $t stdout ----" '$0==t{f=1;next} f&&/^---- /{exit} f' test.log | grep -m1 -A3 "panicked" | tr '\n' ' ' | cut -c1-900)
+            echo "::error title=Rust test failed on ${{ matrix.os }}::$t — ${msg//%/%25}"
+          done
+          grep -E "^error(\[|:)" test.log | head -5 | while read -r e; do echo "::error title=Rust tests error on ${{ matrix.os }}::${e//%/%25}"; done
+          exit 1
 
   audit:
     name: Licenses and vulnerabilities

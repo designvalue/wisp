@@ -3,10 +3,11 @@ import { Brain, CheckSquare, ClipboardList, Home, Library, MessageCircleQuestion
 import { useEffect, useState, type ReactNode } from "react";
 import { events, ipc } from "../services/ipc";
 import { dayLabel, timeLabel } from "../lib/format";
-import { useApp, type Route } from "../stores/app";
+import { useApp, useSpaceMeetings, type Route } from "../stores/app";
 import { useIsDark } from "../app/theme";
 import { Button } from "./ui";
 import { Avatar, ProfileForm } from "../features/profile/ProfileForm";
+import { SpaceSwitcher } from "../features/spaces/SpaceSwitcher";
 
 /** You, at the foot of the sidebar: click to edit your profile. */
 function ProfileCard() {
@@ -92,16 +93,17 @@ export function Sidebar() {
   const isDark = useIsDark();
   const openActions = meetings.reduce((n, m) => n + m.openActions, 0);
   const is = (name: Route["name"]) => route.name === name;
-  const recent = meetings.slice(0, 8);
+  const recent = useSpaceMeetings().slice(0, 8);
   const memorySuggestions = useMemorySuggestions();
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-panel">
       {/* Space for the macOS traffic lights; also a window drag handle. */}
       <div data-tauri-drag-region className="h-12 shrink-0" />
-      <div className="px-4 pb-4">
+      <div className="px-4 pb-3">
         <div className="text-[17px] font-semibold tracking-tight">Wisp</div>
       </div>
+      <SpaceSwitcher />
 
       <nav className="space-y-0.5 px-2" aria-label="Main">
         <NavItem icon={<Home size={16} />} label="Home" active={is("home")} onClick={() => navigate({ name: "home" })} />

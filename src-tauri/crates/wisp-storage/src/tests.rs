@@ -36,7 +36,7 @@ fn plaintext_database_is_encrypted_in_place_with_search_intact() {
 
     assert!(matches!(Db::open(&path, &[8; 32]), Err(StorageError::WrongKey)));
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 10);
+    assert_eq!(d.schema_version().unwrap(), 11);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Budget review");
     let q = SearchQuery { text: "marketing".into(), ..Default::default() };
     assert_eq!(d.search(&q).unwrap().len(), 1, "keyword index survived");
@@ -60,7 +60,7 @@ fn encrypted_database_needs_its_key() {
 
 #[test]
 fn migrates_to_latest() {
-    assert_eq!(db().schema_version().unwrap(), 10);
+    assert_eq!(db().schema_version().unwrap(), 11);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn reopening_file_db_is_idempotent() {
         d.create_meeting("Standup", "manual", "completed").unwrap().id
     };
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 10);
+    assert_eq!(d.schema_version().unwrap(), 11);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Standup");
 }
 
@@ -393,7 +393,7 @@ fn v1_database_upgrades_in_place() {
     // As at start-up: encrypt the old plaintext file, then migrate.
     assert!(crate::encryption::encrypt_in_place(&path, &KEY).unwrap());
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 10);
+    assert_eq!(d.schema_version().unwrap(), 11);
     let t = d.transcript("m").unwrap();
     assert_eq!(t[0].text, "old line");
     assert!(!t[0].edited);
@@ -898,4 +898,62 @@ fn calendar_events_replace_per_source_and_meetings_keep_attendees() {
     assert_eq!(db.meeting_calendar_attendees(&m.id).unwrap(), "[]");
     db.set_meeting_calendar(&m.id, "Standup", r#"[{"name":"Arun"}]"#).unwrap();
     assert_eq!(db.meeting_calendar_attendees(&m.id).unwrap(), r#"[{"name":"Arun"}]"#);
+}
+
+#[test]
+fn spaces_group_meetings_and_never_lose_them() {
+    let d = db();
+    let spaces = d.list_spaces().unwrap();
+    assert_eq!(spaces.len(), 1);
+    assert_eq!(spaces[0].id, MY_SPACE);
+    assert_eq!(spaces[0].name, "My Space");
+
+    let a = d.create_meeting("Kickoff", "manual", "completed").unwrap();
+    let b = d.create_meeting("Standup", "manual", "completed").unwrap();
+    assert_eq!(a.space_id, None, "new meetings start in My Space");
+
+    let client = d.create_space("  Client   A ").unwrap();
+    assert_eq!(client.name, "Client A");
+    assert!(d.create_space("client a").is_err(), "names are unique, ignoring case");
+    assert!(d.create_space("   ").is_err());
+
+    d.move_meetings_to_space(std::slice::from_ref(&a.id), &client.id).unwrap();
+    assert_eq!(d.get_meeting(&a.id).unwrap().space_id.as_deref(), Some(client.id.as_str()));
+    let counts: Vec<(String, i64)> = d.list_spaces().unwrap().into_iter().map(|s| (s.name, s.meetings)).collect();
+    assert_eq!(counts, vec![("My Space".to_string(), 1), ("Client A".to_string(), 1)]);
+
+    d.rename_space(&client.id, "Acme").unwrap();
+    assert!(d.move_meetings_to_space(std::slice::from_ref(&b.id), "missing").is_err());
+
+    // Deleting a space keeps its meetings, back in My Space.
+    d.delete_space(&client.id).unwrap();
+    assert_eq!(d.get_meeting(&a.id).unwrap().space_id, None);
+    assert!(d.delete_space(MY_SPACE).is_err());
+    assert_eq!(d.valid_space(Some(&client.id)).unwrap(), None);
+}
+
+#[test]
+fn recordings_follow_a_moved_data_folder() {
+    let d = db();
+    let m = d.create_meeting("Moved", "manual", "completed").unwrap();
+    let root = std::env::temp_dir().join(format!("wisp-reloc-{}", std::process::id()));
+    let new_dir = root.join("new/recordings");
+    std::fs::create_dir_all(&new_dir).unwrap();
+    std::fs::write(new_dir.join("r1-microphone.wav.enc"), b"x").unwrap();
+    let rec = |channel: &str, path: &str| NewRecording {
+        meeting_id: m.id.clone(),
+        channel: channel.into(),
+        path: path.into(),
+        format: "wav".into(),
+        sample_rate: 48_000,
+        channels: 1,
+        device_name: None,
+    };
+    let r = d.add_recording(&rec("microphone", "/old/place/recordings/r1-microphone.wav.enc")).unwrap();
+    let gone = d.add_recording(&rec("system", "/old/place/recordings/missing.wav.enc")).unwrap();
+    assert_eq!(d.relocate_recordings(&new_dir).unwrap(), 1);
+    assert_eq!(d.get_recording(&r.id).unwrap().path, new_dir.join("r1-microphone.wav.enc").to_string_lossy());
+    assert_eq!(d.get_recording(&gone.id).unwrap().path, "/old/place/recordings/missing.wav.enc", "never points at a file that isn't there");
+    assert_eq!(d.relocate_recordings(&new_dir).unwrap(), 0);
+    let _ = std::fs::remove_dir_all(&root);
 }

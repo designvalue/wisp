@@ -5,6 +5,8 @@
 //! `wisp-audio` / `wisp-transcription` / `wisp-models` / `wisp-storage` crates.
 //! See docs/ARCHITECTURE.md.
 
+mod applock;
+mod location;
 mod audio_protocol;
 mod calendar;
 mod chatgpt;
@@ -56,6 +58,20 @@ fn shortcut_label() -> &'static str {
     }
 }
 
+/// While sign-in is pending (ADR 0011), only the sign-in screen and the call
+/// prompt get answers; every other command is refused here.
+fn gated<R: tauri::Runtime>(
+    handler: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        if applock::is_locked() && !applock::allowed_while_locked(invoke.message.command()) {
+            invoke.resolver.reject("Wisp is locked. Sign in first.");
+            return true;
+        }
+        handler(invoke)
+    }
+}
+
 /// Data can't be opened: the window shows why (and, when it may help, asks
 /// for the recovery key). Nothing else starts and nothing on disk is touched.
 fn locked(app: &mut tauri::App, why: vault::Locked) -> Result<(), Box<dyn std::error::Error>> {
@@ -77,11 +93,16 @@ pub struct DataLock(#[allow(dead_code)] std::fs::File);
 
 fn lock_data_dir(dir: &std::path::Path) -> std::io::Result<Option<DataLock>> {
     let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(".lock"))?;
-    match f.try_lock() {
-        Ok(()) => Ok(Some(DataLock(f))),
-        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
-        Err(std::fs::TryLockError::Error(e)) => Err(e),
+    // After a restart (recovery key, new data location) the old process may
+    // still be exiting: give it a few seconds.
+    for _ in 0..20 {
+        match f.try_lock() {
+            Ok(()) => return Ok(Some(DataLock(f))),
+            Err(std::fs::TryLockError::WouldBlock) => std::thread::sleep(std::time::Duration::from_millis(250)),
+            Err(std::fs::TryLockError::Error(e)) => return Err(e),
+        }
     }
+    Ok(None)
 }
 
 pub fn run() {
@@ -118,7 +139,14 @@ pub fn run() {
             std::thread::spawn(move || responder.respond(audio_protocol::serve(&app, &webview, &request)));
         })
         .setup(move |app| {
-            let data_dir = app.path().app_data_dir()?;
+            let default_dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&default_dir)?;
+            // The data may live elsewhere (ADR 0012); a pending move happens here,
+            // before anything is opened.
+            let data_dir = match location::prepare(&default_dir) {
+                Ok(d) => d,
+                Err(reason) => return locked(app, vault::Locked { reason, recoverable: false, location_missing: true }),
+            };
             std::fs::create_dir_all(data_dir.join("recordings"))?;
             tracing::info!(dir = %data_dir.display(), "data directory");
             match lock_data_dir(&data_dir) {
@@ -152,6 +180,7 @@ pub fn run() {
                         vault::Locked {
                             reason: "The encryption key in the system keychain doesn't open your meetings database.".into(),
                             recoverable: true,
+                            location_missing: false,
                         },
                     )
                 }
@@ -163,7 +192,10 @@ pub fn run() {
             }
             app.manage(vault::VaultInfo { store: vault.store });
             drop(vault);
+            location::finish(&default_dir, &data_dir, &db);
             app.manage(AppState::new(data_dir, db));
+            app.manage(location::Planned::default());
+            applock::init(&app.state::<AppState>());
             READY.store(true, std::sync::atomic::Ordering::SeqCst);
             app.manage(models::Downloads::default());
             app.manage(export::Exported::default());
@@ -216,7 +248,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(gated(tauri::generate_handler![
             commands::list_meetings,
             commands::get_meeting,
             commands::update_meeting,
@@ -303,6 +335,9 @@ pub fn run() {
             commands::calendar_upcoming,
             commands::calendar_attendee_hints,
             commands::calendar_join,
+            commands::calendar_set_app,
+            commands::calendar_clear_app,
+            commands::calendar_open_guide,
             commands::save_mcp_settings,
             commands::set_meeting_shared,
             commands::memory_overview,
@@ -318,7 +353,19 @@ pub fn run() {
             commands::lock_status,
             commands::unlock_with_recovery_key,
             commands::recovery_key,
-        ])
+            commands::app_lock_status,
+            commands::app_unlock,
+            commands::app_lock_set,
+            commands::list_spaces,
+            commands::create_space,
+            commands::rename_space,
+            commands::delete_space,
+            commands::move_to_space,
+            commands::data_location,
+            commands::data_location_choose,
+            commands::data_location_apply,
+            commands::data_location_reset,
+        ]))
         .build(tauri::generate_context!())
         .expect("error while building Wisp");
 
@@ -345,7 +392,7 @@ mod permission_tests {
     fn every_command_is_declared_and_granted() {
         let lib = include_str!("lib.rs");
         let start = lib.find("tauri::generate_handler![").unwrap();
-        let block = &lib[start..start + lib[start..].find("])").unwrap()];
+        let block = &lib[start..start + lib[start..].find("]))").unwrap()];
         let handled: Vec<&str> = block.split("commands::").skip(1).map(|s| s.split(',').next().unwrap().trim()).collect();
         let build = include_str!("../build.rs");
         let perms = include_str!("../permissions/windows.toml");

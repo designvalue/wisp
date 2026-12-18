@@ -372,7 +372,8 @@ Never invent owners, dates or decisions that the meeting text does not state.",
 }
 
 fn data_dir() -> Option<std::path::PathBuf> {
-    dirs::data_dir().map(|d| d.join("org.wisp.desktop"))
+    // Same folder the app uses, including one picked in Settings (ADR 0012).
+    dirs::data_dir().map(|d| crate::location::current(&d.join("org.wisp.desktop")))
 }
 
 /// Entry point for `wisp --mcp`. Logs go to stderr (stdout is the protocol).

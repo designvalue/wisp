@@ -20,11 +20,12 @@ Forward-only, tracked in `PRAGMA user_version`
 (`crates/wisp-storage/src/migrations.rs`). Append a new SQL string to
 `MIGRATIONS`; never edit one that has shipped. Each runs in a transaction.
 
-## Entities (schema v10)
+## Entities (schema v11)
 
 | Table | Purpose |
 |---|---|
-| `meetings` | Title, status, `source` (`manual`, `auto` = started by meeting detection, or `import`), timing, favorite/archived/folder, `translation_language` (v5) |
+| `meetings` | Title, status, `source` (`manual`, `auto` = started by meeting detection, or `import`), timing, favorite/archived/folder, `translation_language` (v5), `space_id` (v11, NULL = My Space) |
+| `spaces` | Groups of meetings (v11): `name` (unique, ignoring case, up to 60 chars), `position`. `my-space` is built in and can't be deleted; deleting another space sets its meetings' `space_id` to NULL |
 | `recordings` | Audio file per channel; `retained = 0` once audio is deleted |
 | `speakers` | Per meeting and channel: `label` "Speaker N" (first appearance), user `display_name`, `channel`, `position` (v2) |
 | `transcript_segments` | Timestamped speech per channel with language, confidence, `overlap`, model revision (`live:<model>` for live drafts), `edited` (v2, user corrections) and `translated_text` (machine translation into `meetings.translation_language`; cleared when the line is edited). Replaced atomically with speakers on re-transcription |
@@ -116,3 +117,14 @@ keyword rows, passages and vectors; deleting Wisp Search clears all vectors.
 | `calendar.sources` | connected calendars: `[{id, kind (macos/ics/google/microsoft), name, enabled, lastSync, error, events}]`; their links and tokens are in the keychain (`calendar:<id>`) |
 | `user.profile` | your profile: `{name, role, team, email, avatar, asked}`; avatar is a ≤400 KB PNG/JPEG/WebP data URL (resized to 256 px) |
 | `app.lastSeenVersion` | for the “What’s new” dialog |
+
+Settings keys added with v11: `spaces.current` (the space picked in the
+sidebar, `"all"` or a space id; new recordings go into it) and
+`security.requireLogin` (ask for the system password when Wisp opens,
+ADR 0011).
+
+The data folder (database, `recordings/`, `models/`) is the app data folder
+unless the user picked another in Settings → Storage; `data-location.json`
+in the default folder then names it (ADR 0012). Recording paths are
+absolute; at each start any that point outside the current `recordings/`
+are pointed at the file of the same name there, if it exists.

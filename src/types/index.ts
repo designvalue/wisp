@@ -14,6 +14,8 @@ export type MeetingStatus =
 export interface LockStatus {
   reason: string;
   recoverable: boolean;
+  /** The chosen data folder isn't there (e.g. a drive not connected). */
+  locationMissing: boolean;
 }
 
 /** Settings → Privacy: encryption at rest. */
@@ -35,6 +37,8 @@ export interface Meeting {
   favorite: boolean;
   archived: boolean;
   folder: string | null;
+  /** The space it's in; null is My Space. */
+  spaceId: string | null;
   createdAt: string;
   updatedAt: string;
   openActions: number;
@@ -775,10 +779,15 @@ export interface CalendarStatus {
   /** This computer has a system calendar Wisp can read (macOS). */
   systemAvailable: boolean;
   systemAccess: "granted" | "notAsked" | "denied" | null;
-  /** This build can sign in to Google / Microsoft. */
+  /** Google / Microsoft sign-in can run (an app registration is built in or added). */
   googleAvailable: boolean;
   microsoftAvailable: boolean;
+  googleSetup: SignInSetup;
+  microsoftSetup: SignInSetup;
 }
+
+/** Where a sign-in app registration comes from: this build, the user's own, or none yet. */
+export type SignInSetup = "builtIn" | "own" | "none";
 
 export interface CalendarAttendee {
   name: string | null;
@@ -796,4 +805,47 @@ export interface UpcomingEvent {
   attendees: CalendarAttendee[];
   calendar: string;
   source: string;
+}
+
+/** Sign in with the computer's own password (Touch ID or the Mac password). */
+export interface AppLockStatus {
+  enabled: boolean;
+  /** The window must sign in first. */
+  locked: boolean;
+  /** This computer can check its password for Wisp (macOS). */
+  available: boolean;
+  /** "Touch ID or your Mac password" */
+  method: string;
+}
+
+/** A group of meetings ("My Space" is built in and can't be deleted). */
+export interface Space {
+  id: string;
+  name: string;
+  position: number;
+  /** Meetings in it, not counting archived ones. */
+  meetings: number;
+}
+
+/** Where Wisp keeps its data (Settings → Storage). */
+export interface DataLocation {
+  path: string;
+  defaultPath: string;
+  isDefault: boolean;
+  usedBytes: number;
+  freeBytes: number | null;
+  /** Why the last move didn't happen. */
+  lastError: string | null;
+  /** The last restart moved the data. */
+  justMoved: boolean;
+}
+
+/** A folder picked for the data, checked and waiting for confirmation. */
+export interface MovePlan {
+  target: string;
+  /** "move": copy the data there. "use": that folder already has Wisp data. */
+  action: "move" | "use";
+  neededBytes: number;
+  freeBytes: number | null;
+  sameDisk: boolean;
 }

@@ -46,7 +46,7 @@ fn parse_range(h: &str, len: u64) -> Option<(u64, u64)> {
 }
 
 pub fn serve(app: &AppHandle, webview: &str, req: &Request<Vec<u8>>) -> Response<Vec<u8>> {
-    if webview != "main" || req.method() != tauri::http::Method::GET {
+    if webview != "main" || req.method() != tauri::http::Method::GET || crate::applock::is_locked() {
         return plain(StatusCode::FORBIDDEN);
     }
     let id = req.uri().path().trim_start_matches('/');

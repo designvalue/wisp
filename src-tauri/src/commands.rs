@@ -737,7 +737,8 @@ pub fn unlock_with_recovery_key(app: AppHandle, key: String) -> AppResult<()> {
     if app.try_state::<crate::vault::Locked>().is_none() {
         return Err(AppError::msg("Wisp isn't locked"));
     }
-    let dir = app.path().app_data_dir().map_err(|e| AppError::msg(e.to_string()))?;
+    let default = app.path().app_data_dir().map_err(|e| AppError::msg(e.to_string()))?;
+    let dir = crate::location::current(&default);
     crate::vault::recover(&dir, &key).map_err(AppError::msg)?;
     tracing::info!("unlocked with the recovery key; restarting");
     app.restart()
@@ -1006,6 +1007,22 @@ pub fn calendar_upcoming(state: State<'_, AppState>, days: Option<i64>) -> AppRe
     crate::calendar::upcoming(&state, days.unwrap_or(2))
 }
 
+/// Your own Google/Microsoft app registration, for builds without one built in.
+#[tauri::command]
+pub fn calendar_set_app(state: State<'_, AppState>, kind: String, client_id: String, client_secret: Option<String>) -> AppResult<crate::calendar::CalendarStatus> {
+    crate::calendar::set_app(&state, &kind, &client_id, client_secret.as_deref())
+}
+
+#[tauri::command]
+pub fn calendar_clear_app(state: State<'_, AppState>, kind: String) -> AppResult<crate::calendar::CalendarStatus> {
+    crate::calendar::clear_app(&state, &kind)
+}
+
+#[tauri::command]
+pub fn calendar_open_guide() -> AppResult<()> {
+    crate::calendar::open_guide()
+}
+
 #[tauri::command]
 pub fn calendar_join(state: State<'_, AppState>, id: String) -> AppResult<()> {
     crate::calendar::join(&state, &id)
@@ -1015,4 +1032,105 @@ pub fn calendar_join(state: State<'_, AppState>, id: String) -> AppResult<()> {
 #[tauri::command]
 pub fn calendar_attendee_hints(state: State<'_, AppState>, meeting_id: String) -> AppResult<Vec<String>> {
     crate::calendar::attendee_hints(&state, &meeting_id)
+}
+
+// ---- sign in with the system password (ADR 0011) -------------------------------------------
+
+#[tauri::command]
+pub fn app_lock_status(app: AppHandle) -> crate::applock::AppLockStatus {
+    crate::applock::status(&app)
+}
+
+/// Asks for Touch ID or the Mac password, then opens Wisp.
+#[tauri::command]
+pub async fn app_unlock(app: AppHandle) -> AppResult<crate::applock::AppLockStatus> {
+    blocking(move || crate::applock::unlock(&app)).await
+}
+
+/// Turns sign-in on or off (asks for the password either way).
+#[tauri::command]
+pub async fn app_lock_set(app: AppHandle, enabled: bool) -> AppResult<crate::applock::AppLockStatus> {
+    blocking(move || crate::applock::set_enabled(&app, enabled)).await
+}
+
+// ---- spaces: groups of meetings -------------------------------------------------------------
+
+/// The space new recordings go to: the one picked in the sidebar ("all" or
+/// a space that's gone means My Space).
+pub const CURRENT_SPACE: &str = "spaces.current";
+
+#[tauri::command]
+pub fn list_spaces(state: State<'_, AppState>) -> AppResult<Vec<wisp_storage::Space>> {
+    Ok(state.db()?.list_spaces()?)
+}
+
+#[tauri::command]
+pub fn create_space(app: AppHandle, state: State<'_, AppState>, name: String) -> AppResult<wisp_storage::Space> {
+    let s = state.db()?.create_space(&name)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(s)
+}
+
+#[tauri::command]
+pub fn rename_space(app: AppHandle, state: State<'_, AppState>, id: String, name: String) -> AppResult<()> {
+    state.db()?.rename_space(&id, &name)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+/// Deletes a space; its meetings move to My Space.
+#[tauri::command]
+pub fn delete_space(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
+    state.db()?.delete_space(&id)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn move_to_space(app: AppHandle, state: State<'_, AppState>, meeting_ids: Vec<String>, space_id: String) -> AppResult<()> {
+    state.db()?.move_meetings_to_space(&meeting_ids, &space_id)?;
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+// ---- data location (ADR 0012) ---------------------------------------------------------------
+
+#[tauri::command]
+pub fn data_location(app: AppHandle) -> AppResult<crate::location::DataLocation> {
+    crate::location::status(&app)
+}
+
+/// Opens a folder picker (or takes the default folder) and checks it; the
+/// page never sends a path. `None` when the picker was cancelled.
+#[tauri::command]
+pub async fn data_location_choose(app: AppHandle, use_default: bool) -> AppResult<Option<crate::location::MovePlan>> {
+    blocking(move || {
+        let picked = if use_default {
+            Some(app.path().app_data_dir().map_err(|e| AppError::msg(e.to_string()))?)
+        } else {
+            use tauri_plugin_dialog::DialogExt;
+            app.dialog()
+                .file()
+                .set_title("Choose where Wisp keeps your meetings")
+                .blocking_pick_folder()
+                .and_then(|f| f.into_path().ok())
+        };
+        picked.map(|p| crate::location::plan(&app, p)).transpose()
+    })
+    .await
+}
+
+/// Moves the data to (or switches to) the folder last chosen, then restarts.
+#[tauri::command]
+pub fn data_location_apply(app: AppHandle) -> AppResult<()> {
+    crate::location::apply(&app)
+}
+
+/// Locked screen: the chosen folder is missing; use the default folder.
+#[tauri::command]
+pub fn data_location_reset(app: AppHandle) -> AppResult<()> {
+    if app.try_state::<crate::vault::Locked>().map(|l| l.location_missing) != Some(true) {
+        return Err(AppError::msg("Wisp's data folder is available."));
+    }
+    crate::location::reset(&app)
 }

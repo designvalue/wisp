@@ -25,12 +25,19 @@
     Scopes `calendar.readonly` and `offline_access User.Read Calendars.Read`.
     Google `events.list` with `singleEvents`; Graph `/me/calendarView` with
     UTC times and paging limited to Graph's own links.
+- **Redirects:** the loopback root, `http://127.0.0.1:<port>` for Google
+  (desktop clients accept any loopback port) and `http://localhost:<port>`
+  for Microsoft, which ignores the port only for `localhost` and matches the
+  path exactly; one registered `http://localhost` covers every port. Wisp
+  also listens on `::1` for that case.
 - **App registrations** are build-time values (`WISP_GOOGLE_CLIENT_ID`,
   `WISP_GOOGLE_CLIENT_SECRET`, `WISP_MICROSOFT_CLIENT_ID`, from release
   secrets; also read from the environment for development). A Google
   "desktop" client secret ships in every copy and isn't secret (Google's own
-  guidance). Without them the sign-in buttons are hidden and the Mac Calendar
-  or a link covers the same accounts.
+  guidance). Without them, the buttons still show and ask once for the user's
+  own registration (client ID, plus Google's client secret), kept in the
+  keychain (`calendar-app:<kind>`); `docs/CALENDAR-SETUP.md` walks through
+  creating one.
 - **Storage:** `calendar_events` (v10) is replaced per source on each sync of
   12 hours back to 14 days ahead, every 10 minutes. Descriptions are read only
   to find a meeting link and never stored. Links and tokens live in the
