@@ -304,6 +304,9 @@ pub struct AskRequest {
     pub from: Option<String>,
     pub to: Option<String>,
     pub include_archived: bool,
+    /// Where to answer: "local", a provider id, or None for the default route.
+    #[serde(default)]
+    pub engine: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -405,9 +408,15 @@ pub fn ask(app: &AppHandle, req: &AskRequest) -> AppResult<AskResult> {
         return Err(AppError::msg("That question is too long; keep it under 1,000 characters"));
     }
     let state = app.state::<AppState>();
-    let model = crate::intelligence::active_model(&state)?.ok_or_else(|| AppError::msg(crate::intelligence::NO_MODEL))?;
-    let plan = crate::intelligence::plan(&state, &model)?;
-    let chat = crate::models::store(&state).path(&model);
+    let cloud = crate::cloud::provider_for(&state, crate::cloud::Task::Ask, req.engine.as_deref());
+    let local = match cloud {
+        Some(_) => None,
+        None => {
+            let model = crate::intelligence::active_model(&state)?.ok_or_else(|| AppError::msg(crate::intelligence::NO_MODEL))?;
+            let plan = crate::intelligence::plan(&state, &model)?;
+            Some((crate::models::store(&state).path(&model), plan.settings))
+        }
+    };
     let query = SearchQuery {
         text: question.to_string(),
         meeting_id: req.meeting_id.clone(),
@@ -419,8 +428,27 @@ pub fn ask(app: &AppHandle, req: &AskRequest) -> AppResult<AskResult> {
     let hits = sources_for(app, req, &query)?;
     let sources: Vec<wisp_llm::ask::Source> = hits.iter().map(|h| wisp_llm::ask::Source { label: label(h), text: h.passage.text.clone() }).collect();
     let today = chrono::Local::now().format("%A %-d %B %Y").to_string();
-    let ctx = plan.settings.ctx_size;
-    let (answer, used) = with_engine(app, Some((chat, plan.settings)), |p| wisp_llm::ask::ask(p, question, &sources, &today, ctx))?;
+    let (answer, used) = match (&cloud, local) {
+        (Some(p), _) => {
+            // Only the excerpts' meetings are involved; each must be approved.
+            let mut ids: Vec<String> = hits.iter().map(|h| h.meeting_id.clone()).collect();
+            ids.sort();
+            ids.dedup();
+            let mut backend = crate::cloud::backend(&state, crate::cloud::Task::Ask, p, &ids)?;
+            let r = wisp_llm::ask::ask(&mut backend, question, &sources, &today, crate::cloud::CLOUD_CTX);
+            // One entry per meeting, so each meeting's privacy log shows it.
+            for id in &ids {
+                let n = hits.iter().filter(|h| &h.meeting_id == id).count();
+                crate::cloud::log_sent(&state, crate::cloud::Task::Ask, Some(id), &backend, &format!("{n} excerpt(s) from this meeting, of {} sent", sources.len()));
+            }
+            r.map_err(AppError::msg)?
+        }
+        (None, Some((chat, settings))) => {
+            let ctx = settings.ctx_size;
+            with_engine(app, Some((chat, settings)), |p| wisp_llm::ask::ask(p, question, &sources, &today, ctx))?
+        }
+        (None, None) => unreachable!(),
+    };
     let source = |n: usize| {
         let h = &hits[n - 1];
         AskSource {
@@ -442,7 +470,7 @@ pub fn ask(app: &AppHandle, req: &AskRequest) -> AppResult<AskResult> {
         by_distance.sort_by(|a, b| hits[a - 1].distance.total_cmp(&hits[b - 1].distance));
         by_distance.into_iter().take(3).map(source).collect()
     };
-    if let Ok(db) = state.db() {
+    if let (Ok(db), None) = (state.db(), &cloud) {
         let scope = if req.meeting_id.is_some() { "one meeting" } else { "all meetings" };
         let _ = db.log_privacy_event(
             "asked_locally",

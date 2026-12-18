@@ -12,9 +12,9 @@ the affected version/OS. We aim to acknowledge within 5 working days.
 ## Design commitments
 
 - All data stays on the device by default; no telemetry, accounts or hidden
-  network calls. The only network access is a model download the user starts,
-  from a pinned revision with its size and SHA-256 checked, recorded in the
-  privacy log.
+  network calls. Network access happens only when the user starts it: a model
+  download from a pinned revision with its size and SHA-256 checked, or (since
+  0.8.0) optional cloud AI the user set up. Both are recorded in the privacy log.
 - Transcripts, notes and titles are treated as untrusted input to AI
   components (see below).
 - Only permissive licenses ship (`scripts/licenses.py --check` in CI).
@@ -67,7 +67,25 @@ Design: [docs/adr/0007-encryption-at-rest.md](docs/adr/0007-encryption-at-rest.m
   items are suggestions until the user confirms them.
 - Inference runs in separate processes; a crash never touches the recording.
 
-## Known limits (0.7.0)
+## Optional cloud AI and MCP (since 0.8.0)
+
+- Off until the user turns on external connections and adds a key or signs
+  in. Each task defaults to Wisp AI on this computer.
+- Before a meeting's text first goes to a provider, the user approves it. Rust
+  enforces this at enqueue, in the job runner and in Ask AI. Only text is sent,
+  never audio. Redaction of emails, phones and names is optional.
+- API keys and ChatGPT tokens are kept only in the system keychain: never in
+  the database, logs or URLs. ChatGPT sign-in uses PKCE on `127.0.0.1` and
+  checks the ID token signature, issuer, audience, expiry and nonce. Refresh
+  is serialized, and sign-out revokes the session.
+- Compatible servers must use `https`, except `localhost`.
+- Cloud answers, pasted handoff answers and summaries written over MCP all go
+  through the same evidence checks as Wisp AI, and remain suggestions.
+- The MCP server runs only when an AI app starts `wisp --mcp`. It answers
+  nothing until it is enabled, then exposes only shared meetings by default
+  and never audio. Writing is a separate switch.
+
+## Known limits (0.8.0)
 
 - Builds are **not signed or notarized** yet (macOS Gatekeeper warns; the
   release workflow is ready for a Developer ID). Unsigned builds may ask

@@ -137,6 +137,25 @@ ref ::= "\"S" [1-9] [0-9]{0,5} "\""
 string ::= "\"" ( [^"\\\x7F\x00-\x1F] | "\\" ( ["\\/bfnrt] | "u" [0-9a-fA-F]{4} ) ){0,600} "\""
 ws ::= [ \t\n]{0,8}"#;
 
+/// The draft as JSON Schema, for cloud providers (same keys as the grammar).
+pub const DRAFT_SCHEMA: &str = r#"{"type":"object","additionalProperties":false,
+"required":["title","summary","topics","decisions","action_items","blockers","open_questions","follow_ups"],
+"properties":{
+"title":{"type":"string"},
+"summary":{"type":"string"},
+"topics":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["title","description","refs"],
+  "properties":{"title":{"type":"string"},"description":{"type":"string"},"refs":{"type":"array","items":{"type":"string"}}}}},
+"decisions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["description","status","refs"],
+  "properties":{"description":{"type":"string"},"status":{"type":"string","enum":["agreed","proposed"]},"refs":{"type":"array","items":{"type":"string"}}}}},
+"action_items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["title","owner","due","refs"],
+  "properties":{"title":{"type":"string"},"owner":{"type":["string","null"]},"due":{"type":["string","null"]},"refs":{"type":"array","items":{"type":"string"}}}}},
+"blockers":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["description","refs"],"properties":{"description":{"type":"string"},"refs":{"type":"array","items":{"type":"string"}}}}},
+"open_questions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["description","refs"],"properties":{"description":{"type":"string"},"refs":{"type":"array","items":{"type":"string"}}}}},
+"follow_ups":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["description","refs"],"properties":{"description":{"type":"string"},"refs":{"type":"array","items":{"type":"string"}}}}}}}"#;
+
+pub const DRAFT_OUTPUT: crate::harness::Output =
+    crate::harness::Output { name: "meeting_notes", grammar: DRAFT_GRAMMAR, schema: DRAFT_SCHEMA, array_root: false };
+
 // ---- validation --------------------------------------------------------------------
 
 /// What validation needs to know about one transcript line.
@@ -392,6 +411,24 @@ mod tests {
 
     fn speakers() -> Vec<String> {
         vec!["Speaker 1".into(), "Priya".into(), "Speaker 2".into()]
+    }
+
+    #[test]
+    fn every_schema_is_json_with_the_grammar_keys() {
+        use crate::harness::Output;
+        for out in [DRAFT_OUTPUT, crate::ask::ASK_OUTPUT, crate::translate::TRANSLATE_OUTPUT, crate::memory::MEMORY_OUTPUT] {
+            let Output { name, grammar, schema, .. } = out;
+            let v: serde_json::Value = serde_json::from_str(schema).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(v["type"], "object", "{name}: cloud providers need an object at the top");
+            // Every key the schema asks for is one the local grammar produces.
+            let text = v.to_string();
+            for key in text.split("\"required\":[").skip(1).flat_map(|r| r.split(']').next().unwrap().split(',')) {
+                let key = key.trim_matches('"');
+                if key != "items" {
+                    assert!(grammar.contains(&format!("\\\"{key}\\\"")), "{name}: {key}");
+                }
+            }
+        }
     }
 
     #[test]

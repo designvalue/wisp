@@ -599,8 +599,8 @@ pub fn detection_apps() -> Vec<crate::detection::machine::CallApp> {
 // ---- translation (ML-05) -------------------------------------------------------
 
 #[tauri::command]
-pub fn translate_meeting(app: AppHandle, meeting_id: String, language: String, run_now: Option<bool>) -> AppResult<Job> {
-    let job = crate::translation::enqueue(&app, &meeting_id, &language, run_now.unwrap_or(false))?;
+pub fn translate_meeting(app: AppHandle, meeting_id: String, language: String, run_now: Option<bool>, engine: Option<String>) -> AppResult<Job> {
+    let job = crate::translation::enqueue(&app, &meeting_id, &language, run_now.unwrap_or(false), engine)?;
     let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
     Ok(job)
 }
@@ -751,4 +751,169 @@ pub fn recovery_key(state: State<'_, AppState>) -> AppResult<String> {
         let _ = db.log_privacy_event("recovery_key_shown", None, None);
     }
     Ok(crate::vault::format_recovery_key(key))
+}
+
+// ---- cloud AI and handoff (PRD §27, final build) ------------------------------------
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudView {
+    pub settings: crate::cloud::CloudSettings,
+    /// Provider ids with a key saved in the keychain.
+    pub keys: Vec<String>,
+}
+
+fn cloud_view(state: &AppState) -> CloudView {
+    let settings = crate::cloud::settings(state);
+    let keys = settings.providers.iter().filter(|p| crate::cloud::has_key(&p.id)).map(|p| p.id.clone()).collect();
+    CloudView { settings, keys }
+}
+
+#[tauri::command]
+pub async fn cloud_settings(app: AppHandle) -> AppResult<CloudView> {
+    tauri::async_runtime::spawn_blocking(move || Ok(cloud_view(&app.state::<AppState>())))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn save_cloud_settings(app: AppHandle, settings: crate::cloud::CloudSettings) -> AppResult<CloudView> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        crate::cloud::save_settings(&state, settings)?;
+        Ok(cloud_view(&state))
+    })
+    .await
+    .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn set_provider_key(app: AppHandle, provider: String, key: String) -> AppResult<CloudView> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        crate::cloud::set_key(&state, &provider, &key)?;
+        Ok(cloud_view(&state))
+    })
+    .await
+    .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+/// Checks a provider's key by listing its models (sends no meeting data).
+#[tauri::command]
+pub async fn test_provider(app: AppHandle, provider: String) -> AppResult<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(move || crate::cloud::test(&app.state::<AppState>(), &provider))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn cloud_preview(app: AppHandle, task: crate::cloud::Task, provider: String, meeting_ids: Vec<String>) -> AppResult<crate::cloud::Preview> {
+    tauri::async_runtime::spawn_blocking(move || crate::cloud::preview(&app, task, &provider, &meeting_ids))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub fn cloud_approve(state: State<'_, AppState>, task: crate::cloud::Task, provider: String, meeting_ids: Vec<String>) -> AppResult<()> {
+    crate::cloud::approve(&state, &meeting_ids, &provider, task)
+}
+
+#[tauri::command]
+pub fn cloud_forget_approvals(state: State<'_, AppState>) -> AppResult<usize> {
+    crate::cloud::forget_approvals(&state)
+}
+
+#[tauri::command]
+pub async fn handoff_prompt(app: AppHandle, meeting_id: String, template: Option<String>, language: Option<String>) -> AppResult<crate::handoff::HandoffPrompt> {
+    tauri::async_runtime::spawn_blocking(move || crate::handoff::prompt(&app, &meeting_id, template, language))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn handoff_import(app: AppHandle, meeting_id: String, template: Option<String>, language: Option<String>, answer: String) -> AppResult<usize> {
+    tauri::async_runtime::spawn_blocking(move || crate::handoff::import(&app, &meeting_id, template, language, &answer))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+// ---- MCP server settings (PRD §27) -----------------------------------------------------
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpInfo {
+    pub settings: crate::mcp::McpSettings,
+    /// The program and argument an AI app runs to start Wisp's MCP server.
+    pub command: String,
+    pub args: Vec<String>,
+    pub shared: Vec<String>,
+}
+
+fn mcp_info_of(state: &AppState) -> AppResult<McpInfo> {
+    let db = state.db()?;
+    Ok(McpInfo {
+        settings: crate::mcp::settings(&db),
+        command: crate::mcp::command(),
+        args: vec![crate::mcp::ARG.to_string()],
+        shared: crate::mcp::shared_ids(&db),
+    })
+}
+
+#[tauri::command]
+pub fn mcp_info(state: State<'_, AppState>) -> AppResult<McpInfo> {
+    mcp_info_of(&state)
+}
+
+#[tauri::command]
+pub fn save_mcp_settings(state: State<'_, AppState>, settings: crate::mcp::McpSettings) -> AppResult<McpInfo> {
+    crate::mcp::save_settings(&*state.db()?, &settings)?;
+    mcp_info_of(&state)
+}
+
+#[tauri::command]
+pub fn set_meeting_shared(state: State<'_, AppState>, meeting_id: String, shared: bool) -> AppResult<McpInfo> {
+    {
+        let db = state.db()?;
+        db.get_meeting(&meeting_id)?;
+        crate::mcp::set_shared(&db, &meeting_id, shared)?;
+    }
+    mcp_info_of(&state)
+}
+
+// ---- Continue with ChatGPT (PRD §27) --------------------------------------------------
+
+#[tauri::command]
+pub async fn chatgpt_status(app: AppHandle) -> AppResult<crate::chatgpt::Status> {
+    tauri::async_runtime::spawn_blocking(move || Ok(crate::chatgpt::status(&app.state::<AppState>())))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+/// Opens the browser to sign in and waits (up to five minutes) for it to finish.
+#[tauri::command]
+pub async fn chatgpt_sign_in(app: AppHandle) -> AppResult<crate::chatgpt::Status> {
+    tauri::async_runtime::spawn_blocking(move || crate::chatgpt::sign_in(&app.state::<AppState>()))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+/// Returns whether ChatGPT confirmed the session ended.
+#[tauri::command]
+pub async fn chatgpt_sign_out(app: AppHandle) -> AppResult<bool> {
+    tauri::async_runtime::spawn_blocking(move || crate::chatgpt::sign_out(&app.state::<AppState>()))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn chatgpt_welcomed(app: AppHandle) -> AppResult<()> {
+    tauri::async_runtime::spawn_blocking(move || crate::chatgpt::mark_welcomed(&app.state::<AppState>()))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+/// Opens ChatGPT's usage settings in the browser.
+#[tauri::command]
+pub fn chatgpt_manage_usage() -> AppResult<()> {
+    crate::chatgpt::manage_usage()
 }

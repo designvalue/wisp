@@ -313,6 +313,8 @@ export interface SummaryOptions {
   customFocus?: string | null;
   language?: string | null;
   runNow?: boolean;
+  /** "local", a provider id, or unset for the default route (Settings → AI). */
+  engine?: string | null;
 }
 
 export interface TemplateInfo {
@@ -527,6 +529,7 @@ export interface AskRequest {
   from?: string | null;
   to?: string | null;
   includeArchived?: boolean;
+  engine?: string | null;
 }
 
 export interface AskSource {
@@ -648,4 +651,78 @@ export interface PrepBrief {
   overview: { found: boolean; text: string; sources: AskSource[] } | null;
   overviewNote: string | null;
   millis: number;
+}
+
+// ---- cloud AI, handoff and MCP (PRD §27) ----------------------------------------
+
+export type CloudTask = "summary" | "translate" | "ask" | "memory";
+export type ProviderKind = "anthropic" | "openAi" | "gemini" | "compatible" | "chatGpt";
+
+/** "Continue with ChatGPT" (the person's ChatGPT plan). */
+export interface ChatGptStatus {
+  signedIn: boolean;
+  email: string | null;
+  /** Whether the one-time "You're using your ChatGPT plan" note was shown. */
+  welcomed: boolean;
+  usageUrl: string;
+}
+
+export interface ProviderConfig {
+  id: string;
+  kind: ProviderKind;
+  model: string;
+  baseUrl: string;
+  priceIn?: number | null;
+  priceOut?: number | null;
+}
+
+export interface CloudSettings {
+  enabled: boolean;
+  providers: ProviderConfig[];
+  routes: Record<CloudTask, string>;
+  redact: { emails: boolean; phones: boolean; names: boolean };
+}
+
+export interface CloudView {
+  settings: CloudSettings;
+  /** Provider ids with a key in the keychain. */
+  keys: string[];
+}
+
+export interface ApprovalRequest {
+  task: CloudTask;
+  provider: string;
+  meetingIds: string[];
+}
+
+export interface CloudPreview {
+  task: CloudTask;
+  provider: string;
+  providerLabel: string;
+  model: string;
+  meetings: { id: string; title: string }[];
+  sends: string[];
+  redaction: CloudSettings["redact"];
+  tokens: number;
+  costIn: number | null;
+  costOutMax: number | null;
+  hasKey: boolean;
+}
+
+export interface HandoffPrompt {
+  text: string;
+  tokens: number;
+}
+
+export interface McpSettings {
+  enabled: boolean;
+  scope: "shared" | "all";
+  write: boolean;
+}
+
+export interface McpInfo {
+  settings: McpSettings;
+  command: string;
+  args: string[];
+  shared: string[];
 }

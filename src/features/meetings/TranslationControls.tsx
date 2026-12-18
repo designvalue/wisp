@@ -6,6 +6,7 @@ import { LANGUAGE_HINTS } from "../../lib/transcript";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { MeetingDetail, TranslationProgress } from "../../types";
+import { PROVIDER_NAMES, useCloud } from "../cloud/useCloud";
 
 export type TranscriptMode = "original" | "translated" | "both";
 
@@ -13,6 +14,7 @@ const TARGETS = LANGUAGE_HINTS.filter((l) => l.code !== "auto").map((l) => l.lab
 
 /** "Translate" menu for the transcript toolbar (ML-05). */
 export function TranslateMenu({ detail, disabled }: { detail: MeetingDetail; disabled?: boolean }) {
+  const where = useCloud().route("translate");
   const toast = useApp((s) => s.toast);
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState(detail.translationLanguage ?? "English");
@@ -76,7 +78,7 @@ export function TranslateMenu({ detail, disabled }: { detail: MeetingDetail; dis
             ))}
           </select>
           <p className="mt-2 text-[11.5px] leading-snug text-ink-3">
-            Wisp AI translates the transcript, summary and action items on this computer. Numbers, days and months are kept as said; anything it can’t check stays in the original.
+            {where === "local" ? "Wisp AI translates the transcript, summary and action items on this computer." : `${PROVIDER_NAMES[where] ?? where} translates the transcript, summary and action items after you approve sending them.`} Numbers, days and months are kept as said; anything it can’t check stays in the original.
           </p>
           <div className="mt-3 flex items-center justify-between">
             {detail.translationLanguage ? (

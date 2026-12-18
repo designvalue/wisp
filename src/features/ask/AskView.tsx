@@ -6,6 +6,7 @@ import { dayLabel, formatClock } from "../../lib/format";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { AskResult, AskSource } from "../../types";
+import { PROVIDER_NAMES, useCloud } from "../cloud/useCloud";
 
 type Range = "any" | "week" | "month" | "quarter";
 const RANGES: { id: Range; label: string; days: number | null }[] = [
@@ -39,6 +40,8 @@ const KIND_LABEL: Record<AskSource["kind"], string> = {
  * the meetings don't answer the question. Runs on this computer.
  */
 export function AskView({ meetingId }: { meetingId?: string }) {
+  const where = useCloud().route("ask");
+  const whereText = where === "local" ? "on this computer" : `by ${PROVIDER_NAMES[where] ?? where}, after you approve sending excerpts`;
   const [question, setQuestion] = useState("");
   const [range, setRange] = useState<Range>("any");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -81,7 +84,7 @@ export function AskView({ meetingId }: { meetingId?: string }) {
         <div className="text-[13px] text-ink-3">
           <p>
             {meetingId ? "Ask about this meeting." : "Ask about all your meetings."} Answers come only from your transcripts, summaries and notes,
-            with links to where each fact came from. Wisp AI runs on this computer.
+            with links to where each fact came from. Answers are written {whereText}.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {suggestions.map((s) => (
@@ -97,7 +100,7 @@ export function AskView({ meetingId }: { meetingId?: string }) {
         <div key={i} className="space-y-3">
           <div className="ml-auto w-fit max-w-[85%] rounded-2xl bg-sunken px-4 py-2 text-[14px]">{t.question}</div>
           {t.result ? (
-            <AnswerCard result={t.result} />
+            <AnswerCard result={t.result} where={where === "local" ? "on this computer" : `by ${PROVIDER_NAMES[where] ?? where}`} />
           ) : t.error ? (
             <p className="rounded-lg bg-rec/5 px-3 py-2 text-[13px] text-rec" role="alert">
               {t.error}
@@ -160,7 +163,7 @@ export function AskView({ meetingId }: { meetingId?: string }) {
   );
 }
 
-function AnswerCard({ result }: { result: AskResult }) {
+function AnswerCard({ result, where = "on this computer" }: { result: AskResult; where?: string }) {
   const { navigate } = useApp();
   const open = (s: AskSource) => {
     if (s.kind === "line") navigate({ name: "meetings", meetingId: s.meetingId, lineId: s.refId });
@@ -207,7 +210,7 @@ function AnswerCard({ result }: { result: AskResult }) {
         </div>
       )}
       <p className="text-[11.5px] text-ink-3">
-        Read {result.considered} passage{result.considered === 1 ? "" : "s"} in {(result.millis / 1000).toFixed(1)} s on this computer. Check
+        Read {result.considered} passage{result.considered === 1 ? "" : "s"} in {(result.millis / 1000).toFixed(1)} s {where}. Check
         important details in the sources.
       </p>
     </div>

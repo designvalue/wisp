@@ -1,12 +1,12 @@
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { Archive, ArchiveRestore, ArrowLeft, AudioLines, ClipboardList, Share, Star, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, AudioLines, Bot, ClipboardList, Share, Star, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState, IconButton, StatusBadge } from "../../components/ui";
 import { formatDuration, timeLabel } from "../../lib/format";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
-import type { MeetingDetail } from "../../types";
+import type { McpInfo, MeetingDetail } from "../../types";
 import { ActionRow, AddAction } from "../actions/ActionList";
 import { ExportDialog } from "./ExportDialog";
 import { MeetingAudio } from "./MeetingAudio";
@@ -26,6 +26,10 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
   const [focus, setFocus] = useState<{ id: string; n: number; play?: boolean } | null>(lineId ? { id: lineId, n: 1, play: false } : null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [exporting, setExporting] = useState(false);
+  const [mcp, setMcp] = useState<McpInfo | null>(null);
+  useEffect(() => {
+    ipc.mcpInfo().then(setMcp).catch(() => setMcp(null));
+  }, []);
   const closeExport = useCallback(() => setExporting(false), []);
 
   const load = useCallback(async () => {
@@ -117,6 +121,19 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
           <IconButton label={isLive ? "Export (stop the recording first)" : "Export"} onClick={() => setExporting(true)} disabled={isLive}>
             <Share size={16} />
           </IconButton>
+          {mcp?.settings.enabled && mcp.settings.scope === "shared" && (
+            <IconButton
+              label={mcp.shared.includes(id) ? "Stop sharing with AI apps" : "Share with AI apps (MCP)"}
+              onClick={() =>
+                ipc
+                  .setMeetingShared(id, !mcp.shared.includes(id))
+                  .then(setMcp)
+                  .catch((e) => toast(errorMessage(e)))
+              }
+            >
+              <Bot size={16} className={clsx(mcp.shared.includes(id) && "text-accent")} />
+            </IconButton>
+          )}
           <IconButton label={meeting.favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => patch({ favorite: !meeting.favorite })}>
             <Star size={16} className={clsx(meeting.favorite && "fill-accent text-accent")} />
           </IconButton>

@@ -17,6 +17,14 @@ string ::= "\"" ( [^"\\\x00-\x1f] | "\\" ( ["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-f
 ws ::= [ \t\n]{0,2}
 "#;
 
+/// Cloud form: the list wrapped in an object (`array_root`).
+pub const TRANSLATE_SCHEMA: &str = r#"{"type":"object","additionalProperties":false,"required":["items"],
+"properties":{"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","text"],
+  "properties":{"id":{"type":"string"},"text":{"type":"string"}}}}}}"#;
+
+pub const TRANSLATE_OUTPUT: crate::harness::Output =
+    crate::harness::Output { name: "translation", grammar: TRANSLATE_GRAMMAR, schema: TRANSLATE_SCHEMA, array_root: true };
+
 /// Lines per batch: small models stay reliable with short lists.
 const MAX_LINES: usize = 40;
 /// Room for the instructions and JSON framing.
@@ -226,7 +234,7 @@ pub fn translate(
         let input: u32 = range.clone().map(|i| counts[i] + 4).sum();
         let max_tokens = ctx_size.saturating_sub(OVERHEAD + input).max(128);
         let gen = backend
-            .generate(&system, &user, TRANSLATE_GRAMMAR, max_tokens, 0.2, 7, &mut |_, _| {})
+            .generate(&system, &user, &TRANSLATE_OUTPUT, max_tokens, 0.2, 7, &mut |_, _| {})
             .map_err(HarnessError::Engine)?;
         let parsed = if gen.finished { parse(&gen.text, range.len()) } else { None };
         match parsed {
@@ -319,7 +327,7 @@ mod tests {
         fn count_tokens(&mut self, texts: &[String]) -> std::result::Result<Vec<u32>, String> {
             Ok(texts.iter().map(|t| t.len() as u32 / 4 + 1).collect())
         }
-        fn generate(&mut self, system: &str, user: &str, _g: &str, _m: u32, _t: f32, _s: u32, _p: &mut dyn FnMut(u32, u32)) -> std::result::Result<Generated, String> {
+        fn generate(&mut self, system: &str, user: &str, _g: &crate::harness::Output, _m: u32, _t: f32, _s: u32, _p: &mut dyn FnMut(u32, u32)) -> std::result::Result<Generated, String> {
             self.calls += 1;
             self.seen_system.push(system.to_string());
             if self.cut_off_first && self.calls == 1 {

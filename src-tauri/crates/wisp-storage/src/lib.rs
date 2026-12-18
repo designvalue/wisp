@@ -1573,6 +1573,11 @@ impl Db {
         Ok(())
     }
 
+    /// Removes every setting whose key starts with `prefix`; returns how many.
+    pub fn delete_settings_with_prefix(&self, prefix: &str) -> Result<usize> {
+        Ok(self.conn.execute("DELETE FROM settings WHERE substr(key, 1, length(?1)) = ?1", [prefix])?)
+    }
+
     pub fn all_settings(&self) -> Result<serde_json::Map<String, serde_json::Value>> {
         let mut stmt = self.conn.prepare("SELECT key, value FROM settings")?;
         let mut out = serde_json::Map::new();

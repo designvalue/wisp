@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Check,
   CircleHelp,
   Copy,
@@ -22,6 +23,8 @@ import { formatClock } from "../../lib/format";
 import { isIsoDate, summaryStageLabel, summaryToMarkdown } from "../../lib/summary";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
+import { HandoffDialog } from "../cloud/HandoffDialog";
+import { PROVIDER_NAMES, useCloud } from "../cloud/useCloud";
 import type {
   ActionItem,
   AiInfo,
@@ -50,6 +53,9 @@ export function SummaryView({
   onChanged: () => void;
 }) {
   const { toast, navigate } = useApp();
+  const cloud = useCloud();
+  const [engine, setEngine] = useState<string | null>(null);
+  const [handoff, setHandoff] = useState(false);
   const { meeting, transcript, actions } = detail;
   const [view, setView] = useState<IntelligenceView | null>(null);
   const [info, setInfo] = useState<AiInfo | null>(null);
@@ -95,7 +101,11 @@ export function SummaryView({
   const usedTemplate = payload?.model_metadata.template ?? "general";
   const chosenTemplate = template ?? usedTemplate;
   const hasModel = models?.some((m) => m.kind === "llm" && m.state.state === "installed") ?? true;
-  const modelName = models?.find((m) => m.id === summary?.modelId)?.name ?? summary?.modelId;
+  const modelName =
+    summary?.provider && summary.provider !== "local"
+      ? PROVIDER_NAMES[summary.provider] ?? summary.provider
+      : models?.find((m) => m.id === summary?.modelId)?.name ?? summary?.modelId;
+  const runsOn = engine ?? cloud.route("summary");
   const segById = useMemo(() => new Map(transcript.map((s) => [s.id, s])), [transcript]);
   const suggestions = actions.filter((a) => a.origin === "ai");
   const translation = view?.translation ?? null;
@@ -115,7 +125,7 @@ export function SummaryView({
       if (!ok) return;
     }
     try {
-      await ipc.summarizeMeeting(meeting.id, { template: chosenTemplate, ...options });
+      await ipc.summarizeMeeting(meeting.id, { template: chosenTemplate, engine, ...options });
       load();
     } catch (e) {
       toast(errorMessage(e));
@@ -139,7 +149,7 @@ export function SummaryView({
     );
   }
 
-  if (!hasModel && !summary) {
+  if (!hasModel && !summary && runsOn === "local" && cloud.usable.length === 0) {
     return (
       <EmptyState icon={<Sparkles size={26} />} title="Add an AI model to get summaries">
         <p>
@@ -173,6 +183,27 @@ export function SummaryView({
             ))}
         </select>
       )}
+      {cloud.enabled && cloud.usable.length > 0 && (
+        <select
+          aria-label="Run with"
+          value={runsOn}
+          onChange={(e) => setEngine(e.target.value)}
+          disabled={busy}
+          className="h-7 rounded-lg border border-line bg-canvas px-2 text-[13px] text-ink-2"
+        >
+          <option value="local">On this computer</option>
+          {cloud.usable.map((p) => (
+            <option key={p.id} value={p.id}>
+              {PROVIDER_NAMES[p.id]}
+            </option>
+          ))}
+        </select>
+      )}
+      {runsOn === "chatgpt" && (
+        <button className="text-[12px] text-ink-3 hover:text-ink" onClick={() => ipc.chatgptManageUsage().catch(() => {})}>
+          Using ChatGPT plan · Manage usage
+        </button>
+      )}
       {busy ? (
         <Button size="sm" variant="ghost" onClick={cancel}>
           <X size={14} /> Cancel
@@ -182,6 +213,11 @@ export function SummaryView({
           {summary ? <RotateCcw size={13} /> : <Sparkles size={13} />}
           {summary ? "Redo" : "Summarize"}
         </Button>
+      )}
+      {!busy && transcriptReady && (
+        <IconButton label="Summarize with another AI tool" onClick={() => setHandoff(true)}>
+          <ArrowLeftRight size={15} />
+        </IconButton>
       )}
       {payload && !busy && (
         <IconButton
@@ -209,7 +245,7 @@ export function SummaryView({
               {new Date(summary!.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
             </>
           ) : transcriptReady ? (
-            "Summaries are made on this computer. Nothing leaves it."
+            runsOn === "local" ? "Summaries are made on this computer. Nothing leaves it." : `Summaries are made by ${PROVIDER_NAMES[runsOn] ?? runsOn} after you approve sending this meeting.`
           ) : (
             "Transcribe this meeting first; the summary is made from the transcript."
           )}
@@ -236,10 +272,19 @@ export function SummaryView({
         </div>
       )}
 
+      {handoff && (
+        <HandoffDialog meetingId={meeting.id} template={chosenTemplate} onClose={() => setHandoff(false)} onSaved={load} />
+      )}
+
       {job?.status === "failed" && !busy && (
         <div className="mt-4 rounded-xl border border-rec/30 bg-rec/5 px-4 py-3 text-[13px]">
           <div className="font-medium text-rec">The summary could not be made</div>
-          <div className="mt-0.5 text-ink-2">{job.error}</div>
+          <div className="mt-0.5 text-ink-2">{errorMessage(job.error ?? "")}</div>
+          {runsOn !== "local" && (
+            <Button size="sm" className="mt-2" onClick={() => run({ engine: "local", runNow: true })} disabled={!hasModel}>
+              Use Wisp AI on this computer instead
+            </Button>
+          )}
         </div>
       )}
 

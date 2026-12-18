@@ -129,6 +129,20 @@ Preparation (`prep.rs`, user request only; no calendar)
   → overview: those items as numbered sources → ask::ask on the interactive engine → citations checked
   → privacy_events "brief_prepared_locally"
 
+Cloud AI (`cloud.rs` + `wisp-cloud`, off by default; ADR 0008)
+  → route per task (settings) or "Run with" on the meeting page → provider or "local"
+  → approval per meeting + provider (cloud.consent.<id>); missing → error "needs-approval:{…}" → UI dialog → cloud_approve → retry
+  → Engine::Cloud(CloudBackend): redact → provider call (JSON Schema output) → restore → same harness checks
+  → key or ChatGPT access token from the keychain (chatgpt.rs renews, serialized) → privacy_events "cloud_sent" (counts, never content)
+
+Manual handoff (`handoff.rs`)
+  → prompt captured from the harness (single part) + JSON Schema → clipboard
+  → pasted answer replayed through harness::summarize → intelligence::save (provider "manual")
+
+MCP server (`mcp.rs`, `wisp --mcp` started by an AI app)
+  → unlock key from the keychain → open DB → rmcp over stdio
+  → tools read shared (or all) meetings; save_summary only with write on, validated like a handoff → privacy_events mcp_read / mcp_write
+
 Offline installer (`scripts/build-offline.sh`)
   → models in models/offline.json are bundled as resources/models/
   → first launch: install_bundled hard-links or copies each after checking size + sha256
