@@ -131,6 +131,9 @@ pub fn due(last: Option<&str>, now: DateTime<Utc>) -> bool {
     }
 }
 
+/// Shown when "Check now" can't reach the update address (the details are logged).
+const CHECK_FAILED: &str = "Couldn't reach the update server. Check your internet connection and try again.";
+
 /// Looks for a newer release. `manual` is the "Check now" button: errors
 /// show in Settings instead of only in the log.
 pub async fn check(app: AppHandle, manual: bool) -> AppResult<UpdateStatus> {
@@ -149,7 +152,18 @@ pub async fn check(app: AppHandle, manual: bool) -> AppResult<UpdateStatus> {
         i.stage = Stage::Checking;
         i.error = None;
     });
-    let result = async { app.updater().map_err(|e| AppError::msg(e.to_string()))?.check().await.map_err(|e| AppError::msg(e.to_string())) }.await;
+    let result = match app.updater() {
+        Ok(updater) => match updater.check().await {
+            // No release is published at the update address yet (it answers
+            // 404): nothing newer exists, so this copy is up to date.
+            Err(tauri_plugin_updater::Error::ReleaseNotFound) => {
+                tracing::info!("no published release found; treating as up to date");
+                Ok(None)
+            }
+            other => other.map_err(|e| AppError::msg(e.to_string())),
+        },
+        Err(e) => Err(AppError::msg(e.to_string())),
+    };
     let _ = set_setting(&app, SETTING_LAST_CHECK, serde_json::json!(Utc::now().to_rfc3339()));
     match result {
         Ok(Some(update)) => {
@@ -175,10 +189,10 @@ pub async fn check(app: AppHandle, manual: bool) -> AppResult<UpdateStatus> {
             tracing::warn!(error = %e, "update check failed");
             set(&app, |i| {
                 i.stage = if manual { Stage::Error } else { Stage::Idle };
-                i.error = manual.then(|| "Couldn't find an update: you may be offline, or none is published yet. Try again later.".into());
+                i.error = manual.then(|| CHECK_FAILED.into());
             });
             if manual {
-                return Err(e);
+                return Err(AppError::msg(CHECK_FAILED));
             }
         }
     }
