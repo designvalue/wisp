@@ -5,6 +5,51 @@ import { events, ipc } from "../services/ipc";
 import { dayLabel, timeLabel } from "../lib/format";
 import { useApp, type Route } from "../stores/app";
 import { useIsDark } from "../app/theme";
+import { Button } from "./ui";
+import { Avatar, ProfileForm } from "../features/profile/ProfileForm";
+
+/** You, at the foot of the sidebar: click to edit your profile. */
+function ProfileCard() {
+  const profile = useApp((s) => s.profile);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  const name = profile?.name.trim();
+  const detail = [profile?.role, profile?.team].map((s) => s?.trim()).filter(Boolean).join(" · ");
+  return (
+    <div className="relative min-w-0 flex-1">
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title="Your profile · kept only on this computer"
+        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-sunken"
+      >
+        <span className="relative">
+          <Avatar profile={profile} size={28} />
+          <ShieldCheck size={11} className="absolute -bottom-0.5 -right-0.5 rounded-full bg-panel text-ok" aria-label="Local only" />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-[12.5px] font-medium text-ink">{name || "Add your profile"}</span>
+          <span className="block truncate text-[11px] text-ink-3">{detail || "Local only · no cloud"}</span>
+        </span>
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
+          <div role="dialog" aria-label="Your profile" className="absolute bottom-full left-0 z-40 mb-2 w-[340px] rounded-xl border border-line bg-panel p-4 shadow-xl">
+            <div className="mb-3 text-[14px] font-semibold">Your profile</div>
+            <ProfileForm autoFocus={!name} onSaved={() => setOpen(false)} extraActions={<Button variant="ghost" type="button" onClick={() => setOpen(false)}>Cancel</Button>} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 function NavItem({ icon, label, active, onClick, badge, hint }: { icon: ReactNode; label: string; active: boolean; onClick: () => void; badge?: number; hint?: string }) {
   return (
@@ -118,11 +163,8 @@ export function Sidebar() {
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-line p-3">
-        <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] text-ink-2" title="Capture, storage and notes never leave this device.">
-          <ShieldCheck size={14} className="text-ok" />
-          <span>Local only · no cloud</span>
-        </div>
+      <div className="flex items-center justify-between gap-1 border-t border-line p-2.5">
+        <ProfileCard />
         <button
           onClick={() => setTheme(isDark ? "light" : "dark")}
           aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}

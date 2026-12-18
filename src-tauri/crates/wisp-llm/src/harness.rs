@@ -65,6 +65,9 @@ pub struct MeetingInput {
 pub struct Options {
     pub template: String,
     pub custom_focus: Option<String>,
+    /// Who the notes are for, e.g. "Priya Raman (Product manager, Payments)".
+    /// Written by the user; it steers emphasis only.
+    pub reader: Option<String>,
     /// Output language; `None` = the meeting's main language.
     pub language: Option<String>,
     pub ctx_size: u32,
@@ -203,7 +206,7 @@ pub fn summarize(
         return Err(HarnessError::Empty);
     }
     progress(Stage::Preparing, 0);
-    let focus = prompts::template_focus(&opts.template, opts.custom_focus.as_deref());
+    let focus = prompts::with_reader(prompts::template_focus(&opts.template, opts.custom_focus.as_deref()), opts.reader.as_deref());
     let language = opts.language.as_deref();
     let formatted: Vec<String> = input.lines.iter().enumerate().map(|(i, l)| format_line(i, l)).collect();
     let refs: Vec<LineRef> =
@@ -349,6 +352,7 @@ mod tests {
         Options {
             template: "general".into(),
             custom_focus: None,
+            reader: None,
             language: None,
             ctx_size: ctx,
             max_output_tokens: 300,

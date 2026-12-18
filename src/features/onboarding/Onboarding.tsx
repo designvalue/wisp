@@ -7,13 +7,15 @@ import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { SystemInfo } from "../../types";
 import { AudioSetup } from "../audio/AudioSetup";
+import { ProfileForm, skipProfile } from "../profile/ProfileForm";
 import { AddonRow, ModelRow } from "../settings/ModelRows";
 import { liveDefault } from "../settings/TranscriptionSettings";
 import { useModels } from "../settings/useModels";
 
 export const ONBOARDED_KEY = "app.onboarded";
 
-const STEPS = ["Welcome", "This computer", "Audio", "Speech models", "Preferences"] as const;
+const STEPS = ["Welcome", "You", "This computer", "Audio", "Speech models", "Preferences"] as const;
+const PROFILE_STEP = 1;
 
 /** First-run setup (FR-02). Every step can be skipped and changed later in Settings. */
 export function Onboarding() {
@@ -50,10 +52,11 @@ export function Onboarding() {
             ))}
           </ol>
           {step === 0 && <Welcome />}
-          {step === 1 && <Computer system={system} />}
-          {step === 2 && <Audio />}
-          {step === 3 && <Models system={system} />}
-          {step === 4 && <Preferences system={system} />}
+          {step === PROFILE_STEP && <Profile onDone={() => setStep(step + 1)} />}
+          {step === 2 && <Computer system={system} />}
+          {step === 3 && <Audio />}
+          {step === 4 && <Models system={system} />}
+          {step === 5 && <Preferences system={system} />}
         </div>
       </div>
       <div className="shrink-0 border-t border-line">
@@ -69,7 +72,8 @@ export function Onboarding() {
               </Button>
             )}
           </div>
-          <Button variant="primary" onClick={() => (last ? finish() : setStep(step + 1))}>
+          {/* The profile step has its own Continue and Skip. */}
+          <Button variant="primary" className={clsx(step === PROFILE_STEP && "invisible")} onClick={() => (last ? finish() : setStep(step + 1))}>
             {last ? (
               <>
                 <Check size={15} /> Start using Wisp
@@ -104,6 +108,26 @@ function Point({ icon, title, children }: { icon: ReactNode; title: string; chil
         <div className="text-[13px] leading-relaxed text-ink-2">{children}</div>
       </div>
     </li>
+  );
+}
+
+function Profile({ onDone }: { onDone: () => void }) {
+  return (
+    <>
+      <Heading title="About you">
+        Your name replaces “You” on your own lines and lets Wisp AI name you as the owner of your action items. Everything here is optional.
+      </Heading>
+      <ProfileForm
+        autoFocus
+        submitLabel="Continue"
+        onSaved={onDone}
+        extraActions={
+          <Button variant="ghost" type="button" onClick={() => skipProfile().then((ok) => ok && onDone())}>
+            Skip
+          </Button>
+        }
+      />
+    </>
   );
 }
 

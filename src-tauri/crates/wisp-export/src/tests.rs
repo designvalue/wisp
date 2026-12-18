@@ -49,6 +49,7 @@ fn meeting() -> MeetingExport {
         recordings: vec![],
         app_version: "0.5.0".into(),
         intel_translations: Default::default(),
+        recorded_by: None,
     }
 }
 
@@ -336,4 +337,13 @@ fn translated_summary_and_actions_keep_facts_and_say_what_they_are() {
     assert!(render(&m, &Item { artifact: Artifact::Summary, format: Format::Pdf, translated: true }, &Options::default()).is_ok());
     let items = complete_items(&m, None);
     assert!(items.iter().any(|i| i.artifact == Artifact::Summary && i.translated));
+}
+
+#[test]
+fn footer_names_who_recorded_when_set() {
+    let mut m = meeting();
+    let md = |m: &MeetingExport| String::from_utf8(render(m, &Item::new(Artifact::Minutes, Format::Md), &Options::default()).unwrap()).unwrap();
+    assert!(!md(&m).contains("Recorded by"));
+    m.recorded_by = Some("Priya Raman <priya@example.com>".into());
+    assert!(md(&m).contains("Recorded by Priya Raman <priya@example.com>. Made on this computer by Wisp."));
 }

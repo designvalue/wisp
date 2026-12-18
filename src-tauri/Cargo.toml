@@ -26,7 +26,7 @@ zeroize = "1.8"
 wisp-cloud = { path = "crates/wisp-cloud" }
 # MCP server for AI apps the user runs (Apache-2.0).
 rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io", "macros"] }
-tokio = { version = "1", features = ["rt", "io-std"] }
+tokio = { version = "1", features = ["rt", "io-std", "time"] }
 dirs = "6"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 chrono = { version = "0.4.46", features = ["serde"] }
@@ -51,6 +51,7 @@ wisp-llm = { path = "crates/wisp-llm" }
 wisp-export = { path = "crates/wisp-export" }
 tauri-plugin-notification = "2.4.0"
 tauri-plugin-autostart = "2.5.1"
+tauri-plugin-updater = "2"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

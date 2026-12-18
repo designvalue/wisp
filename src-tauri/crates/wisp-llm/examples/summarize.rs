@@ -26,6 +26,7 @@ fn main() {
     let opts = Options {
         template: a.get(4).cloned().unwrap_or_else(|| "general".into()),
         custom_focus: None,
+        reader: None,
         language: std::env::var("WISP_LANG").ok(),
         ctx_size: ctx,
         max_output_tokens: 1500,

@@ -1,7 +1,18 @@
-# Installers for every platform (PRD §19): macOS DMG, Windows MSI and EXE,
-# Linux AppImage, DEB and RPM. Run by hand, or by pushing a tag v*.
-# The full offline installers (with models, several GB) are built when
-# `offline` is ticked.
+# Ships every push to main that passes CI as an update (FR-01.10).
+#
+# 1. CI finishes green on a push to main.
+# 2. The build is numbered MAJOR.MINOR.<commits on main>, e.g. 0.8.12
+#    (scripts/set-version.py; MAJOR.MINOR come from package.json, so bump
+#    those by hand for a bigger release). Release notes are the
+#    "## [Unreleased]" part of CHANGELOG.md.
+# 3. Installers for macOS (DMG), Windows (MSI, EXE) and Linux (AppImage, DEB,
+#    RPM) are built into a draft release, with update files signed by the
+#    TAURI_SIGNING_PRIVATE_KEY secret (the public key is in tauri.conf.json).
+# 4. latest.json is written and the release is published. Installed copies
+#    of Wisp find it in their daily check.
+#
+# Run by hand ("Run workflow") to rebuild main, optionally with the full
+# offline installers (with models, several GB).
 #
 # Signing: macOS builds are signed and notarized when these secrets exist:
 # APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD,
@@ -10,8 +21,10 @@
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       offline:
@@ -22,17 +35,88 @@ on:
 permissions:
   contents: write
 
+# One release at a time, in push order; none is cancelled halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    name: Version and draft release
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-22.04
+    outputs:
+      sha: ${{ steps.v.outputs.sha }}
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      release_id: ${{ steps.draft.outputs.release_id }}
+      skip: ${{ steps.v.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - name: Update signing key is set
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Add the TAURI_SIGNING_PRIVATE_KEY secret (the contents of ~/.tauri/wisp-updater.key) to publish updates."
+            exit 1
+          fi
+      - name: Version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 scripts/set-version.py auto)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$version is already released; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.v.outputs.skip != 'true'
+        with:
+          name: release-notes
+          path: release-notes.md
+      - name: Draft release
+        id: draft
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+          SHA: ${{ steps.v.outputs.sha }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$SHA" \
+            --title "Wisp ${TAG#v}" --notes-file release-notes.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
   installers:
     name: Installers (${{ matrix.os }})
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         os: [macos-14, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Stamp version ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: python3 scripts/set-version.py "${{ needs.prepare.outputs.version }}" --updater
       - name: Licenses are allowed and notices are current
         shell: bash
         run: |
@@ -42,6 +126,8 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -49,27 +135,54 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: Wisp ${{ github.ref_name }}
-          releaseBody: See CHANGELOG.md for what changed.
-          releaseDraft: true
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          # latest.json is written once, after every platform is uploaded.
+          includeUpdaterJson: false
       - name: Checksums
         shell: bash
         run: |
           cd src-tauri/target/release/bundle
           find . -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) \
             -exec shasum -a 256 {} \; | tee SHA256SUMS-${{ runner.os }}.txt
-      - uses: actions/upload-artifact@v4
+      - name: Upload checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ needs.prepare.outputs.tag }}" "src-tauri/target/release/bundle/SHA256SUMS-${{ runner.os }}.txt" --repo "$GITHUB_REPOSITORY" --clobber
+
+  publish:
+    name: Publish update
+    needs: [prepare, installers]
+    if: needs.prepare.outputs.skip != 'true'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: wisp-${{ runner.os }}
-          path: |
-            src-tauri/target/release/bundle/**/*.dmg
-            src-tauri/target/release/bundle/**/*.msi
-            src-tauri/target/release/bundle/**/*.exe
-            src-tauri/target/release/bundle/**/*.AppImage
-            src-tauri/target/release/bundle/**/*.deb
-            src-tauri/target/release/bundle/**/*.rpm
-            src-tauri/target/release/bundle/SHA256SUMS-*.txt
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+      - name: Write latest.json and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          python3 scripts/updater-manifest.py "$TAG" "$VERSION" release-notes.md > latest.json
+          cat latest.json
+          gh release upload "$TAG" latest.json --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+
+  # A failed build leaves no half-finished draft behind.
+  cleanup:
+    name: Remove failed draft
+    needs: [prepare, installers, publish]
+    if: failure() && needs.prepare.outputs.release_id != ''
+    runs-on: ubuntu-22.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete "${{ needs.prepare.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --yes || true
 
   offline:
     name: Offline installers (${{ matrix.os }})
@@ -96,3 +209,4 @@ jobs:
             src-tauri/target/release/bundle/**/*.exe
             src-tauri/target/release/bundle/**/*.AppImage
             src-tauri/target/release/bundle/**/*.deb
+            src-tauri/target/release/bundle/**/*.rpm

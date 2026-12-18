@@ -107,4 +107,8 @@ keyword rows, passages and vectors; deleting Wisp Search clears all vectors.
 | `detection.endAfterSecs` | quiet time before a detected recording stops (default `60`, 10–1800) |
 | `notifications.enabled` | background notifications (default `true`) |
 | `app.onboarded` | first-run setup finished |
+| `updates.checkDaily` | daily update check (default `true`) |
+| `updates.autoInstall` | install updates without asking, at a quiet moment (default `false`) |
+| `updates.lastCheck` | RFC 3339 time of the last update check |
+| `user.profile` | your profile: `{name, role, team, email, avatar, asked}`; avatar is a ≤400 KB PNG/JPEG/WebP data URL (resized to 256 px) |
 | `app.lastSeenVersion` | for the “What’s new” dialog |

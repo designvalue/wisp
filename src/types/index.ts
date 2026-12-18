@@ -726,3 +726,32 @@ export interface McpInfo {
   args: string[];
   shared: string[];
 }
+
+/** The person using Wisp; kept only in the encrypted database on this computer. */
+export interface UserProfile {
+  name: string;
+  role: string;
+  team: string;
+  email: string;
+  /** A resized picture as a data URL, or null. */
+  avatar: string | null;
+  /** The profile step was shown once (filled in or skipped). */
+  asked: boolean;
+}
+
+export type UpdateStage = "idle" | "checking" | "upToDate" | "available" | "downloading" | "ready" | "installing" | "error";
+
+/** App updates: the daily check, what was found, and the user's choices. */
+export interface UpdateStatus {
+  current: string;
+  stage: UpdateStage;
+  version: string | null;
+  notes: string | null;
+  progress: number | null;
+  error: string | null;
+  lastCheck: string | null;
+  checkDaily: boolean;
+  autoInstall: boolean;
+  /** False in development builds. */
+  supported: boolean;
+}

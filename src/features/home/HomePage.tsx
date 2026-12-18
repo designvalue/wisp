@@ -1,5 +1,6 @@
-import { CheckSquare, Mic } from "lucide-react";
+import { CheckSquare, Mic, UserRound, X } from "lucide-react";
 import { useState } from "react";
+import { ProfileForm, skipProfile } from "../profile/ProfileForm";
 import { Button, ShortcutKeys, StatusBadge, inputCls } from "../../components/ui";
 import { formatDuration, timeLabel } from "../../lib/format";
 import { useApp } from "../../stores/app";
@@ -10,7 +11,9 @@ function greeting(d = new Date()) {
 }
 
 export function HomePage() {
-  const { meetings, recording, startRecording, navigate } = useApp();
+  const { meetings, recording, startRecording, navigate, profile } = useApp();
+  const [editing, setEditing] = useState(false);
+  const firstName = profile?.name.trim().split(/\s+/)[0];
   const [title, setTitle] = useState("");
   const today = meetings.filter((m) => new Date(m.startedAt).toDateString() === new Date().toDateString());
   const openActions = meetings.reduce((n, m) => n + m.openActions, 0);
@@ -25,7 +28,32 @@ export function HomePage() {
       <div className="text-[13px] text-ink-3">
         {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
       </div>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{greeting()}</h1>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+        {greeting()}
+        {firstName ? `, ${firstName}` : ""}
+      </h1>
+
+      {profile && !profile.asked && (
+        <div className="mt-6 rounded-2xl border border-line bg-panel p-4">
+          {editing ? (
+            <ProfileForm autoFocus onSaved={() => setEditing(false)} extraActions={<Button variant="ghost" type="button" onClick={() => setEditing(false)}>Cancel</Button>} />
+          ) : (
+            <div className="flex items-center gap-3">
+              <UserRound size={18} className="shrink-0 text-accent" />
+              <div className="min-w-0 flex-1 text-[13px]">
+                <div className="font-medium">Add your profile</div>
+                <div className="text-ink-2">Show your name instead of “You” on your own lines, and let Wisp AI assign your action items to you.</div>
+              </div>
+              <Button size="sm" variant="primary" onClick={() => setEditing(true)}>
+                Add
+              </Button>
+              <button onClick={() => skipProfile()} aria-label="Not now" title="Not now" className="rounded-md p-1 text-ink-3 hover:bg-sunken hover:text-ink">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mt-8 rounded-2xl border border-line bg-panel p-5">
         {recording.active ? (

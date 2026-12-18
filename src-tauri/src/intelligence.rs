@@ -270,21 +270,34 @@ fn speaker_names(state: &AppState, meeting_id: &str) -> AppResult<std::collectio
 
 pub(crate) fn input(state: &AppState, meeting_id: &str) -> AppResult<(MeetingInput, String)> {
     let names = speaker_names(state, meeting_id)?;
+    let me = crate::profile::self_label(state);
     let db = state.db()?;
     let meeting = db.get_meeting(meeting_id)?;
     let segments = db.transcript(meeting_id)?;
     drop(db);
+    let mut me_spoke = false;
     let lines: Vec<TranscriptLine> = segments
         .into_iter()
         .filter(|s| !s.text.trim().is_empty())
         .map(|s| {
             // Without speaker labels, say only which side spoke.
-            let fallback = if s.channel == "system" { "Call" } else { "You" };
-            let speaker = s.speaker_id.as_ref().and_then(|id| names.get(id).cloned()).unwrap_or_else(|| fallback.into());
+            // Your own lines carry your profile name (or "You").
+            let speaker = s.speaker_id.as_ref().and_then(|id| names.get(id).cloned()).unwrap_or_else(|| {
+                if s.channel == "system" {
+                    "Call".into()
+                } else {
+                    me_spoke = true;
+                    me.clone()
+                }
+            });
             TranscriptLine { id: s.id, start_ms: s.start_ms, speaker, text: s.text }
         })
         .collect();
     let mut speakers: Vec<String> = names.into_values().collect();
+    // Your name is a valid owner for what you said you'd do ("You" is not).
+    if me_spoke && me != crate::profile::DEFAULT_SELF {
+        speakers.push(me);
+    }
     speakers.sort();
     speakers.dedup();
     let title = meeting.title.clone();
@@ -372,6 +385,9 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
     let opts = Options {
         template: options.template.clone().unwrap_or_else(|| "general".into()),
         custom_focus: options.custom_focus.clone(),
+        // Your role and team guide Wisp AI on this computer; they are not
+        // sent to cloud providers.
+        reader: if provider == "local" { crate::profile::reader(&state) } else { None },
         language,
         ctx_size,
         max_output_tokens,

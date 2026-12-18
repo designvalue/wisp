@@ -72,6 +72,7 @@ Their license is the one named; the standard text is at https://spdx.org/license
 - objc2-foundation 0.3.2 (MIT) — https://github.com/madsmtm/objc2
 - objc2-io-kit 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-io-surface 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
+- objc2-osa-kit 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-quartz-core 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-security 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
 - objc2-service-management 0.3.2 (Zlib OR Apache-2.0 OR MIT) — https://github.com/madsmtm/objc2
@@ -114,7 +115,7 @@ Their license is the one named; the standard text is at https://spdx.org/license
 
 ## License texts
 
-### @tauri-apps/api 2.13.0 (Apache-2.0 OR MIT), alsa 0.11.0 (Apache-2.0/MIT), color 0.3.3 (Apache-2.0 OR MIT), fdeflate 0.3.7 (MIT OR Apache-2.0), fearless_simd 0.4.1 (Apache-2.0 OR MIT), fearless_simd 1.3.0 (Apache-2.0 OR MIT), field-offset 0.3.7 (MIT OR Apache-2.0), half 2.7.1 (MIT OR Apache-2.0), hayro 0.7.1 (Apache-2.0 OR MIT), hayro-ccitt 0.3.0 (Apache-2.0 OR MIT), hayro-ccitt 0.4.0 (Apache-2.0 OR MIT), hayro-cmap 0.1.2 (Apache-2.0 OR MIT), hayro-interpret 0.7.0 (Apache-2.0 OR MIT), hayro-jbig2 0.3.1 (Apache-2.0 OR MIT), hayro-jpeg2000 0.3.5 (Apache-2.0 OR MIT), hayro-postscript 0.2.0 (Apache-2.0 OR MIT), hayro-svg 0.7.0 (Apache-2.0 OR MIT), hayro-syntax 0.7.2 (Apache-2.0 OR MIT), hayro-write 0.7.0 (Apache-2.0 OR MIT), image 0.25.10 (MIT OR Apache-2.0), image-webp 0.2.5 (MIT OR Apache-2.0), linebender_resource_handle 0.1.1 (Apache-2.0 OR MIT), miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0), miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0), num-conv 0.2.2 (MIT OR Apache-2.0), pin-project-lite 0.2.19 (Apache-2.0 OR MIT), portable-atomic 1.15.0 (Apache-2.0 OR MIT), portable-atomic-util 0.2.8 (Apache-2.0 OR MIT), raw-window-handle 0.6.2 (MIT OR Apache-2.0 OR Zlib), resvg 0.47.0 (Apache-2.0 OR MIT), simdutf8 0.1.5 (MIT OR Apache-2.0), sync_wrapper 1.0.3 (Apache-2.0), tauri 2.13.1 (Apache-2.0 OR MIT), tauri-codegen 2.8.1 (Apache-2.0 OR MIT), tauri-macros 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-autostart 2.7.0 (Apache-2.0 OR MIT), tauri-plugin-dialog 2.9.0 (Apache-2.0 OR MIT), tauri-plugin-fs 2.8.0 (Apache-2.0 OR MIT), tauri-plugin-global-shortcut 2.4.1 (Apache-2.0 OR MIT), tauri-plugin-notification 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-single-instance 2.5.5 (Apache-2.0 OR MIT), tauri-runtime 2.13.1 (Apache-2.0 OR MIT), tauri-runtime-wry 2.14.0 (Apache-2.0 OR MIT), tauri-utils 2.11.1 (Apache-2.0 OR MIT), tauri-winrt-notification 0.8.1 (MIT OR Apache-2.0), time 0.3.55 (MIT OR Apache-2.0), time-core 0.1.9 (MIT OR Apache-2.0), time-macros 0.2.32 (MIT OR Apache-2.0), usvg 0.47.0 (Apache-2.0 OR MIT), vello_common 0.0.8 (Apache-2.0 OR MIT), vello_common 0.0.9 (Apache-2.0 OR MIT), vello_cpu 0.0.8 (Apache-2.0 OR MIT)
+### @tauri-apps/api 2.13.0 (Apache-2.0 OR MIT), alsa 0.11.0 (Apache-2.0/MIT), color 0.3.3 (Apache-2.0 OR MIT), fdeflate 0.3.7 (MIT OR Apache-2.0), fearless_simd 0.4.1 (Apache-2.0 OR MIT), fearless_simd 1.3.0 (Apache-2.0 OR MIT), field-offset 0.3.7 (MIT OR Apache-2.0), half 2.7.1 (MIT OR Apache-2.0), hayro 0.7.1 (Apache-2.0 OR MIT), hayro-ccitt 0.3.0 (Apache-2.0 OR MIT), hayro-ccitt 0.4.0 (Apache-2.0 OR MIT), hayro-cmap 0.1.2 (Apache-2.0 OR MIT), hayro-interpret 0.7.0 (Apache-2.0 OR MIT), hayro-jbig2 0.3.1 (Apache-2.0 OR MIT), hayro-jpeg2000 0.3.5 (Apache-2.0 OR MIT), hayro-postscript 0.2.0 (Apache-2.0 OR MIT), hayro-svg 0.7.0 (Apache-2.0 OR MIT), hayro-syntax 0.7.2 (Apache-2.0 OR MIT), hayro-write 0.7.0 (Apache-2.0 OR MIT), image 0.25.10 (MIT OR Apache-2.0), image-webp 0.2.5 (MIT OR Apache-2.0), linebender_resource_handle 0.1.1 (Apache-2.0 OR MIT), miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0), miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0), num-conv 0.2.2 (MIT OR Apache-2.0), pin-project-lite 0.2.19 (Apache-2.0 OR MIT), portable-atomic 1.15.0 (Apache-2.0 OR MIT), portable-atomic-util 0.2.8 (Apache-2.0 OR MIT), raw-window-handle 0.6.2 (MIT OR Apache-2.0 OR Zlib), resvg 0.47.0 (Apache-2.0 OR MIT), simdutf8 0.1.5 (MIT OR Apache-2.0), sync_wrapper 1.0.3 (Apache-2.0), tauri 2.13.1 (Apache-2.0 OR MIT), tauri-codegen 2.8.1 (Apache-2.0 OR MIT), tauri-macros 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-autostart 2.7.0 (Apache-2.0 OR MIT), tauri-plugin-dialog 2.9.0 (Apache-2.0 OR MIT), tauri-plugin-fs 2.8.0 (Apache-2.0 OR MIT), tauri-plugin-global-shortcut 2.4.1 (Apache-2.0 OR MIT), tauri-plugin-notification 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-single-instance 2.5.5 (Apache-2.0 OR MIT), tauri-plugin-updater 2.14.1 (Apache-2.0 OR MIT), tauri-runtime 2.13.1 (Apache-2.0 OR MIT), tauri-runtime-wry 2.14.0 (Apache-2.0 OR MIT), tauri-utils 2.11.1 (Apache-2.0 OR MIT), tauri-winrt-notification 0.8.1 (MIT OR Apache-2.0), time 0.3.55 (MIT OR Apache-2.0), time-core 0.1.9 (MIT OR Apache-2.0), time-macros 0.2.32 (MIT OR Apache-2.0), usvg 0.47.0 (Apache-2.0 OR MIT), vello_common 0.0.8 (Apache-2.0 OR MIT), vello_common 0.0.9 (Apache-2.0 OR MIT), vello_cpu 0.0.8 (Apache-2.0 OR MIT)
 
 ```
 Apache License
@@ -295,7 +296,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 ```
 
-### @tauri-apps/api 2.13.0 (Apache-2.0 OR MIT), tauri 2.13.1 (Apache-2.0 OR MIT), tauri-codegen 2.8.1 (Apache-2.0 OR MIT), tauri-macros 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-autostart 2.7.0 (Apache-2.0 OR MIT), tauri-plugin-dialog 2.9.0 (Apache-2.0 OR MIT), tauri-plugin-fs 2.8.0 (Apache-2.0 OR MIT), tauri-plugin-global-shortcut 2.4.1 (Apache-2.0 OR MIT), tauri-plugin-notification 2.8.1 (Apache-2.0 OR MIT), tauri-runtime 2.13.1 (Apache-2.0 OR MIT), tauri-runtime-wry 2.14.0 (Apache-2.0 OR MIT), tauri-utils 2.11.1 (Apache-2.0 OR MIT), tauri-winrt-notification 0.8.1 (MIT OR Apache-2.0)
+### @tauri-apps/api 2.13.0 (Apache-2.0 OR MIT), tauri 2.13.1 (Apache-2.0 OR MIT), tauri-codegen 2.8.1 (Apache-2.0 OR MIT), tauri-macros 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-autostart 2.7.0 (Apache-2.0 OR MIT), tauri-plugin-dialog 2.9.0 (Apache-2.0 OR MIT), tauri-plugin-fs 2.8.0 (Apache-2.0 OR MIT), tauri-plugin-global-shortcut 2.4.1 (Apache-2.0 OR MIT), tauri-plugin-notification 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-updater 2.14.1 (Apache-2.0 OR MIT), tauri-runtime 2.13.1 (Apache-2.0 OR MIT), tauri-runtime-wry 2.14.0 (Apache-2.0 OR MIT), tauri-utils 2.11.1 (Apache-2.0 OR MIT), tauri-winrt-notification 0.8.1 (MIT OR Apache-2.0)
 
 ```
 MIT License
@@ -321,7 +322,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @tauri-apps/plugin-dialog 2.9.0 (MIT OR Apache-2.0), @tauri-apps/plugin-global-shortcut 2.4.1 (MIT OR Apache-2.0), tauri-plugin-autostart 2.7.0 (Apache-2.0 OR MIT), tauri-plugin-dialog 2.9.0 (Apache-2.0 OR MIT), tauri-plugin-fs 2.8.0 (Apache-2.0 OR MIT), tauri-plugin-global-shortcut 2.4.1 (Apache-2.0 OR MIT), tauri-plugin-notification 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-single-instance 2.5.5 (Apache-2.0 OR MIT)
+### @tauri-apps/plugin-dialog 2.9.0 (MIT OR Apache-2.0), @tauri-apps/plugin-global-shortcut 2.4.1 (MIT OR Apache-2.0), tauri-plugin-autostart 2.7.0 (Apache-2.0 OR MIT), tauri-plugin-dialog 2.9.0 (Apache-2.0 OR MIT), tauri-plugin-fs 2.8.0 (Apache-2.0 OR MIT), tauri-plugin-global-shortcut 2.4.1 (Apache-2.0 OR MIT), tauri-plugin-notification 2.8.1 (Apache-2.0 OR MIT), tauri-plugin-single-instance 2.5.5 (Apache-2.0 OR MIT), tauri-plugin-updater 2.14.1 (Apache-2.0 OR MIT)
 
 ```
 SPDXVersion: SPDX-2.1
@@ -1302,7 +1303,7 @@ Apache License
    limitations under the License.
 ```
 
-### anyhow 1.0.105 (MIT OR Apache-2.0), async-trait 0.1.92 (MIT OR Apache-2.0), audio-codec-algorithms 0.8.1 (0BSD OR Apache-2.0), codex 0.3.0 (Apache-2.0), comemo 0.5.1 (MIT OR Apache-2.0), constant_time_eq 0.6.2 (CC0-1.0 OR MIT-0 OR Apache-2.0), dtoa 1.0.11 (MIT OR Apache-2.0), dyn-clone 1.0.20 (MIT OR Apache-2.0), ecow 0.2.6 (MIT OR Apache-2.0), erased-serde 0.4.12 (MIT OR Apache-2.0), glifo 0.1.1 (Apache-2.0 OR MIT), hypher 0.1.8 (MIT OR Apache-2.0), itoa 1.0.19 (MIT OR Apache-2.0), libc 0.2.191 (MIT OR Apache-2.0), litrs 1.1.0 (MIT OR Apache-2.0), mach2 0.6.0 (BSD-2-Clause OR MIT OR Apache-2.0), num_enum 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), num_enum_derive 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), paste 1.0.15 (MIT OR Apache-2.0), pastey 0.2.3 (MIT OR Apache-2.0), pdf-writer 0.15.0 (MIT OR Apache-2.0), proc-macro2 1.0.107 (MIT OR Apache-2.0), quote 1.0.47 (MIT OR Apache-2.0), ref-cast 1.0.27 (MIT OR Apache-2.0), ref-cast-impl 1.0.27 (MIT OR Apache-2.0), rustc-hash 2.1.5 (Apache-2.0 OR MIT), rustversion 1.0.23 (MIT OR Apache-2.0), ryu 1.0.23 (Apache-2.0 OR BSL-1.0), semver 1.0.28 (MIT OR Apache-2.0), seq-macro 0.3.6 (MIT OR Apache-2.0), serde 1.0.230 (MIT OR Apache-2.0), serde-untagged 0.1.9 (MIT OR Apache-2.0), serde_core 1.0.230 (MIT OR Apache-2.0), serde_derive 1.0.230 (MIT OR Apache-2.0), serde_derive_internals 0.29.1 (MIT OR Apache-2.0), serde_derive_internals 0.30.0 (MIT OR Apache-2.0), serde_json 1.0.157 (MIT OR Apache-2.0), serde_path_to_error 0.1.20 (MIT OR Apache-2.0), serde_repr 0.1.21 (MIT OR Apache-2.0), serde_yaml 0.9.34+deprecated (MIT OR Apache-2.0), subsetter 0.2.6 (MIT OR Apache-2.0), syn 2.0.119 (MIT OR Apache-2.0), syn 3.0.10 (MIT OR Apache-2.0), thin-vec 0.2.21 (MIT OR Apache-2.0), thiserror 1.0.69 (MIT OR Apache-2.0), thiserror 2.0.21 (MIT OR Apache-2.0), thiserror-impl 1.0.69 (MIT OR Apache-2.0), thiserror-impl 2.0.21 (MIT OR Apache-2.0), typed-path 0.13.0 (MIT OR Apache-2.0), typeid 1.0.3 (MIT OR Apache-2.0), typst-assets 0.15.1 (Apache-2.0), unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-math-class 0.1.0 (MIT OR Apache-2.0), unscanny 0.1.0 (MIT OR Apache-2.0), utf8-zero 0.8.1 (MIT OR Apache-2.0), wasm-streams 0.5.0 (MIT OR Apache-2.0), xmp-writer 0.3.4 (MIT OR Apache-2.0)
+### anyhow 1.0.105 (MIT OR Apache-2.0), async-trait 0.1.92 (MIT OR Apache-2.0), audio-codec-algorithms 0.8.1 (0BSD OR Apache-2.0), codex 0.3.0 (Apache-2.0), comemo 0.5.1 (MIT OR Apache-2.0), constant_time_eq 0.6.2 (CC0-1.0 OR MIT-0 OR Apache-2.0), dtoa 1.0.11 (MIT OR Apache-2.0), dyn-clone 1.0.20 (MIT OR Apache-2.0), ecow 0.2.6 (MIT OR Apache-2.0), erased-serde 0.4.12 (MIT OR Apache-2.0), glifo 0.1.1 (Apache-2.0 OR MIT), hypher 0.1.8 (MIT OR Apache-2.0), itoa 1.0.19 (MIT OR Apache-2.0), libc 0.2.191 (MIT OR Apache-2.0), litrs 1.1.0 (MIT OR Apache-2.0), mach2 0.6.0 (BSD-2-Clause OR MIT OR Apache-2.0), num_enum 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), num_enum_derive 0.7.6 (BSD-3-Clause OR MIT OR Apache-2.0), osakit 0.3.1 (MIT OR Apache-2.0), paste 1.0.15 (MIT OR Apache-2.0), pastey 0.2.3 (MIT OR Apache-2.0), pdf-writer 0.15.0 (MIT OR Apache-2.0), proc-macro2 1.0.107 (MIT OR Apache-2.0), quote 1.0.47 (MIT OR Apache-2.0), ref-cast 1.0.27 (MIT OR Apache-2.0), ref-cast-impl 1.0.27 (MIT OR Apache-2.0), rustc-hash 2.1.5 (Apache-2.0 OR MIT), rustversion 1.0.23 (MIT OR Apache-2.0), ryu 1.0.23 (Apache-2.0 OR BSL-1.0), semver 1.0.28 (MIT OR Apache-2.0), seq-macro 0.3.6 (MIT OR Apache-2.0), serde 1.0.230 (MIT OR Apache-2.0), serde-untagged 0.1.9 (MIT OR Apache-2.0), serde_core 1.0.230 (MIT OR Apache-2.0), serde_derive 1.0.230 (MIT OR Apache-2.0), serde_derive_internals 0.29.1 (MIT OR Apache-2.0), serde_derive_internals 0.30.0 (MIT OR Apache-2.0), serde_json 1.0.157 (MIT OR Apache-2.0), serde_path_to_error 0.1.20 (MIT OR Apache-2.0), serde_repr 0.1.21 (MIT OR Apache-2.0), serde_yaml 0.9.34+deprecated (MIT OR Apache-2.0), subsetter 0.2.6 (MIT OR Apache-2.0), syn 2.0.119 (MIT OR Apache-2.0), syn 3.0.10 (MIT OR Apache-2.0), thin-vec 0.2.21 (MIT OR Apache-2.0), thiserror 1.0.69 (MIT OR Apache-2.0), thiserror 2.0.21 (MIT OR Apache-2.0), thiserror-impl 1.0.69 (MIT OR Apache-2.0), thiserror-impl 2.0.21 (MIT OR Apache-2.0), typed-path 0.13.0 (MIT OR Apache-2.0), typeid 1.0.3 (MIT OR Apache-2.0), typst-assets 0.15.1 (Apache-2.0), unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-math-class 0.1.0 (MIT OR Apache-2.0), unscanny 0.1.0 (MIT OR Apache-2.0), utf8-zero 0.8.1 (MIT OR Apache-2.0), wasm-streams 0.5.0 (MIT OR Apache-2.0), xmp-writer 0.3.4 (MIT OR Apache-2.0)
 
 ```
 Apache License
@@ -1720,7 +1721,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### arrayvec 0.7.9 (MIT OR Apache-2.0), async-channel 2.5.0 (Apache-2.0 OR MIT), async-compression 0.4.54 (MIT OR Apache-2.0), async-executor 1.14.1 (Apache-2.0 OR MIT), async-io 2.6.0 (Apache-2.0 OR MIT), async-lock 3.5.0 (Apache-2.0 OR MIT), async-process 2.6.0 (Apache-2.0 OR MIT), async-recursion 1.2.0 (MIT OR Apache-2.0), async-signal 0.2.15 (Apache-2.0 OR MIT), async-task 4.8.0 (Apache-2.0 OR MIT), atomic-waker 1.1.2 (Apache-2.0 OR MIT), az 1.3.0 (MIT/Apache-2.0), base64 0.21.7 (MIT OR Apache-2.0), base64 0.22.1 (MIT OR Apache-2.0), base64 0.23.1 (MIT OR Apache-2.0), bitflags 2.13.2 (MIT OR Apache-2.0), blocking 1.7.0 (Apache-2.0 OR MIT), bumpalo 3.20.4 (MIT OR Apache-2.0), by_address 1.2.1 (MIT OR Apache-2.0), bzip2 0.6.1 (MIT OR Apache-2.0), camino 1.2.6 (MIT OR Apache-2.0), cfg-if 1.0.5 (MIT OR Apache-2.0), compression-codecs 0.4.49 (MIT OR Apache-2.0), compression-core 0.4.34 (MIT OR Apache-2.0), concurrent-queue 2.5.0 (Apache-2.0 OR MIT), core-foundation 0.10.1 (MIT OR Apache-2.0), core-foundation 0.9.4 (MIT OR Apache-2.0), core-foundation-sys 0.8.7 (MIT OR Apache-2.0), core-graphics 0.25.0 (MIT OR Apache-2.0), core-graphics-types 0.2.0 (MIT OR Apache-2.0), coreaudio-rs 0.14.2 (MIT/Apache-2.0), crossbeam-channel 0.5.17 (MIT OR Apache-2.0), crossbeam-deque 0.8.8 (MIT OR Apache-2.0), crossbeam-epoch 0.9.21 (MIT OR Apache-2.0), crossbeam-utils 0.8.23 (MIT OR Apache-2.0), data-url 0.3.2 (MIT OR Apache-2.0), dbus-secret-service 4.2.1 (MIT OR Apache-2.0), displaydoc 0.2.7 (MIT OR Apache-2.0), either 1.19.0 (MIT OR Apache-2.0), equivalent 1.0.3 (Apache-2.0 OR MIT), errno 0.3.15 (MIT OR Apache-2.0), euclid 0.22.14 (MIT OR Apache-2.0), event-listener 5.4.2 (Apache-2.0 OR MIT), event-listener-strategy 0.5.4 (Apache-2.0 OR MIT), fastrand 2.5.0 (Apache-2.0 OR MIT), flate2 1.1.11 (MIT OR Apache-2.0), fnv 1.0.7 (Apache-2.0 / MIT), form_urlencoded 1.2.3 (MIT OR Apache-2.0), futures-lite 2.7.0 (Apache-2.0 OR MIT), gethostname 1.1.0 (Apache-2.0), gif 0.14.2 (MIT OR Apache-2.0), glob 0.3.4 (MIT OR Apache-2.0), global-hotkey 0.8.0 (Apache-2.0 OR MIT), hash32 0.3.1 (MIT OR Apache-2.0), hashbrown 0.12.3 (MIT OR Apache-2.0), hashbrown 0.17.2 (MIT OR Apache-2.0), heapless 0.8.0 (MIT OR Apache-2.0), heck 0.5.0 (MIT OR Apache-2.0), hermit-abi 0.5.3 (MIT OR Apache-2.0), html5ever 0.40.1 (MIT OR Apache-2.0), httparse 1.10.1 (MIT OR Apache-2.0), hyper-rustls 0.27.11 (Apache-2.0 OR ISC OR MIT), idna 1.1.0 (MIT OR Apache-2.0), idna_adapter 1.2.2 (Apache-2.0 OR MIT), indexmap 1.9.3 (Apache-2.0 OR MIT), indexmap 2.15.0 (Apache-2.0 OR MIT), jni 0.21.1 (MIT/Apache-2.0), js-sys 0.3.107 (MIT OR Apache-2.0), keyboard-types 0.7.0 (MIT OR Apache-2.0), keyboard-types 0.8.3 (MIT OR Apache-2.0), lazy_static 1.5.1 (MIT OR Apache-2.0), libappindicator 0.10.0 (Apache-2.0 OR MIT), linux-raw-sys 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), lock_api 0.4.14 (MIT OR Apache-2.0), log 0.4.35 (MIT OR Apache-2.0), markup5ever 0.40.0 (MIT OR Apache-2.0), mime 0.3.18 (MIT OR Apache-2.0), muda 0.22.3 (Apache-2.0 OR MIT), num 0.4.3 (MIT OR Apache-2.0), num-bigint 0.4.8 (MIT OR Apache-2.0), num-complex 0.4.6 (MIT OR Apache-2.0), num-derive 0.4.2 (MIT OR Apache-2.0), num-integer 0.1.47 (MIT OR Apache-2.0), num-iter 0.1.46 (MIT OR Apache-2.0), num-rational 0.4.2 (MIT OR Apache-2.0), num-traits 0.2.19 (MIT OR Apache-2.0), once_cell 1.21.4 (MIT OR Apache-2.0), openssl-probe 0.2.2 (MIT OR Apache-2.0), ordered-stream 0.2.0 (MIT OR Apache-2.0), palette 0.7.7 (MIT OR Apache-2.0), palette_derive 0.7.7 (MIT OR Apache-2.0), palette_math 0.7.7 (MIT OR Apache-2.0), parking 2.2.1 (Apache-2.0 OR MIT), parking_lot 0.12.5 (MIT OR Apache-2.0), parking_lot_core 0.9.12 (MIT OR Apache-2.0), percent-encoding 2.3.2 (MIT OR Apache-2.0), piper 0.2.5 (MIT OR Apache-2.0), png 0.18.1 (MIT OR Apache-2.0), polling 3.12.0 (Apache-2.0 OR MIT), postcard 1.2.0 (MIT OR Apache-2.0), primal-check 0.3.4 (MIT OR Apache-2.0), proc-macro-hack 0.5.20+deprecated (MIT OR Apache-2.0), rayon 1.12.0 (MIT OR Apache-2.0), rayon-core 1.13.0 (MIT OR Apache-2.0), regex 1.13.2 (MIT OR Apache-2.0), regex-automata 0.4.19 (MIT OR Apache-2.0), regex-syntax 0.8.12 (MIT OR Apache-2.0), roxmltree 0.21.3 (MIT OR Apache-2.0), rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), rustls 0.23.49 (Apache-2.0 OR ISC OR MIT), rustls-native-certs 0.8.5 (Apache-2.0 OR ISC OR MIT), scopeguard 1.2.0 (MIT OR Apache-2.0), secret-service 4.0.0 (MIT OR Apache-2.0), security-framework 2.11.1 (MIT OR Apache-2.0), security-framework 3.7.0 (MIT OR Apache-2.0), security-framework-sys 2.17.0 (MIT OR Apache-2.0), send_wrapper 0.6.0 (MIT/Apache-2.0), serde_with 3.25.0 (MIT OR Apache-2.0), serde_with_macros 3.25.0 (MIT OR Apache-2.0), servo_arc 0.5.0 (MIT OR Apache-2.0), signal-hook-registry 1.4.9 (MIT OR Apache-2.0), simd_cesu8 1.2.1 (Apache-2.0 OR MIT), simplecss 0.2.2 (Apache-2.0 OR MIT), smallvec 1.16.6 (MIT OR Apache-2.0), socket2 0.6.7 (MIT OR Apache-2.0), stable_deref_trait 1.2.1 (MIT OR Apache-2.0), stacker 0.1.25 (MIT OR Apache-2.0), string_cache 0.11.0 (MIT OR Apache-2.0), svgtypes 0.16.2 (Apache-2.0 OR MIT), system-configuration 0.8.0 (MIT OR Apache-2.0), system-configuration-sys 0.6.0 (MIT OR Apache-2.0), tao-macros 0.1.4 (MIT OR Apache-2.0), tempfile 3.27.0 (MIT OR Apache-2.0), tendril 0.5.1 (MIT OR Apache-2.0), thread_local 1.1.10 (MIT OR Apache-2.0), tray-icon 0.27.0 (MIT OR Apache-2.0), ttf-parser 0.25.1 (MIT OR Apache-2.0), two-face 0.4.5 (MIT OR Apache-2.0), unic-langid 0.9.6 (MIT OR Apache-2.0), unic-langid-impl 0.9.6 (MIT OR Apache-2.0), unic-langid-macros 0.9.6 (MIT OR Apache-2.0), unic-langid-macros-impl 0.9.6 (MIT OR Apache-2.0), unicode-bidi 0.3.18 (MIT OR Apache-2.0), unicode-bidi-mirroring 0.4.0 (MIT/Apache-2.0), unicode-ccc 0.4.0 (MIT/Apache-2.0), unicode-normalization 0.1.26 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-properties 0.1.5 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-segmentation 1.14.0 (MIT OR Apache-2.0), unicode-vo 0.1.0 (MIT/Apache-2.0), url 2.5.9 (MIT OR Apache-2.0), uuid 1.29.3 (Apache-2.0 OR MIT), wasi 0.11.1+wasi-snapshot-preview1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasip2 1.0.4+wasi-0.2.12 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasm-bindgen 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-futures 0.4.80 (MIT OR Apache-2.0), wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-shared 0.2.130 (MIT OR Apache-2.0), web-sys 0.3.107 (MIT OR Apache-2.0), web_atoms 0.3.0 (MIT OR Apache-2.0), weezl 0.1.12 (MIT OR Apache-2.0), window-vibrancy 0.8.1 (Apache-2.0 OR MIT), wit-bindgen 0.57.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wry 0.58.2 (Apache-2.0 OR MIT), yaml-rust 0.4.5 (MIT/Apache-2.0)
+### arrayvec 0.7.9 (MIT OR Apache-2.0), async-channel 2.5.0 (Apache-2.0 OR MIT), async-compression 0.4.54 (MIT OR Apache-2.0), async-executor 1.14.1 (Apache-2.0 OR MIT), async-io 2.6.0 (Apache-2.0 OR MIT), async-lock 3.5.0 (Apache-2.0 OR MIT), async-process 2.6.0 (Apache-2.0 OR MIT), async-recursion 1.2.0 (MIT OR Apache-2.0), async-signal 0.2.15 (Apache-2.0 OR MIT), async-task 4.8.0 (Apache-2.0 OR MIT), atomic-waker 1.1.2 (Apache-2.0 OR MIT), az 1.3.0 (MIT/Apache-2.0), base64 0.21.7 (MIT OR Apache-2.0), base64 0.22.1 (MIT OR Apache-2.0), base64 0.23.1 (MIT OR Apache-2.0), bitflags 2.13.2 (MIT OR Apache-2.0), blocking 1.7.0 (Apache-2.0 OR MIT), bumpalo 3.20.4 (MIT OR Apache-2.0), by_address 1.2.1 (MIT OR Apache-2.0), bzip2 0.6.1 (MIT OR Apache-2.0), camino 1.2.6 (MIT OR Apache-2.0), cfg-if 1.0.5 (MIT OR Apache-2.0), compression-codecs 0.4.49 (MIT OR Apache-2.0), compression-core 0.4.34 (MIT OR Apache-2.0), concurrent-queue 2.5.0 (Apache-2.0 OR MIT), core-foundation 0.10.1 (MIT OR Apache-2.0), core-foundation 0.9.4 (MIT OR Apache-2.0), core-foundation-sys 0.8.7 (MIT OR Apache-2.0), core-graphics 0.25.0 (MIT OR Apache-2.0), core-graphics-types 0.2.0 (MIT OR Apache-2.0), coreaudio-rs 0.14.2 (MIT/Apache-2.0), crossbeam-channel 0.5.17 (MIT OR Apache-2.0), crossbeam-deque 0.8.8 (MIT OR Apache-2.0), crossbeam-epoch 0.9.21 (MIT OR Apache-2.0), crossbeam-utils 0.8.23 (MIT OR Apache-2.0), data-url 0.3.2 (MIT OR Apache-2.0), dbus-secret-service 4.2.1 (MIT OR Apache-2.0), displaydoc 0.2.7 (MIT OR Apache-2.0), either 1.19.0 (MIT OR Apache-2.0), equivalent 1.0.3 (Apache-2.0 OR MIT), errno 0.3.15 (MIT OR Apache-2.0), euclid 0.22.14 (MIT OR Apache-2.0), event-listener 5.4.2 (Apache-2.0 OR MIT), event-listener-strategy 0.5.4 (Apache-2.0 OR MIT), fastrand 2.5.0 (Apache-2.0 OR MIT), filetime 0.2.30 (MIT/Apache-2.0), flate2 1.1.11 (MIT OR Apache-2.0), fnv 1.0.7 (Apache-2.0 / MIT), form_urlencoded 1.2.3 (MIT OR Apache-2.0), futures-lite 2.7.0 (Apache-2.0 OR MIT), gethostname 1.1.0 (Apache-2.0), gif 0.14.2 (MIT OR Apache-2.0), glob 0.3.4 (MIT OR Apache-2.0), global-hotkey 0.8.0 (Apache-2.0 OR MIT), hash32 0.3.1 (MIT OR Apache-2.0), hashbrown 0.12.3 (MIT OR Apache-2.0), hashbrown 0.17.2 (MIT OR Apache-2.0), heapless 0.8.0 (MIT OR Apache-2.0), heck 0.5.0 (MIT OR Apache-2.0), hermit-abi 0.5.3 (MIT OR Apache-2.0), html5ever 0.40.1 (MIT OR Apache-2.0), httparse 1.10.1 (MIT OR Apache-2.0), hyper-rustls 0.27.11 (Apache-2.0 OR ISC OR MIT), idna 1.1.0 (MIT OR Apache-2.0), idna_adapter 1.2.2 (Apache-2.0 OR MIT), indexmap 1.9.3 (Apache-2.0 OR MIT), indexmap 2.15.0 (Apache-2.0 OR MIT), jni 0.21.1 (MIT/Apache-2.0), js-sys 0.3.107 (MIT OR Apache-2.0), keyboard-types 0.7.0 (MIT OR Apache-2.0), keyboard-types 0.8.3 (MIT OR Apache-2.0), lazy_static 1.5.1 (MIT OR Apache-2.0), libappindicator 0.10.0 (Apache-2.0 OR MIT), linux-raw-sys 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), lock_api 0.4.14 (MIT OR Apache-2.0), log 0.4.35 (MIT OR Apache-2.0), markup5ever 0.40.0 (MIT OR Apache-2.0), mime 0.3.18 (MIT OR Apache-2.0), muda 0.22.3 (Apache-2.0 OR MIT), num 0.4.3 (MIT OR Apache-2.0), num-bigint 0.4.8 (MIT OR Apache-2.0), num-complex 0.4.6 (MIT OR Apache-2.0), num-derive 0.4.2 (MIT OR Apache-2.0), num-integer 0.1.47 (MIT OR Apache-2.0), num-iter 0.1.46 (MIT OR Apache-2.0), num-rational 0.4.2 (MIT OR Apache-2.0), num-traits 0.2.19 (MIT OR Apache-2.0), once_cell 1.21.4 (MIT OR Apache-2.0), openssl-probe 0.2.2 (MIT OR Apache-2.0), ordered-stream 0.2.0 (MIT OR Apache-2.0), palette 0.7.7 (MIT OR Apache-2.0), palette_derive 0.7.7 (MIT OR Apache-2.0), palette_math 0.7.7 (MIT OR Apache-2.0), parking 2.2.1 (Apache-2.0 OR MIT), parking_lot 0.12.5 (MIT OR Apache-2.0), parking_lot_core 0.9.12 (MIT OR Apache-2.0), percent-encoding 2.3.2 (MIT OR Apache-2.0), piper 0.2.5 (MIT OR Apache-2.0), png 0.18.1 (MIT OR Apache-2.0), polling 3.12.0 (Apache-2.0 OR MIT), postcard 1.2.0 (MIT OR Apache-2.0), primal-check 0.3.4 (MIT OR Apache-2.0), proc-macro-hack 0.5.20+deprecated (MIT OR Apache-2.0), rayon 1.12.0 (MIT OR Apache-2.0), rayon-core 1.13.0 (MIT OR Apache-2.0), regex 1.13.2 (MIT OR Apache-2.0), regex-automata 0.4.19 (MIT OR Apache-2.0), regex-syntax 0.8.12 (MIT OR Apache-2.0), roxmltree 0.21.3 (MIT OR Apache-2.0), rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), rustls 0.23.49 (Apache-2.0 OR ISC OR MIT), rustls-native-certs 0.8.5 (Apache-2.0 OR ISC OR MIT), scopeguard 1.2.0 (MIT OR Apache-2.0), secret-service 4.0.0 (MIT OR Apache-2.0), security-framework 2.11.1 (MIT OR Apache-2.0), security-framework 3.7.0 (MIT OR Apache-2.0), security-framework-sys 2.17.0 (MIT OR Apache-2.0), send_wrapper 0.6.0 (MIT/Apache-2.0), serde_with 3.25.0 (MIT OR Apache-2.0), serde_with_macros 3.25.0 (MIT OR Apache-2.0), servo_arc 0.5.0 (MIT OR Apache-2.0), signal-hook-registry 1.4.9 (MIT OR Apache-2.0), simd_cesu8 1.2.1 (Apache-2.0 OR MIT), simplecss 0.2.2 (Apache-2.0 OR MIT), smallvec 1.16.6 (MIT OR Apache-2.0), socket2 0.6.7 (MIT OR Apache-2.0), stable_deref_trait 1.2.1 (MIT OR Apache-2.0), stacker 0.1.25 (MIT OR Apache-2.0), string_cache 0.11.0 (MIT OR Apache-2.0), svgtypes 0.16.2 (Apache-2.0 OR MIT), system-configuration 0.8.0 (MIT OR Apache-2.0), system-configuration-sys 0.6.0 (MIT OR Apache-2.0), tao-macros 0.1.4 (MIT OR Apache-2.0), tar 0.4.47 (MIT OR Apache-2.0), tempfile 3.27.0 (MIT OR Apache-2.0), tendril 0.5.1 (MIT OR Apache-2.0), thread_local 1.1.10 (MIT OR Apache-2.0), tray-icon 0.27.0 (MIT OR Apache-2.0), ttf-parser 0.25.1 (MIT OR Apache-2.0), two-face 0.4.5 (MIT OR Apache-2.0), unic-langid 0.9.6 (MIT OR Apache-2.0), unic-langid-impl 0.9.6 (MIT OR Apache-2.0), unic-langid-macros 0.9.6 (MIT OR Apache-2.0), unic-langid-macros-impl 0.9.6 (MIT OR Apache-2.0), unicode-bidi 0.3.18 (MIT OR Apache-2.0), unicode-bidi-mirroring 0.4.0 (MIT/Apache-2.0), unicode-ccc 0.4.0 (MIT/Apache-2.0), unicode-normalization 0.1.26 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-properties 0.1.5 ((MIT OR Apache-2.0) AND Unicode-3.0), unicode-segmentation 1.14.0 (MIT OR Apache-2.0), unicode-vo 0.1.0 (MIT/Apache-2.0), url 2.5.9 (MIT OR Apache-2.0), uuid 1.29.3 (Apache-2.0 OR MIT), wasi 0.11.1+wasi-snapshot-preview1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasip2 1.0.4+wasi-0.2.12 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wasm-bindgen 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-futures 0.4.80 (MIT OR Apache-2.0), wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-shared 0.2.130 (MIT OR Apache-2.0), web-sys 0.3.107 (MIT OR Apache-2.0), web_atoms 0.3.0 (MIT OR Apache-2.0), weezl 0.1.12 (MIT OR Apache-2.0), window-vibrancy 0.8.1 (Apache-2.0 OR MIT), wit-bindgen 0.57.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), wry 0.58.2 (Apache-2.0 OR MIT), xattr 1.7.0 (MIT OR Apache-2.0), yaml-rust 0.4.5 (MIT/Apache-2.0)
 
 ```
 Apache License
@@ -4266,7 +4267,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### cfg-if 1.0.5 (MIT OR Apache-2.0), js-sys 0.3.107 (MIT OR Apache-2.0), openssl-probe 0.2.2 (MIT OR Apache-2.0), openssl-sys 0.9.118 (MIT), socket2 0.6.7 (MIT OR Apache-2.0), stacker 0.1.25 (MIT OR Apache-2.0), wasm-bindgen 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-futures 0.4.80 (MIT OR Apache-2.0), wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-shared 0.2.130 (MIT OR Apache-2.0), web-sys 0.3.107 (MIT OR Apache-2.0)
+### cfg-if 1.0.5 (MIT OR Apache-2.0), filetime 0.2.30 (MIT/Apache-2.0), js-sys 0.3.107 (MIT OR Apache-2.0), openssl-probe 0.2.2 (MIT OR Apache-2.0), openssl-sys 0.9.118 (MIT), socket2 0.6.7 (MIT OR Apache-2.0), stacker 0.1.25 (MIT OR Apache-2.0), wasm-bindgen 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-futures 0.4.80 (MIT OR Apache-2.0), wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0), wasm-bindgen-shared 0.2.130 (MIT OR Apache-2.0), web-sys 0.3.107 (MIT OR Apache-2.0)
 
 ```
 Copyright (c) 2014 Alex Crichton
@@ -13941,6 +13942,74 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+### minisign-verify 0.3.2 (MIT)
+
+```
+Copyright (c) 2019-2026 Frank Denis
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+--
+
+The sha512.rs, sha256.rs and slh_dsa.rs files in the src/crypto folder
+are covered by the license above.
+
+The other files in the src/crypto folder (blake2b.rs, cryptoutil.rs,
+curve25519.rs and ed25519.rs) are derived from the rust-crypto project:
+https://github.com/DaGenix/rust-crypto
+
+Original ISC license follows:
+
+Copyright (c) 2006-2009 Graydon Hoare
+Copyright (c) 2009-2013 Mozilla Foundation
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
 ### miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0), miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0)
 
 ```
@@ -14951,6 +15020,36 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+### osakit 0.3.1 (MIT OR Apache-2.0)
+
+```
+Copyright (c) 2024 Marat Dulin
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ```
 
 ### palette 0.7.7 (MIT OR Apache-2.0), palette_derive 0.7.7 (MIT OR Apache-2.0), palette_math 0.7.7 (MIT OR Apache-2.0)
@@ -20459,6 +20558,36 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
+### tar 0.4.47 (MIT OR Apache-2.0)
+
+```
+Copyright (c) The tar-rs Project Contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
 ### tauri-plugin-single-instance 2.5.5 (Apache-2.0 OR MIT)
 
 ```
@@ -20509,7 +20638,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/winrt-notification.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### tempfile 3.27.0 (MIT OR Apache-2.0)
+### tempfile 3.27.0 (MIT OR Apache-2.0), xattr 1.7.0 (MIT OR Apache-2.0)
 
 ```
 Copyright (c) 2015 Steven Allen

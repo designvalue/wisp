@@ -24,6 +24,8 @@ mod tray;
 mod transcription;
 mod knowledge;
 mod mcp;
+mod profile;
+mod updates;
 mod memory;
 mod prep;
 mod translation;
@@ -97,6 +99,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -193,6 +197,7 @@ pub fn run() {
                 tracing::error!(error = %e, "transcription worker failed to start");
             }
             knowledge::index_all(app.handle());
+            updates::spawn(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -281,6 +286,12 @@ pub fn run() {
             commands::handoff_prompt,
             commands::handoff_import,
             commands::mcp_info,
+            commands::get_profile,
+            commands::save_profile,
+            commands::update_status,
+            commands::update_check,
+            commands::update_install,
+            commands::update_set_options,
             commands::save_mcp_settings,
             commands::set_meeting_shared,
             commands::memory_overview,

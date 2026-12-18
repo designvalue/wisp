@@ -14,3 +14,6 @@ src-tauri/binaries/
 
 # Models for the offline installer (scripts/build-offline.sh)
 src-tauri/offline-models/
+
+# Written by scripts/set-version.py in the release workflow
+release-notes.md

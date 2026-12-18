@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { errorMessage, ipc } from "../services/ipc";
 import type { Theme } from "../lib/theme";
-import type { LevelEvent, Meeting, RecordingStatus, ShortcutInfo } from "../types";
+import type { LevelEvent, Meeting, RecordingStatus, ShortcutInfo, UserProfile } from "../types";
 
 export type Route =
   | { name: "home" }
@@ -60,6 +60,11 @@ interface AppStore {
 
   theme: Theme;
   setTheme: (t: Theme) => void;
+
+  /** Your profile; null while loading. */
+  profile: UserProfile | null;
+  loadProfile: () => Promise<void>;
+  saveProfile: (p: UserProfile) => Promise<boolean>;
 
   toasts: Toast[];
   toast: (message: string, kind?: Toast["kind"]) => void;
@@ -151,6 +156,24 @@ export const useApp = create<AppStore>((set, get) => ({
 
   appVersion: null,
   setAppVersion: (appVersion) => set({ appVersion }),
+
+  profile: null,
+  loadProfile: async () => {
+    try {
+      set({ profile: await ipc.getProfile() });
+    } catch (e) {
+      get().toast(errorMessage(e));
+    }
+  },
+  saveProfile: async (p) => {
+    try {
+      set({ profile: await ipc.saveProfile(p) });
+      return true;
+    } catch (e) {
+      get().toast(errorMessage(e));
+      return false;
+    }
+  },
 
   shortcut: null,
   loadShortcut: async () => {

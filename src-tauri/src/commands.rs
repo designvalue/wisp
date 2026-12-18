@@ -917,3 +917,40 @@ pub async fn chatgpt_welcomed(app: AppHandle) -> AppResult<()> {
 pub fn chatgpt_manage_usage() -> AppResult<()> {
     crate::chatgpt::manage_usage()
 }
+
+// ---- your profile (local only) ---------------------------------------------------------
+
+#[tauri::command]
+pub fn get_profile(state: State<'_, AppState>) -> crate::profile::UserProfile {
+    crate::profile::get(&state)
+}
+
+#[tauri::command]
+pub fn save_profile(app: AppHandle, profile: crate::profile::UserProfile) -> AppResult<crate::profile::UserProfile> {
+    let saved = crate::profile::save(&app.state::<AppState>(), profile)?;
+    // Transcripts and exports show the new name.
+    let _ = app.emit(crate::recording::EVENT_MEETINGS_CHANGED, ());
+    Ok(saved)
+}
+
+// ---- app updates ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn update_status(app: AppHandle) -> crate::updates::UpdateStatus {
+    crate::updates::status(&app)
+}
+
+#[tauri::command]
+pub async fn update_check(app: AppHandle) -> AppResult<crate::updates::UpdateStatus> {
+    crate::updates::check(app, true).await
+}
+
+#[tauri::command]
+pub async fn update_install(app: AppHandle) -> AppResult<()> {
+    crate::updates::install(app).await
+}
+
+#[tauri::command]
+pub fn update_set_options(app: AppHandle, check_daily: Option<bool>, auto_install: Option<bool>) -> AppResult<crate::updates::UpdateStatus> {
+    crate::updates::set_options(&app, check_daily, auto_install)
+}

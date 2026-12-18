@@ -32,7 +32,7 @@ default. Full spec: [docs/PRD.md](docs/PRD.md) (from the v1.3 .docx in `docs/`).
 
 ```
 src/                      React + TypeScript UI (Vite, Tailwind v4, Zustand, lucide)
-  app/ components/ features/{home,meetings,recording,actions,settings,detection,search,ask,memory,prepare}/
+  app/ components/ features/{home,meetings,recording,actions,settings,detection,search,ask,memory,prepare,profile}/
   services/ipc.ts         typed wrappers for every Tauri command and event
   stores/ types/ lib/
 src-tauri/                Tauri 2 shell (Rust)
@@ -48,6 +48,8 @@ src-tauri/                Tauri 2 shell (Rust)
   src/cloud.rs            optional cloud AI: settings, keys (keychain), routing, approval per meeting, Engine (local|cloud)
   src/chatgpt.rs          Continue with ChatGPT: browser sign-in on 127.0.0.1, tokens in the keychain, refresh, sign-out
   src/handoff.rs          manual handoff: copy prompt, import a pasted answer through the same checks
+  src/updates.rs          daily update check, "Update available", optional automatic install (never while recording)
+  src/profile.rs          your profile (name, role, team, email, picture) in settings `user.profile`; names your own lines
   src/mcp.rs              MCP server (`wisp --mcp`, rmcp stdio): shared meetings, read tools, optional summary write
   src/prep.rs             preparation briefs (related meetings, sections from the DB, cited overview)
   src/transcription.rs    transcription job queue, final pass (per channel, echo removal) and live pass
@@ -77,7 +79,8 @@ src-tauri/                Tauri 2 shell (Rust)
                              semantic.rs (passages, sqlite-vec vectors, KNN, hybrid merge);
                              memory.rs (memory entries, sources, invalidation)
 src-tauri/permissions/    which commands each window may call (a test checks it against generate_handler!)
-scripts/                  licenses.py (audit + THIRD_PARTY_NOTICES.md), build-offline.sh (installer with models)
+scripts/                  licenses.py (audit + THIRD_PARTY_NOTICES.md), build-offline.sh (installer with models),
+                             set-version.py + updater-manifest.py (release workflow)
 .github/                  CI (tests, clippy, license + dependency audit) and release workflows
 docs/                     PRD, ARCHITECTURE, DATABASE, AUDIO-ENGINE, ROADMAP, TASKS, TEST-PLAN, adr/
 models/registry.json      pinned model manifest (revision + sha256 + license per model)
@@ -135,10 +138,17 @@ URL, the exact `size_bytes` and `sha256` from that revision, and a permissive
 Every user-visible change gets a line under `## [Unreleased]` in
 [CHANGELOG.md](CHANGELOG.md), written for users. The app bundles that file and
 shows it in **Settings → About Wisp → Release notes** and a “What’s new” dialog
-after updates, so keep wording plain. To release: rename Unreleased to
-`## [x.y.z] - YYYY-MM-DD` and set the same version in `package.json`,
-`src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` (`pnpm test` fails if
-they disagree).
+after updates, so keep wording plain.
+
+Releases are automatic (ADR 0009): every push to `main` that passes CI is
+built, signed and published as `MAJOR.MINOR.<commits on main>`, and
+installed copies offer it within a day. The `## [Unreleased]` notes become
+that build's release notes, so write them before pushing. To start a bigger
+version, change MAJOR.MINOR in `package.json`, `src-tauri/tauri.conf.json`
+and `src-tauri/Cargo.toml` (`pnpm test` fails if they disagree). Update files
+are signed with the `TAURI_SIGNING_PRIVATE_KEY` secret (owner's copy:
+`~/.tauri/wisp-updater.key`); its public key is in `tauri.conf.json`. Never
+change that key without a plan for existing installs.
 
 ## Workflow
 

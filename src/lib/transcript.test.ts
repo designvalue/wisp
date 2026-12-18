@@ -73,6 +73,10 @@ describe("speakers and exports", () => {
     const unnamed = makeNameOf([speaker("a", "Speaker 1")], call);
     expect(unnamed(call[0])).toBe("Speaker 1");
     expect(makeNameOf([], segs)(segs[0])).toBeNull();
+    // Your profile name replaces "You" on your own lines; the call stays "Call".
+    const named = makeNameOf([], call, "Priya Raman");
+    expect(named(call[2])).toBe("Priya Raman");
+    expect(makeNameOf([], call, "  ")(call[2])).toBe("You");
     expect(startsTurn(call, 1, nameOf)).toBe(false);
     expect(startsTurn(call, 2, nameOf)).toBe(true);
   });

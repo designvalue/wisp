@@ -125,7 +125,6 @@ fn date_label(started_at: &str) -> String {
         .unwrap_or_else(|_| started_at.to_string())
 }
 
-const CHANNEL_LABEL: [(&str, &str); 3] = [("microphone", "You"), ("system", "Call"), ("combined", "Mixed")];
 
 /// Same naming as the app (`makeNameOf`): a detected speaker, else the
 /// channel when the meeting has more than one. Never invents a name.
@@ -134,15 +133,21 @@ pub fn build(db: &Db, meeting_id: &str, app_version: &str) -> AppResult<MeetingE
     let speakers = db.speakers(meeting_id)?;
     let segs = db.transcript(meeting_id)?;
     let multi_channel = segs.iter().map(|s| s.channel.as_str()).collect::<std::collections::HashSet<_>>().len() > 1;
+    // Your own (microphone) lines carry your profile name, or "You".
+    let me = crate::profile::self_label_in(db);
+    let channel_label = |c: &str| match c {
+        "microphone" => me.clone(),
+        "system" => "Call".to_string(),
+        "combined" => "Mixed".to_string(),
+        other => other.to_string(),
+    };
     let name = |s: &wisp_storage::TranscriptSegment| -> Option<String> {
         s.speaker_id
             .as_deref()
             .and_then(|id| speakers.iter().find(|sp| sp.id == id))
             .map(|sp| sp.display_name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(&sp.label).to_string())
             .or_else(|| {
-                multi_channel.then(|| {
-                    CHANNEL_LABEL.iter().find(|(c, _)| *c == s.channel).map(|(_, l)| l.to_string()).unwrap_or_else(|| s.channel.clone())
-                })
+                multi_channel.then(|| channel_label(&s.channel))
             })
     };
     let lines = segs
@@ -214,6 +219,10 @@ pub fn build(db: &Db, meeting_id: &str, app_version: &str) -> AppResult<MeetingE
         app_version: app_version.to_string(),
         // What is left: summary, topics, blockers, questions, follow-ups.
         intel_translations: tr,
+        recorded_by: {
+            let p = crate::profile::load(db);
+            (!p.name.is_empty()).then(|| if p.email.is_empty() { p.name } else { format!("{} <{}>", p.name, p.email) })
+        },
     })
 }
 

@@ -15,6 +15,10 @@ the affected version/OS. We aim to acknowledge within 5 working days.
   network calls. Network access happens only when the user starts it: a model
   download from a pinned revision with its size and SHA-256 checked, or (since
   0.8.0) optional cloud AI the user set up. Both are recorded in the privacy log.
+  The one exception is the daily update check (ADR 0009): a request to
+  github.com carrying only Wisp's version and system type, on by default
+  and off with one switch in Settings → About Wisp. Updates are installed
+  only after their signature checks against the key built into Wisp.
 - Transcripts, notes and titles are treated as untrusted input to AI
   components (see below).
 - Only permissive licenses ship (`scripts/licenses.py --check` in CI).
@@ -66,6 +70,15 @@ Design: [docs/adr/0007-encryption-at-rest.md](docs/adr/0007-encryption-at-rest.m
   real transcript lines, missing owners and dates stay empty, and AI action
   items are suggestions until the user confirms them.
 - Inference runs in separate processes; a crash never touches the recording.
+
+## Your profile
+
+Name, role, team, email and picture are stored in the encrypted database
+(`user.profile`) and never sent anywhere by Wisp. Your name labels your own
+lines, so it is part of any transcript you export or approve for a cloud
+provider. Role and team are given only to Wisp AI on this computer, as a
+hint about emphasis (defused like other user text). Pictures are limited to
+PNG, JPEG or WebP data URLs under 400 KB; SVG is refused.
 
 ## Optional cloud AI and MCP (since 0.8.0)
 
