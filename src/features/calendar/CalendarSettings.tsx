@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button, Section, Switch, inputCls } from "../../components/ui";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
+import { ProviderSetup } from "./ProviderSetup";
 import type { CalendarSource, CalendarStatus } from "../../types";
 
 type Provider = "google" | "microsoft";
@@ -103,11 +104,12 @@ export function CalendarSettings() {
   return (
     <div id="settings-calendars">
       <Section
-        title="Calendars"
+        plain
+        title="Connected calendars"
         description="See upcoming meetings on Home, name recordings after the event, and get attendee names when naming speakers. Read only. Events are kept in Wisp’s encrypted database, and calendar details are never sent to cloud AI."
       >
         {status.sources.length > 0 && (
-          <ul className="mb-4 divide-y divide-line rounded-xl border border-line">
+          <ul className="mb-4 divide-y divide-line rounded-2xl border border-line bg-panel">
             {status.sources.map((s) => (
               <li key={s.id} className="flex items-center gap-3 px-4 py-3">
                 <CalendarDays size={16} className="shrink-0 text-ink-3" />
@@ -175,7 +177,7 @@ export function CalendarSettings() {
 
         {adding && (
           <form
-            className="mt-3 space-y-2 rounded-xl border border-line p-3"
+            className="mt-3 space-y-2 rounded-2xl border border-line bg-panel p-4"
             onSubmit={(e) => {
               e.preventDefault();
               addLink();
@@ -209,50 +211,17 @@ export function CalendarSettings() {
         )}
 
         {setupFor && (
-          <form
-            className="mt-3 space-y-2 rounded-xl border border-line p-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              saveApp();
-            }}
-          >
-            <div className="text-[13px] font-medium">Set up {PROVIDER_LABEL[setupFor]} sign-in</div>
-            <p className="text-[12px] leading-relaxed text-ink-2">
-              This copy of Wisp doesn’t include a {PROVIDER_LABEL[setupFor]} sign-in app. Create one once (free, about 5 minutes) and paste its{" "}
-              {setupFor === "google" ? "client ID and client secret" : "application (client) ID"} here. They’re kept in the system keychain.{" "}
-              <button type="button" onClick={() => ipc.calendarOpenGuide().catch((e) => toast(errorMessage(e)))} className="text-accent hover:underline">
-                Open the setup guide
-              </button>
-            </p>
-            <input
-              className={inputCls}
-              placeholder={setupFor === "google" ? "…apps.googleusercontent.com" : "Application (client) ID"}
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              aria-label="Client ID"
-              autoFocus
-              spellCheck={false}
-            />
-            {setupFor === "google" && (
-              <input
-                className={inputCls}
-                type="password"
-                placeholder="Client secret"
-                value={clientSecret}
-                onChange={(e) => setClientSecret(e.target.value)}
-                aria-label="Client secret"
-                spellCheck={false}
-              />
-            )}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setSetupFor(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" disabled={!clientId.trim() || busy !== null}>
-                Save and sign in
-              </Button>
-            </div>
-          </form>
+          <ProviderSetup
+            provider={setupFor}
+            label={PROVIDER_LABEL[setupFor]}
+            clientId={clientId}
+            clientSecret={clientSecret}
+            onClientId={setClientId}
+            onClientSecret={setClientSecret}
+            onSave={saveApp}
+            onCancel={() => setSetupFor(null)}
+            saving={busy !== null}
+          />
         )}
 
         {own.length > 0 && !setupFor && (

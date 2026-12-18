@@ -16,9 +16,10 @@ import { MemoryPage } from "../features/memory/MemoryPage";
 import { PreparePage } from "../features/prepare/PreparePage";
 import { SearchPage } from "../features/search/SearchPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
+import { SettingsSidebar, SettingsTopBar } from "../features/settings/SettingsLayout";
 import { releasesSince, type Release } from "../lib/changelog";
 import { errorMessage, events, ipc } from "../services/ipc";
-import { useApp } from "../stores/app";
+import { inSettings, useApp } from "../stores/app";
 import { useThemeClass } from "./theme";
 
 function useBackendEvents() {
@@ -147,6 +148,7 @@ export function App() {
   const [whatsNew, dismissWhatsNew] = useWhatsNew();
   const navigate = useApp((s) => s.navigate);
   const sidebarOpen = useApp((s) => s.sidebarOpen);
+  const settingsOpen = inSettings(route);
 
   // ⌘K / Ctrl+K opens Search from anywhere.
   useEffect(() => {
@@ -176,12 +178,12 @@ export function App() {
 
   return (
     <div className="flex h-full">
-      {sidebarOpen && <Sidebar />}
+      {settingsOpen ? <SettingsSidebar /> : sidebarOpen && <Sidebar />}
       <main className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        {settingsOpen ? <SettingsTopBar /> : <TopBar />}
         <RecordingBar />
         <UpdateBar />
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div id={settingsOpen ? "settings-scroll" : undefined} className="min-h-0 flex-1 overflow-y-auto">
           {route.name === "home" && <HomePage />}
           {route.name === "meetings" && <MeetingsPage meetingId={route.meetingId} tab={route.tab} lineId={route.lineId} />}
           {route.name === "search" && <SearchPage initial={route.q} />}

@@ -53,7 +53,7 @@ export function DataLocationSettings() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border border-line p-4">
+      <div className="rounded-2xl border border-line bg-panel p-5">
         <div className="flex items-start gap-3">
           <HardDrive size={16} className="mt-0.5 shrink-0 text-ink-3" />
           <div className="min-w-0 flex-1">

@@ -30,6 +30,9 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Changed
+- **Settings** has its own layout: a sidebar with your profile, pages grouped as Preferences, Profile, Calendars, Recording, Transcription, Wisp AI, Cloud AI and apps, Privacy and security, Storage and About Wisp, and each page’s options in tidy cards. The back button returns you to where you were.
+- **Settings → Preferences → Shortcuts** lists every keyboard shortcut in Wisp.
+- Setting up your own Google or Microsoft calendar sign-in now shows the steps right in Settings → Calendars, with copy buttons for the exact values and a button that opens the right console, instead of sending you to a long web page.
 
 - **A new look.** Home opens on **Coming up**: today's date beside your next meetings from your calendars, then your past meetings by day, and an **Ask anything** box at the bottom that takes your question to Ask Wisp AI.
 - **Spaces are listed in the sidebar.** Click one to see its meetings; hover to rename or delete it; use + to add one.
@@ -43,6 +46,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ### Fixed
 
+- The number next to **Actions** in the sidebar now counts only actions on your Actions list. Wisp AI’s unconfirmed suggestions show as “suggested” on the meeting instead, and the Actions page links to the meetings where they wait for review.
 - **Check now** in Settings → About Wisp no longer shows an error when no newer version has been published; it says Wisp is up to date. If the update server can't be reached, it says so plainly.
 - On Windows, Wisp now warns when the disk is nearly full and stops a recording before it runs out of space. The check never worked there before.
 

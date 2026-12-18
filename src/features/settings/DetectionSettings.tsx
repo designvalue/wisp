@@ -122,7 +122,7 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
       title="Meeting detection"
       description="Wisp notices a call when Zoom, Teams, Slack, a browser or another call app starts using the microphone. Opening an app alone never starts a recording, and Wisp never joins the call."
     >
-      <div className="divide-y divide-line">
+      <div>
         <SettingRow htmlFor="detect-policy" title="When a call starts" hint={POLICIES.find((p) => p.value === policy)?.hint}>
           <select
             id="detect-policy"

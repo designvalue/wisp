@@ -105,7 +105,7 @@ export function AudioSetup() {
   return (
     <div className="space-y-3">
       {/* Microphone ------------------------------------------------------- */}
-      <div className="rounded-xl border border-line p-4">
+      <div className="rounded-2xl border border-line bg-panel p-5">
         <div className="flex items-center gap-2 text-[14px] font-medium">
           <Mic size={15} className="text-ink-2" /> Your microphone
           <span className="text-[12px] font-normal text-ink-3">· labelled “{selfName}” in transcripts</span>
@@ -152,7 +152,7 @@ export function AudioSetup() {
       </div>
 
       {/* Call audio ------------------------------------------------------- */}
-      <div className="rounded-xl border border-line p-4">
+      <div className="rounded-2xl border border-line bg-panel p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[14px] font-medium">

@@ -14,11 +14,29 @@ export type Route =
   | { name: "memory" }
   | { name: "prepare"; subject?: string; meetingId?: string }
   | { name: "actions" }
-  | { name: "settings"; section?: "ai" | "calendars" | "privacy" }
+  | { name: "settings"; section?: SettingsSection }
   | { name: "releases" }
   | { name: "licenses" };
 
 export type { Theme };
+
+/** The pages of Settings (each has its own entry in the settings sidebar). */
+export type SettingsSection =
+  | "general"
+  | "profile"
+  | "calendars"
+  | "recording"
+  | "transcription"
+  | "ai"
+  | "cloud"
+  | "privacy"
+  | "storage"
+  | "about";
+
+/** Routes shown inside the Settings layout. */
+export function inSettings(r: Route): boolean {
+  return r.name === "settings" || r.name === "releases" || r.name === "licenses";
+}
 
 
 interface Toast {
@@ -30,6 +48,8 @@ interface Toast {
 interface AppStore {
   route: Route;
   navigate: (route: Route) => void;
+  /** Where Settings' back button goes: the page open before Settings. */
+  returnTo: Route;
 
   meetings: Meeting[];
   refreshMeetings: () => Promise<void>;
@@ -102,7 +122,9 @@ let toastSeq = 0;
 
 export const useApp = create<AppStore>((set, get) => ({
   route: { name: "home" },
-  navigate: (route) => set({ route }),
+  navigate: (route) =>
+    set((s) => (inSettings(route) && !inSettings(s.route) ? { route, returnTo: s.route } : { route })),
+  returnTo: { name: "home" },
 
   meetings: [],
   refreshMeetings: async () => {

@@ -1019,8 +1019,8 @@ pub fn calendar_clear_app(state: State<'_, AppState>, kind: String) -> AppResult
 }
 
 #[tauri::command]
-pub fn calendar_open_guide() -> AppResult<()> {
-    crate::calendar::open_guide()
+pub fn calendar_open_guide(page: String) -> AppResult<()> {
+    crate::calendar::open_guide(&page)
 }
 
 #[tauri::command]

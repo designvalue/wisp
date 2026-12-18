@@ -90,6 +90,19 @@ fn build_or_env(name: &str, built: Option<&'static str>) -> Option<String> {
 
 /// The setup guide for registering your own sign-in apps.
 const SETUP_GUIDE: &str = "https://github.com/designvalue/wisp/blob/main/docs/CALENDAR-SETUP.md";
+/// Where each provider's sign-in app is created (Settings → Calendars setup steps).
+const GOOGLE_CONSOLE: &str = "https://console.cloud.google.com/projectcreate";
+const MICROSOFT_ENTRA: &str = "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade";
+
+/// The fixed pages the setup steps may open: the full guide or a provider's console.
+fn guide_url(page: &str) -> Option<&'static str> {
+    match page {
+        "guide" => Some(SETUP_GUIDE),
+        "google" => Some(GOOGLE_CONSOLE),
+        "microsoft" => Some(MICROSOFT_ENTRA),
+        _ => None,
+    }
+}
 
 /// An app registration the user added in Settings (builds without one built in).
 #[derive(Serialize, Deserialize)]
@@ -178,8 +191,9 @@ pub fn clear_app(state: &AppState, kind: &str) -> AppResult<CalendarStatus> {
     Ok(status(state))
 }
 
-pub fn open_guide() -> AppResult<()> {
-    open_in_browser(SETUP_GUIDE).map_err(AppError::msg)
+pub fn open_guide(page: &str) -> AppResult<()> {
+    let url = guide_url(page).ok_or_else(|| AppError::msg("Unknown page"))?;
+    open_in_browser(url).map_err(AppError::msg)
 }
 
 fn sources(state: &AppState) -> Vec<Source> {
@@ -589,6 +603,14 @@ fn hints(attendees: &[Attendee], my_name: &str, my_email: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guide_opens_only_known_pages() {
+        assert!(guide_url("guide").unwrap().starts_with("https://github.com/designvalue/wisp/"));
+        assert!(guide_url("google").unwrap().starts_with("https://console.cloud.google.com/"));
+        assert!(guide_url("microsoft").unwrap().starts_with("https://entra.microsoft.com/"));
+        assert_eq!(guide_url("https://example.com"), None);
+    }
 
     fn row(title: &str, start: &str, end: &str, all_day: bool) -> CalendarEvent {
         CalendarEvent {

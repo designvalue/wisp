@@ -43,17 +43,18 @@ export function TranscriptionSettings({
 
   return (
     <Section
-      title="Transcription"
+      plain
+      title="Speech model"
       description="Wisp turns speech into text on this computer. Pick a model once; downloading it is the only time Wisp goes online, and only when you ask."
     >
-      <ul className="divide-y divide-line rounded-xl border border-line">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
         {ctl.speech.map((m) => (
           <ModelRow key={m.id} m={m} ctl={ctl} emphasize={m.recommended && installed.length === 0} />
         ))}
         <AddonRow ctl={ctl} />
       </ul>
 
-      <div className="mt-3 divide-y divide-line">
+      <div className="settings-card mt-4 rounded-2xl border border-line bg-panel px-5 py-2">
         <SettingRow
           htmlFor="tx-language"
           title="Spoken language"

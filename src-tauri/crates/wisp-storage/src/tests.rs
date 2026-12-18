@@ -436,14 +436,19 @@ fn ai_results_keep_confirmed_actions_and_replace_suggestions() {
         .unwrap();
     assert_eq!((r.suggested_actions, r.title_updated), (2, true));
     assert_eq!(d.get_meeting(&m.id).unwrap().title, "Beta launch");
-    // Suggestions are not in the global Actions list until confirmed.
+    // Suggestions are not in the global Actions list until confirmed, and
+    // are counted apart from open actions.
     assert!(d.list_actions(None).unwrap().is_empty());
+    let counts = d.get_meeting(&m.id).unwrap();
+    assert_eq!((counts.open_actions, counts.suggested_actions), (0, 2));
     let mine = d.list_actions(Some(&m.id)).unwrap();
     assert_eq!(mine.len(), 2);
     assert!(mine.iter().all(|a| !a.confirmed && a.origin == "ai" && a.source_segment_ids == vec!["s1"]));
     let fix = mine.iter().find(|a| a.title.contains("Windows")).unwrap();
     d.update_action(&fix.id, &ActionPatch { confirmed: Some(true), ..Default::default() }).unwrap();
     assert_eq!(d.list_actions(None).unwrap().len(), 1);
+    let counts = d.get_meeting(&m.id).unwrap();
+    assert_eq!((counts.open_actions, counts.suggested_actions), (1, 1));
 
     // Regenerate: the confirmed one stays, its duplicate is skipped, the
     // unconfirmed suggestion is replaced, decisions are replaced.

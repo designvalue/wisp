@@ -41,7 +41,10 @@ export interface Meeting {
   spaceId: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Open actions the user has (their own and confirmed); matches the Actions page. */
   openActions: number;
+  /** AI suggestions waiting for review on the meeting. */
+  suggestedActions: number;
 }
 
 export interface Recording {
