@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-answer-detection"
+description = "Enables the answer_detection command without any pre-configured scope."
+commands.allow = ["answer_detection"]
+
+[[permission]]
+identifier = "deny-answer-detection"
+description = "Denies the answer_detection command without any pre-configured scope."
+commands.deny = ["answer_detection"]

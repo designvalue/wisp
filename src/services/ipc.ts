@@ -1,0 +1,182 @@
+// Typed wrappers around Tauri IPC. Command names match src-tauri/src/commands.rs.
+import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type {
+  EncryptionStatus,
+  LockStatus,
+  MemoryEntry,
+  MemoryOverview,
+  MemoryPatch,
+  NewMemory,
+  PrepBrief,
+  PrepRequest,
+  ActionItem,
+  ActionPatch,
+  AiInfo,
+  AudioSource,
+  CallApp,
+  DetectionAnswer,
+  DetectionStatus,
+  ExportInfo,
+  ExportProgress,
+  ExportRequest,
+  ExportResult,
+  InputDevice,
+  IntelligenceProgress,
+  IntelligenceView,
+  Job,
+  LevelEvent,
+  LiveTranscriptEvent,
+  Meeting,
+  MeetingDetail,
+  MeetingPatch,
+  MeetingQuery,
+  ModelDone,
+  ModelInfo,
+  ModelProgress,
+  NewAction,
+  Notes,
+  RecordingStatus,
+  Settings,
+  ShortcutInfo,
+  StorageEvent,
+  StreamInfo,
+  SummaryOptions,
+  SystemAudioSupport,
+  SystemInfo,
+  TestLevelEvent,
+  TranscriptSegment,
+  TranscriptionDone,
+  TranscriptionProgress,
+  TranslationProgress,
+  AskRequest,
+  AskResult,
+  SearchQuery,
+  SearchResults,
+  SearchStatus,
+} from "../types";
+
+export const ipc = {
+  encryptionStatus: () => invoke<EncryptionStatus>("encryption_status"),
+  thirdPartyNotices: () => invoke<string>("third_party_notices"),
+  lockStatus: () => invoke<LockStatus | null>("lock_status"),
+  unlockWithRecoveryKey: (key: string) => invoke<void>("unlock_with_recovery_key", { key }),
+  recoveryKey: () => invoke<string>("recovery_key"),
+  listMeetings: (query?: MeetingQuery) => invoke<Meeting[]>("list_meetings", { query }),
+  getMeeting: (id: string) => invoke<MeetingDetail>("get_meeting", { id }),
+  updateMeeting: (id: string, patch: MeetingPatch) => invoke<Meeting>("update_meeting", { id, patch }),
+  deleteMeeting: (id: string) => invoke<void>("delete_meeting", { id }),
+  saveNotes: (meetingId: string, bodyMd: string) => invoke<Notes>("save_notes", { meetingId, bodyMd }),
+
+  startRecording: (title?: string) => invoke<Meeting>("start_recording", { title }),
+  stopRecording: () => invoke<Meeting>("stop_recording"),
+  pauseRecording: () => invoke<RecordingStatus>("pause_recording"),
+  resumeRecording: () => invoke<RecordingStatus>("resume_recording"),
+  cancelRecording: () => invoke<void>("cancel_recording"),
+  recordingStatus: () => invoke<RecordingStatus>("recording_status"),
+  listInputDevices: () => invoke<InputDevice[]>("list_input_devices"),
+  /** Meters one source without recording anything. */
+  startAudioTest: (source: AudioSource, deviceId?: string | null) =>
+    invoke<StreamInfo>("start_audio_test", { source, deviceId }),
+  stopAudioTest: () => invoke<void>("stop_audio_test"),
+  systemAudioSupport: () => invoke<SystemAudioSupport>("system_audio_support"),
+  openPrivacySettings: (pane: "microphone" | "systemAudio") => invoke<void>("open_privacy_settings", { pane }),
+  getLaunchAtLogin: () => invoke<boolean>("get_launch_at_login"),
+  setLaunchAtLogin: (enabled: boolean) => invoke<boolean>("set_launch_at_login", { enabled }),
+
+  listActions: (meetingId?: string) => invoke<ActionItem[]>("list_actions", { meetingId }),
+  createAction: (action: NewAction) => invoke<ActionItem>("create_action", { action }),
+  updateAction: (id: string, patch: ActionPatch) => invoke<ActionItem>("update_action", { id, patch }),
+  deleteAction: (id: string) => invoke<void>("delete_action", { id }),
+
+  getSettings: () => invoke<Settings>("get_settings"),
+  setSetting: (key: string, value: unknown) => invoke<void>("set_setting", { key, value }),
+  systemInfo: () => invoke<SystemInfo>("system_info"),
+  shortcutInfo: () => invoke<ShortcutInfo>("shortcut_info"),
+
+  listModels: () => invoke<ModelInfo[]>("list_models"),
+  downloadModel: (id: string) => invoke<void>("download_model", { id }),
+  cancelModelDownload: (id: string) => invoke<void>("cancel_model_download", { id }),
+  deleteModel: (id: string) => invoke<void>("delete_model", { id }),
+  selectModel: (id: string) => invoke<void>("select_model", { id }),
+
+  /** `replaceEdits` must be true to discard the user's corrections and speaker names. */
+  transcribeMeeting: (meetingId: string, replaceEdits = false) =>
+    invoke<Job>("transcribe_meeting", { meetingId, replaceEdits }),
+  getIntelligence: (meetingId: string) => invoke<IntelligenceView>("get_intelligence", { meetingId }),
+  summarizeMeeting: (meetingId: string, options: SummaryOptions = {}) =>
+    invoke<Job>("summarize_meeting", { meetingId, options }),
+  cancelSummary: (meetingId: string) => invoke<void>("cancel_summary", { meetingId }),
+  setDecisionStatus: (id: string, status: "confirmed" | "suggested") => invoke<void>("set_decision_status", { id, status }),
+  deleteDecision: (id: string) => invoke<void>("delete_decision", { id }),
+  aiInfo: () => invoke<AiInfo>("ai_info"),
+  exportInfo: (meetingId: string) => invoke<ExportInfo>("export_info", { meetingId }),
+  exportMeeting: (meetingId: string, request: ExportRequest) =>
+    invoke<ExportResult>("export_meeting", { meetingId, request }),
+  cancelExport: () => invoke<void>("cancel_export"),
+  revealInFolder: (path: string) => invoke<void>("reveal_in_folder", { path }),
+  search: (query: SearchQuery) => invoke<SearchResults>("search", { query }),
+  searchStatus: () => invoke<SearchStatus>("search_status"),
+  ask: (request: AskRequest) => invoke<AskResult>("ask", { request }),
+  memoryOverview: () => invoke<MemoryOverview>("memory_overview"),
+  createMemory: (entry: NewMemory) => invoke<MemoryEntry>("create_memory", { entry }),
+  updateMemory: (id: string, patch: MemoryPatch) => invoke<MemoryEntry>("update_memory", { id, patch }),
+  deleteMemory: (id: string) => invoke<void>("delete_memory", { id }),
+  clearMemory: () => invoke<number>("clear_memory"),
+  suggestMemories: (meetingId: string) => invoke<Job>("suggest_memories", { meetingId }),
+  knownPeople: () => invoke<string[]>("known_people"),
+  prepareBrief: (request: PrepRequest) => invoke<PrepBrief>("prepare_brief", { request }),
+  translateMeeting: (meetingId: string, language: string, runNow = false) =>
+    invoke<Job>("translate_meeting", { meetingId, language, runNow }),
+  cancelTranslation: (meetingId: string) => invoke<void>("cancel_translation", { meetingId }),
+  clearTranslation: (meetingId: string) => invoke<void>("clear_translation", { meetingId }),
+  detectionStatus: () => invoke<DetectionStatus>("detection_status"),
+  answerDetection: (answer: DetectionAnswer) => invoke<void>("answer_detection", { answer }),
+  detectionApps: () => invoke<CallApp[]>("detection_apps"),
+  updateTranscriptSegment: (segmentId: string, text: string) =>
+    invoke<TranscriptSegment>("update_transcript_segment", { segmentId, text }),
+  setSegmentSpeaker: (segmentId: string, speakerId: string | null) =>
+    invoke<void>("set_segment_speaker", { segmentId, speakerId }),
+  renameSpeaker: (speakerId: string, name: string) => invoke<void>("rename_speaker", { speakerId, name }),
+  mergeSpeakers: (from: string, into: string) => invoke<void>("merge_speakers", { from, into }),
+  cancelTranscription: (meetingId: string) => invoke<void>("cancel_transcription", { meetingId }),
+};
+
+export const events = {
+  onRecordingState: (cb: (s: RecordingStatus) => void) =>
+    listen<RecordingStatus>("recording://state", (e) => cb(e.payload)),
+  onRecordingLevel: (cb: (l: LevelEvent) => void) => listen<LevelEvent>("recording://level", (e) => cb(e.payload)),
+  onAudioTestLevel: (cb: (l: TestLevelEvent) => void) =>
+    listen<TestLevelEvent>("mic-test://level", (e) => cb(e.payload)),
+  onMeetingsChanged: (cb: () => void) => listen("meetings://changed", () => cb()),
+  onNavigate: (cb: (route: string) => void) => listen<string>("app://navigate", (e) => cb(e.payload)),
+  onError: (cb: (message: string) => void) => listen<string>("app://error", (e) => cb(e.payload)),
+  onModelProgress: (cb: (p: ModelProgress) => void) => listen<ModelProgress>("models://progress", (e) => cb(e.payload)),
+  onModelDone: (cb: (d: ModelDone) => void) => listen<ModelDone>("models://done", (e) => cb(e.payload)),
+  onTranscriptionProgress: (cb: (p: TranscriptionProgress) => void) =>
+    listen<TranscriptionProgress>("transcription://progress", (e) => cb(e.payload)),
+  onTranscriptionDone: (cb: (d: TranscriptionDone) => void) =>
+    listen<TranscriptionDone>("transcription://done", (e) => cb(e.payload)),
+  onIntelligenceProgress: (cb: (p: IntelligenceProgress) => void) =>
+    listen<IntelligenceProgress>("intelligence://progress", (e) => cb(e.payload)),
+  onTranslationProgress: (cb: (p: TranslationProgress) => void) =>
+    listen<TranslationProgress>("translation://progress", (e) => cb(e.payload)),
+  /** A meeting was (re)indexed for search by meaning. */
+  onMemoryChanged: (cb: () => void) => listen<null>("memory://changed", () => cb()),
+  onSearchIndexed: (cb: (meetingId: string) => void) => listen<string>("search://indexed", (e) => cb(e.payload)),
+  onDetection: (cb: (s: DetectionStatus) => void) =>
+    listen<DetectionStatus>("detection://state", (e) => cb(e.payload)),
+  onExportProgress: (cb: (p: ExportProgress) => void) =>
+    listen<ExportProgress>("export://progress", (e) => cb(e.payload)),
+  onLiveTranscript: (cb: (e: LiveTranscriptEvent) => void) =>
+    listen<LiveTranscriptEvent>("transcription://live", (e) => cb(e.payload)),
+  onStorage: (cb: (e: StorageEvent) => void) => listen<StorageEvent>("storage://low", (e) => cb(e.payload)),
+};
+
+export type { UnlistenFn };
+
+/** URL the webview can load a local recording from (asset protocol, scoped to recordings/). */
+/** Recordings are encrypted on disk; Wisp decrypts them for playback. */
+export const audioSrc = (recordingId: string) => convertFileSrc(recordingId, "wisp-audio");
+
+export const errorMessage = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));

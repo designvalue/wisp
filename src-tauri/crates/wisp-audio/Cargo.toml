@@ -1,0 +1,13 @@
+[package]
+name = "wisp-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cpal = "0.18.2"
+hound = "3.5.1"
+wisp-crypto = { path = "../wisp-crypto" }
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+tracing = "0.1.45"

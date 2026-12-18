@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-detection-apps"
+description = "Enables the detection_apps command without any pre-configured scope."
+commands.allow = ["detection_apps"]
+
+[[permission]]
+identifier = "deny-detection-apps"
+description = "Denies the detection_apps command without any pre-configured scope."
+commands.deny = ["detection_apps"]

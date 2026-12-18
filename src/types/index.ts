@@ -1,0 +1,651 @@
+// Mirrors the serde (camelCase) types in src-tauri. Keep in sync with
+// crates/wisp-storage/src/lib.rs, crates/wisp-audio/src/lib.rs and src/commands.rs.
+
+export type MeetingStatus =
+  | "recording"
+  | "paused"
+  | "processing"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "recovered";
+
+/** Why Wisp started without opening its data. */
+export interface LockStatus {
+  reason: string;
+  recoverable: boolean;
+}
+
+/** Settings → Privacy: encryption at rest. */
+export interface EncryptionStatus {
+  database: boolean;
+  recordingsSealed: number;
+  recordingsPlain: number;
+  keyStore: "keychain" | "file";
+}
+
+export interface Meeting {
+  id: string;
+  title: string;
+  status: MeetingStatus;
+  source: "manual" | "auto" | "import";
+  startedAt: string;
+  endedAt: string | null;
+  durationMs: number;
+  favorite: boolean;
+  archived: boolean;
+  folder: string | null;
+  createdAt: string;
+  updatedAt: string;
+  openActions: number;
+}
+
+export interface Recording {
+  id: string;
+  meetingId: string;
+  channel: "microphone" | "system" | "combined";
+  path: string;
+  format: string;
+  sampleRate: number;
+  channels: number;
+  durationMs: number;
+  bytes: number;
+  deviceName: string | null;
+  retained: boolean;
+  createdAt: string;
+}
+
+export interface Notes {
+  meetingId: string;
+  bodyMd: string;
+  updatedAt: string;
+}
+
+export const ACTION_STATUSES = ["open", "in_progress", "completed", "blocked", "cancelled"] as const;
+export type ActionStatus = (typeof ACTION_STATUSES)[number];
+
+export interface ActionItem {
+  id: string;
+  meetingId: string | null;
+  meetingTitle: string | null;
+  title: string;
+  owner: string | null;
+  dueDate: string | null;
+  status: ActionStatus;
+  origin: "ai" | "user";
+  confirmed: boolean;
+  sourceSegmentIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MeetingDetail {
+  meeting: Meeting;
+  recordings: Recording[];
+  notes: Notes;
+  actions: ActionItem[];
+  transcript: TranscriptSegment[];
+  speakers: Speaker[];
+  /** The user corrected lines or named speakers; a re-run would replace them. */
+  transcriptEdited: boolean;
+  transcriptionJob: Job | null;
+  /** Language of the saved translation (ML-05), if any. */
+  translationLanguage: string | null;
+  translationJob: Job | null;
+}
+
+export interface MeetingQuery {
+  includeArchived?: boolean;
+  favoritesOnly?: boolean;
+  search?: string;
+}
+
+export interface MeetingPatch {
+  title?: string;
+  favorite?: boolean;
+  archived?: boolean;
+}
+
+export interface NewAction {
+  meetingId?: string | null;
+  title: string;
+  owner?: string | null;
+  dueDate?: string | null;
+}
+
+/** Absent field = unchanged; `null` = clear. */
+export interface ActionPatch {
+  title?: string;
+  owner?: string | null;
+  dueDate?: string | null;
+  status?: ActionStatus;
+  confirmed?: boolean;
+}
+
+export interface RecordingStatus {
+  active: boolean;
+  meetingId: string | null;
+  paused: boolean;
+  recordedMs: number;
+  deviceName: string | null;
+  /** Unrecovered microphone problem; Wisp keeps retrying. */
+  deviceError: string | null;
+  /** The output captured as call audio, when it is. */
+  systemDeviceName: string | null;
+  /** Why call audio is not captured (or was lost), when it was wanted. */
+  systemNote: string | null;
+}
+
+export interface Levels {
+  rms: number;
+  peak: number;
+  recordedMs: number;
+  paused: boolean;
+  droppedChunks: number;
+  xruns: number;
+  reconnects: number;
+  reconnecting: boolean;
+}
+
+/** Microphone levels at the top level; call audio in `system`. */
+export interface LevelEvent extends Levels {
+  meetingId: string;
+  system: Levels | null;
+}
+
+export type AudioSource = "microphone" | "system";
+
+export interface TestLevelEvent extends Levels {
+  source: AudioSource;
+}
+
+export interface SystemAudioSupport {
+  supported: boolean;
+  deviceName: string | null;
+  reason: string | null;
+}
+
+export interface StorageEvent {
+  level: "ok" | "low" | "critical";
+  freeBytes: number;
+  message: string;
+}
+
+export interface InputDevice {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+export interface StreamInfo {
+  deviceName: string;
+  sampleRate: number;
+  deviceChannels: number;
+}
+
+export interface SystemInfo {
+  os: string;
+  osVersion: string;
+  arch: string;
+  cpu: string;
+  cpuCores: number;
+  totalMemoryBytes: number;
+  dataDir: string;
+  freeDiskBytes: number | null;
+  appVersion: string;
+}
+
+export type Settings = Record<string, unknown>;
+
+export interface ShortcutInfo {
+  label: string;
+  registered: boolean;
+}
+
+// ---- transcription (M2) ------------------------------------------------------
+
+export interface TranscriptSegment {
+  id: string;
+  meetingId: string;
+  speakerId: string | null;
+  channel: string;
+  startMs: number;
+  endMs: number;
+  language: string | null;
+  text: string;
+  translatedText: string | null;
+  confidence: number | null;
+  overlap: boolean;
+  modelRevision: string | null;
+  /** Corrected by the user (FR-06.08). */
+  edited: boolean;
+}
+
+export interface Speaker {
+  id: string;
+  meetingId: string;
+  /** "Speaker 1", "Speaker 2"… */
+  label: string;
+  /** The name the user gave, if any. */
+  displayName: string | null;
+  channel: "microphone" | "system" | "combined";
+  position: number;
+}
+
+export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+
+export interface Job {
+  id: string;
+  meetingId: string;
+  kind: string;
+  status: JobStatus;
+  attempts: number;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+  replaceEdits?: boolean;
+  /** Kind-specific options as JSON. */
+  options?: string;
+}
+
+// ---- meeting intelligence (schema 1.0, PRD §10.1) ------------------------------
+
+export interface IntelNote {
+  description: string;
+  source_segment_ids: string[];
+}
+
+export interface IntelPayload {
+  schema_version: string;
+  meeting_id: string;
+  title: string;
+  summary: string;
+  topics: { title: string; description: string; source_segment_ids: string[] }[];
+  decisions: { description: string; status: "confirmed" | "suggested"; source_segment_ids: string[] }[];
+  action_items: { title: string; owner: string | null; due_date: string | null; status: string; source_segment_ids: string[] }[];
+  blockers: IntelNote[];
+  open_questions: IntelNote[];
+  follow_ups: IntelNote[];
+  model_metadata: {
+    provider: string;
+    model_id: string;
+    prompt_version: string;
+    template: string;
+    language: string;
+    chunks: number;
+    millis: number;
+  };
+}
+
+export interface Summary {
+  id: string;
+  meetingId: string;
+  schemaVersion: string;
+  payload: IntelPayload;
+  provider: string;
+  modelId: string;
+  promptVersion: string;
+  createdAt: string;
+}
+
+export interface Decision {
+  id: string;
+  meetingId: string;
+  description: string;
+  /** "confirmed" = agreed in the meeting; "suggested" = proposed only. */
+  status: "confirmed" | "suggested";
+  origin: "ai" | "user";
+  sourceSegmentIds: string[];
+  createdAt: string;
+}
+
+export interface IntelligenceView {
+  summary: Summary | null;
+  decisions: Decision[];
+  job: Job | null;
+  waiting: "recording" | "battery" | null;
+  /** Translated summary/decision/action texts by key, current ones only. */
+  translation: { language: string; items: Record<string, string> } | null;
+}
+
+export interface SummaryOptions {
+  template?: string | null;
+  customFocus?: string | null;
+  language?: string | null;
+  runNow?: boolean;
+}
+
+export interface TemplateInfo {
+  id: string;
+  name: string;
+  focus: string;
+}
+
+export interface AiInfo {
+  engineAvailable: boolean;
+  gpu: string | null;
+  onBattery: boolean | null;
+  cpuThreads: number;
+  templates: TemplateInfo[];
+  contextTokens: number | null;
+  planError: string | null;
+}
+
+export interface IntelligenceProgress {
+  meetingId: string;
+  jobId: string;
+  stage: "loading" | "preparing" | "part" | "combining" | "checking";
+  percent: number;
+  part: number | null;
+  parts: number | null;
+}
+
+export interface TranscriptionProgress {
+  meetingId: string;
+  jobId: string;
+  stage: "loading" | "transcribing" | "speakers" | "saving";
+  percent: number;
+  channel: string | null;
+}
+
+export interface LiveTranscriptEvent {
+  meetingId: string;
+  segments: number;
+}
+
+export interface TranscriptionDone {
+  meetingId: string;
+  job: Job;
+  segments: number;
+}
+
+export type ModelState =
+  | { state: "missing" }
+  | { state: "partial"; downloadedBytes: number }
+  | { state: "installed" };
+
+export interface ModelInfo {
+  id: string;
+  kind: string;
+  name: string;
+  description: string;
+  file: string;
+  url: string;
+  source: string;
+  revision: string;
+  sha256: string;
+  sizeBytes: number;
+  license: string;
+  licenseUrl: string;
+  attribution: string;
+  multilingual: boolean;
+  minRamGb: number;
+  state: ModelState;
+  downloading: boolean;
+  recommended: boolean;
+  selected: boolean;
+}
+
+export interface ModelProgress {
+  id: string;
+  downloaded: number;
+  total: number;
+}
+
+export interface ModelDone {
+  id: string;
+  ok: boolean;
+  cancelled: boolean;
+  error: string | null;
+}
+
+// ---- exports (FR-20) ----------------------------------------------------------
+
+export type ExportArtifact =
+  | "transcript"
+  | "summary"
+  | "minutes"
+  | "decisions"
+  | "actions"
+  | "openQuestions"
+  | "notes"
+  | "audioMix"
+  | "audioChannels"
+  | "metadata";
+
+export type ExportFormat = "md" | "txt" | "pdf" | "docx" | "json" | "csv" | "xlsx" | "srt" | "vtt" | "wav" | "flac";
+
+export interface ExportItem {
+  artifact: ExportArtifact;
+  format: ExportFormat;
+  /** Transcripts only: the translation instead of the original. */
+  translated?: boolean;
+}
+
+export interface ExportOptions {
+  timestamps: boolean;
+  speakers: boolean;
+}
+
+export interface ExportRequest {
+  items: ExportItem[];
+  options: ExportOptions;
+  /** Wisp opens the save dialog itself; this only suggests the file name. */
+  suggestedName: string;
+  filterName?: string;
+  zip: boolean;
+  complete?: boolean;
+  audio?: "wav" | "flac" | null;
+}
+
+export interface ExportResult {
+  files: string[];
+  skipped: string[];
+  cancelled: boolean;
+}
+
+export interface ExportProgress {
+  meetingId: string;
+  done: number;
+  total: number;
+  label: string;
+}
+
+export interface ExportInfo {
+  hasTranscript: boolean;
+  hasSummary: boolean;
+  hasActions: boolean;
+  hasNotes: boolean;
+  hasAudio: boolean;
+  audioTracks: number;
+  translationLanguage: string | null;
+  /** The summary, decisions or actions are translated too. */
+  hasIntelTranslation: boolean;
+  baseName: string;
+}
+
+// ---- meeting detection (FR-04 / FR-05.01–04) ----------------------------------
+
+export type DetectionPolicy = "ask" | "approved" | "all" | "manual";
+
+export interface CallApp {
+  key: string;
+  name: string;
+  browser: boolean;
+}
+
+export interface DetectionStatus {
+  policy: DetectionPolicy;
+  state: "off" | "watching" | "potential" | "asking" | "recording" | "unsupported";
+  app: CallApp | null;
+  note: string | null;
+}
+
+export type DetectionAnswer = "record" | "alwaysRecord" | "notNow" | "never";
+
+export interface TranslationProgress {
+  meetingId: string;
+  jobId: string;
+  stage: "loading" | "translating";
+  percent: number;
+  language: string;
+}
+
+/** One keyword-search result (FR-15.01). */
+export interface SearchHit {
+  kind: "line" | "title" | "notes" | "summary" | "action" | "decision" | "translation";
+  meetingId: string;
+  meetingTitle: string;
+  startedAt: string;
+  refId: string;
+  startMs: number | null;
+  snippet: string;
+  /** [start, end) ranges in `snippet` that matched. */
+  highlights: [number, number][];
+  /** Found by its words, by meaning (Wisp Search), or both. */
+  matched: "words" | "meaning" | "both";
+}
+
+export interface SearchResults {
+  hits: SearchHit[];
+  /** Meaning was searched too (Wisp Search is installed). */
+  semantic: boolean;
+  /** Meetings not indexed for meaning yet. */
+  pending: number;
+}
+
+export interface SearchStatus {
+  model: string | null;
+  indexedMeetings: number;
+  passages: number;
+  pending: number;
+}
+
+export interface AskRequest {
+  question: string;
+  meetingId?: string | null;
+  from?: string | null;
+  to?: string | null;
+  includeArchived?: boolean;
+}
+
+export interface AskSource {
+  /** The number the answer cites, as in "[2]". */
+  n: number;
+  meetingId: string;
+  meetingTitle: string;
+  startedAt: string;
+  /** question/blocker/followup/memory come from preparation briefs. */
+  kind: "line" | "summary" | "decision" | "action" | "notes" | "question" | "blocker" | "followup" | "memory";
+  refId: string;
+  startMs: number | null;
+  text: string;
+}
+
+export interface AskResult {
+  /** False: the meetings searched don't answer the question. */
+  found: boolean;
+  answer: string;
+  /** Cited passages, or the closest ones when nothing was found. */
+  sources: AskSource[];
+  considered: number;
+  millis: number;
+}
+
+export interface SearchQuery {
+  text: string;
+  meetingId?: string | null;
+  from?: string | null;
+  to?: string | null;
+  includeArchived?: boolean;
+  limit?: number;
+}
+
+// ---- memory (FR-17) and preparation (FR-18) -----------------------------------
+
+export type MemoryKind = "person" | "project" | "topic" | "term" | "preference";
+export type MemoryStatus = "suggested" | "active" | "disabled" | "dismissed";
+
+export interface MemorySource {
+  meetingId: string;
+  meetingTitle: string;
+  startedAt: string;
+  segmentIds: string[];
+}
+
+export interface MemoryEntry {
+  id: string;
+  kind: MemoryKind;
+  subject: string;
+  detail: string;
+  status: MemoryStatus;
+  origin: "ai" | "user";
+  /** A source meeting was deleted; the user should check the entry. */
+  invalidated: boolean;
+  sources: MemorySource[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewMemory {
+  kind: MemoryKind;
+  subject: string;
+  detail: string;
+}
+
+export interface MemoryPatch {
+  kind?: MemoryKind;
+  subject?: string;
+  detail?: string;
+  status?: MemoryStatus;
+}
+
+export interface DecisionRef {
+  id: string;
+  meetingId: string;
+  meetingTitle: string;
+  startedAt: string;
+  description: string;
+  status: "confirmed" | "suggested";
+}
+
+export interface MemoryOverview {
+  entries: MemoryEntry[];
+  decisions: DecisionRef[];
+  /** Open, confirmed action items. */
+  commitments: ActionItem[];
+  /** Whether Wisp AI suggests memories after summaries. */
+  suggest: boolean;
+}
+
+export interface PrepRequest {
+  subject: string;
+  meetingId?: string | null;
+}
+
+export interface PrepMeeting {
+  id: string;
+  title: string;
+  startedAt: string;
+  summary: string | null;
+}
+
+export interface PrepNote {
+  meetingId: string;
+  meetingTitle: string;
+  startedAt: string;
+  kind: "question" | "blocker" | "followup";
+  text: string;
+}
+
+export interface PrepBrief {
+  subject: string;
+  meetings: PrepMeeting[];
+  actions: ActionItem[];
+  notes: PrepNote[];
+  decisions: DecisionRef[];
+  memory: MemoryEntry[];
+  overview: { found: boolean; text: string; sources: AskSource[] } | null;
+  overviewNote: string | null;
+  millis: number;
+}

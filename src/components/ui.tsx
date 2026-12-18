@@ -1,0 +1,223 @@
+import clsx from "clsx";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { meterLevel } from "../lib/format";
+import { useApp } from "../stores/app";
+import type { MeetingStatus } from "../types";
+
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "record";
+
+export function Button({
+  variant = "secondary",
+  size = "md",
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg" }) {
+  return (
+    <button
+      {...props}
+      className={clsx(
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        size === "sm" && "h-7 px-2.5 text-[13px]",
+        size === "md" && "h-9 px-3.5 text-sm",
+        size === "lg" && "h-11 px-5 text-[15px]",
+        variant === "primary" && "bg-ink text-canvas hover:opacity-90",
+        variant === "secondary" && "border border-line bg-canvas text-ink hover:bg-panel",
+        variant === "ghost" && "text-ink-2 hover:bg-sunken hover:text-ink",
+        variant === "danger" && "text-rec hover:bg-rec/10",
+        variant === "record" && "bg-rec-solid text-white hover:opacity-90",
+        className,
+      )}
+    />
+  );
+}
+
+export function IconButton({
+  label,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      aria-label={label}
+      title={label}
+      {...props}
+      className={clsx(
+        "inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-sunken hover:text-ink disabled:opacity-40",
+        className,
+      )}
+    />
+  );
+}
+
+const STATUS_STYLE: Record<MeetingStatus, { label: string; cls: string }> = {
+  recording: { label: "Recording", cls: "bg-rec/10 text-rec" },
+  paused: { label: "Paused", cls: "bg-accent/10 text-accent" },
+  processing: { label: "Processing", cls: "bg-accent/10 text-accent" },
+  completed: { label: "Recorded", cls: "bg-sunken text-ink-2" },
+  failed: { label: "Failed", cls: "bg-rec/10 text-rec" },
+  cancelled: { label: "Cancelled", cls: "bg-sunken text-ink-3" },
+  recovered: { label: "Recovered", cls: "bg-accent/10 text-accent" },
+};
+
+export function StatusBadge({ status }: { status: MeetingStatus }) {
+  const s = STATUS_STYLE[status];
+  return (
+    <span className={clsx("inline-flex h-5 items-center rounded-md px-1.5 text-[11px] font-medium", s.cls)}>
+      {status === "recording" && <span className="rec-dot mr-1 h-1.5 w-1.5 rounded-full bg-rec" />}
+      {s.label}
+    </span>
+  );
+}
+
+/** Horizontal audio level meter on a dB scale. */
+export function LevelMeter({
+  rms,
+  className,
+  muted,
+  label = "Microphone level",
+}: {
+  rms: number;
+  className?: string;
+  muted?: boolean;
+  label?: string;
+}) {
+  const pct = meterLevel(rms) * 100;
+  return (
+    <div
+      className={clsx("h-1.5 overflow-hidden rounded-full bg-sunken", className)}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+    >
+      <div
+        className={clsx("h-full rounded-full transition-[width] duration-75", muted ? "bg-ink-3" : "bg-ok")}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
+export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+      <div className="mb-3 text-ink-3">{icon}</div>
+      <div className="text-[15px] font-medium">{title}</div>
+      {children && <div className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-2">{children}</div>}
+    </div>
+  );
+}
+
+export function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <section className="border-b border-line py-6 last:border-0">
+      <h2 className="text-[15px] font-semibold">{title}</h2>
+      {description && <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-2">{description}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] text-ink-2">{children}</kbd>
+  );
+}
+
+export const inputCls =
+  "h-9 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none";
+
+/** The global record shortcut, or a note when another app already owns it. */
+export function ShortcutKeys() {
+  const shortcut = useApp((s) => s.shortcut);
+  if (!shortcut) return null;
+  if (!shortcut.registered) {
+    return (
+      <span className="text-ink-2">
+        <Kbd>{shortcut.label}</Kbd> unavailable: another app is using it
+      </span>
+    );
+  }
+  return <Kbd>{shortcut.label}</Kbd>;
+}
+
+export function Segmented<T extends string | number | null>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { label: string; value: T }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-panel p-0.5">
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          role="radio"
+          aria-checked={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={clsx(
+            "h-7 rounded-md px-3 text-[13px] transition-colors",
+            o.value === value ? "bg-canvas font-medium shadow-sm" : "text-ink-2 hover:text-ink",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Switch({
+  checked,
+  onChange,
+  id,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  id?: string;
+  label?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      id={id}
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={clsx(
+        "relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-50",
+        checked ? "bg-accent" : "bg-line",
+      )}
+    >
+      <span
+        className={clsx(
+          "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left]",
+          checked ? "left-[18px]" : "left-0.5",
+        )}
+      />
+    </button>
+  );
+}
+
+/** A labelled settings row with a control on the right. */
+export function SettingRow({ htmlFor, title, hint, children }: { htmlFor?: string; title: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-6 py-2 text-[13.5px]">
+      <label htmlFor={htmlFor} className="min-w-0">
+        {title}
+        {hint && <div className="text-[12px] leading-snug text-ink-3">{hint}</div>}
+      </label>
+      {children}
+    </div>
+  );
+}

@@ -1,0 +1,17 @@
+[package]
+name = "wisp-crypto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Encryption at rest for Wisp: data keys and sealed (chunked, authenticated) audio files"
+
+[dependencies]
+chacha20poly1305 = "0.10.1"
+getrandom = "0.3"
+hkdf = "0.12.4"
+hound = "3.5.1"
+sha2 = "0.10.9"
+zeroize = "1.8"
+
+[dev-dependencies]
+tempfile = "3.27.0"

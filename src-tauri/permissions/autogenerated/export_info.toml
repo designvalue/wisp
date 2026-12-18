@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-export-info"
+description = "Enables the export_info command without any pre-configured scope."
+commands.allow = ["export_info"]
+
+[[permission]]
+identifier = "deny-export-info"
+description = "Denies the export_info command without any pre-configured scope."
+commands.deny = ["export_info"]

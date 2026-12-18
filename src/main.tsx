@@ -1,0 +1,42 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { StrictMode, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./app/App";
+import { LockedScreen } from "./features/vault/LockedScreen";
+import { ipc } from "./services/ipc";
+import { DetectPrompt } from "./features/detection/DetectPrompt";
+import type { LockStatus } from "./types";
+import "./styles.css";
+
+/** The "Record this call?" window loads the same bundle; it shows only the prompt. */
+function isPromptWindow() {
+  try {
+    return getCurrentWindow().label === "detect";
+  } catch {
+    return false; // browser preview without Tauri
+  }
+}
+
+/** The main window: the app, or the locked screen when the data can't be opened. */
+function Main() {
+  const [lock, setLock] = useState<LockStatus | null | undefined>(undefined);
+  useEffect(() => {
+    ipc.lockStatus().then(setLock).catch(() => setLock(null));
+  }, []);
+  // Startup may be waiting for the keychain prompt.
+  if (lock === undefined)
+    return <div className="flex h-screen items-center justify-center bg-canvas text-[13px] text-ink-3">Opening your meetings…</div>;
+  return lock ? <LockedScreen status={lock} /> : <App />;
+}
+
+/** A startup failure shows its message instead of an empty window. */
+function showFatal(message: string) {
+  const root = document.getElementById("root");
+  if (!root || root.childElementCount > 0) return;
+  root.innerText = `Wisp couldn’t start its window: ${message}`;
+  root.setAttribute("style", "padding:24px;font:13px system-ui;color:#c44");
+}
+window.addEventListener("error", (e) => showFatal(String(e.message)));
+window.addEventListener("unhandledrejection", (e) => showFatal(String(e.reason)));
+
+createRoot(document.getElementById("root")!).render(<StrictMode>{isPromptWindow() ? <DetectPrompt /> : <Main />}</StrictMode>);

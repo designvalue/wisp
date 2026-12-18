@@ -1,0 +1,62 @@
+# Checks every change on macOS, Windows and Linux (PRD §16): Rust tests,
+# frontend tests, lint, license policy and known vulnerabilities.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Frontend
+        run: |
+          pnpm typecheck
+          pnpm test
+      - name: Lint
+        working-directory: src-tauri
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test --workspace --locked
+
+  audit:
+    name: Licenses and vulnerabilities
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+      - name: License policy (permissive only)
+        run: python3 scripts/licenses.py --check
+      - name: Rust advisories
+        run: |
+          cargo install cargo-audit --locked
+          cd src-tauri && cargo audit
+      - name: JavaScript advisories
+        run: pnpm audit --prod

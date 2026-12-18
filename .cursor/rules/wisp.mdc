@@ -1,0 +1,6 @@
+---
+description: Wisp project rules
+alwaysApply: true
+---
+
+Follow the instructions in AGENTS.md at the repository root; it is the single source of truth for all agents.

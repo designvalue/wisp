@@ -1,0 +1,30 @@
+name: Set up Wisp build
+description: Node, pnpm, Rust and the native libraries Wisp needs on each OS.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 9
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri
+    - name: Linux libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+          libasound2-dev libdbus-1-dev libssl-dev cmake clang
+    - name: macOS tools
+      if: runner.os == 'macOS'
+      shell: bash
+      run: brew list cmake >/dev/null 2>&1 || brew install cmake
