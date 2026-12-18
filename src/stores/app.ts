@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { errorMessage, ipc } from "../services/ipc";
 import type { Theme } from "../lib/theme";
 import type { LevelEvent, Meeting, RecordingStatus, ShortcutInfo, Space, UserProfile } from "../types";
+import { clampSidebar, SIDEBAR_DEFAULT } from "../lib/sidebar";
 import { ALL_SPACES, CURRENT_SPACE_KEY, inSpace, validCurrent } from "../lib/spaces";
 
 export type Route =
@@ -18,6 +19,7 @@ export type Route =
   | { name: "licenses" };
 
 export type { Theme };
+
 
 interface Toast {
   id: number;
@@ -71,6 +73,9 @@ interface AppStore {
   /** The sidebar is shown (hide it with the button beside the window controls). */
   sidebarOpen: boolean;
   toggleSidebar: () => void;
+  /** Sidebar width in px, set by dragging its edge; kept between launches. */
+  sidebarWidth: number;
+  setSidebarWidth: (px: number, save?: boolean) => void;
 
   /** Your profile; null while loading. */
   profile: UserProfile | null;
@@ -210,6 +215,12 @@ export const useApp = create<AppStore>((set, get) => ({
     const open = !get().sidebarOpen;
     localStorage.setItem("wisp.sidebar", open ? "shown" : "hidden");
     set({ sidebarOpen: open });
+  },
+  sidebarWidth: clampSidebar(Number(localStorage.getItem("wisp.sidebarWidth")) || SIDEBAR_DEFAULT),
+  setSidebarWidth: (px, save = false) => {
+    const w = clampSidebar(px);
+    if (save) localStorage.setItem("wisp.sidebarWidth", String(w));
+    set({ sidebarWidth: w });
   },
   theme: (localStorage.getItem("wisp.theme") as Theme | null) ?? "system",
   setTheme: (theme) => {

@@ -113,7 +113,6 @@ permissions = [
   "allow-app-unlock",
   "allow-app-lock-set",
   "allow-app-sign-out",
-  "allow-quit-app",
   "allow-list-spaces",
   "allow-create-space",
   "allow-rename-space",

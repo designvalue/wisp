@@ -357,7 +357,6 @@ pub fn run() {
             commands::app_unlock,
             commands::app_lock_set,
             commands::app_sign_out,
-            commands::quit_app,
             commands::list_spaces,
             commands::create_space,
             commands::rename_space,

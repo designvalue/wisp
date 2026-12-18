@@ -33,8 +33,9 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 - **A new look.** Home opens on **Coming up**: today's date beside your next meetings from your calendars, then your past meetings by day, and an **Ask anything** box at the bottom that takes your question to Ask Wisp AI.
 - **Spaces are listed in the sidebar.** Click one to see its meetings; hover to rename or delete it; use + to add one.
-- **Your name at the bottom of the sidebar** opens a menu with your profile, Settings (⌘,), release notes, Light/Dark/Auto appearance, **Sign out** (when sign-in is on) and **Quit Wisp**. Sign out locks Wisp until Touch ID or your Mac password; recording keeps working from the menu bar.
+- **Your name at the bottom of the sidebar** opens a short menu: your profile, Settings (⌘,), theme and **Sign out** (when sign-in is on). Sign out locks Wisp until Touch ID or your Mac password; recording keeps working from the menu bar.
 - **Record** sits at the top right of every page. Search and a button to hide the sidebar sit beside the window controls.
+- **Resize the sidebar** by dragging the line between it and the page. Wisp remembers the width; double-click the line to reset it.
 
 ### Security
 
