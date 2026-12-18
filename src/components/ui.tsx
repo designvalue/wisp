@@ -136,9 +136,23 @@ export function Section({
   );
 }
 
+/** One key, drawn as a keycap. */
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] text-ink-2">{children}</kbd>
+    <kbd className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md border border-line bg-canvas px-1.5 align-middle font-sans text-[11.5px] font-medium leading-none text-ink-2 shadow-[inset_0_-1.5px_0_var(--wisp-line)]">
+      {children}
+    </kbd>
+  );
+}
+
+/** A key combination: one keycap per key, e.g. ["⌘", "K"]. */
+export function Keys({ keys, label }: { keys: string[]; label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 align-middle" aria-label={label ?? keys.join(" ")}>
+      {keys.map((k, i) => (
+        <Kbd key={`${k}-${i}`}>{k}</Kbd>
+      ))}
+    </span>
   );
 }
 
@@ -149,14 +163,11 @@ export const inputCls =
 export function ShortcutKeys() {
   const shortcut = useApp((s) => s.shortcut);
   if (!shortcut) return null;
+  const keys = <Keys keys={shortcut.label.split(" ")} label={shortcut.label} />;
   if (!shortcut.registered) {
-    return (
-      <span className="text-ink-2">
-        <Kbd>{shortcut.label}</Kbd> unavailable: another app is using it
-      </span>
-    );
+    return <span className="text-ink-2">{keys} unavailable: another app is using it</span>;
   }
-  return <Kbd>{shortcut.label}</Kbd>;
+  return keys;
 }
 
 export function Segmented<T extends string | number | null>({
