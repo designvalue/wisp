@@ -11,9 +11,11 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
 mod migrations;
+mod calendar;
 mod memory;
 pub mod encryption;
 mod semantic;
+pub use calendar::CalendarEvent;
 pub use memory::{MemoryEntry, MemoryPatch, MemorySource, MemorySuggestion, NewMemory, MEMORY_KINDS};
 
 pub use semantic::{merge_hits, Passage, PassageHit, MAX_SEARCH_DISTANCE, SEARCH_DIMS};

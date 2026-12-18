@@ -19,6 +19,7 @@ the affected version/OS. We aim to acknowledge within 5 working days.
   github.com carrying only Wisp's version and system type, on by default
   and off with one switch in Settings → About Wisp. Updates are installed
   only after their signature checks against the key built into Wisp.
+  Calendars the user connects (ADR 0010) sync every 10 minutes.
 - Transcripts, notes and titles are treated as untrusted input to AI
   components (see below).
 - Only permissive licenses ship (`scripts/licenses.py --check` in CI).
@@ -79,6 +80,24 @@ lines, so it is part of any transcript you export or approve for a cloud
 provider. Role and team are given only to Wisp AI on this computer, as a
 hint about emphasis (defused like other user text). Pictures are limited to
 PNG, JPEG or WebP data URLs under 400 KB; SVG is refused.
+
+## Calendars
+
+- Off until the user connects one; read-only access everywhere (macOS
+  Calendar full access is requested by macOS for reading; Google
+  `calendar.readonly`; Microsoft `Calendars.Read`).
+- The Mac Calendar is read on the device. An ICS link and Google/Microsoft
+  sync are network requests the user started by connecting them; they
+  repeat every 10 minutes, `https` only, and connect/disconnect is written
+  to the privacy log.
+- ICS links (they work as passwords) and sign-in tokens are kept only in the
+  system keychain. Google/Microsoft sign-in uses PKCE on `127.0.0.1`.
+- Stored per event (encrypted DB): title, times, location, meeting link,
+  attendee names/emails, calendar name. Descriptions are never stored (read
+  only to find a meeting link). Disconnecting deletes the source's events.
+- Calendar data is never sent to cloud AI or exposed over MCP. Attendee
+  names are offered as suggestions when naming speakers, never applied
+  automatically. Meeting links open only for `https` links of stored events.
 
 ## Optional cloud AI and MCP (since 0.8.0)
 

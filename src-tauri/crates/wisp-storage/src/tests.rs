@@ -36,7 +36,7 @@ fn plaintext_database_is_encrypted_in_place_with_search_intact() {
 
     assert!(matches!(Db::open(&path, &[8; 32]), Err(StorageError::WrongKey)));
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 9);
+    assert_eq!(d.schema_version().unwrap(), 10);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Budget review");
     let q = SearchQuery { text: "marketing".into(), ..Default::default() };
     assert_eq!(d.search(&q).unwrap().len(), 1, "keyword index survived");
@@ -60,7 +60,7 @@ fn encrypted_database_needs_its_key() {
 
 #[test]
 fn migrates_to_latest() {
-    assert_eq!(db().schema_version().unwrap(), 9);
+    assert_eq!(db().schema_version().unwrap(), 10);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn reopening_file_db_is_idempotent() {
         d.create_meeting("Standup", "manual", "completed").unwrap().id
     };
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 9);
+    assert_eq!(d.schema_version().unwrap(), 10);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Standup");
 }
 
@@ -393,7 +393,7 @@ fn v1_database_upgrades_in_place() {
     // As at start-up: encrypt the old plaintext file, then migrate.
     assert!(crate::encryption::encrypt_in_place(&path, &KEY).unwrap());
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 9);
+    assert_eq!(d.schema_version().unwrap(), 10);
     let t = d.transcript("m").unwrap();
     assert_eq!(t[0].text, "old line");
     assert!(!t[0].edited);
@@ -866,4 +866,36 @@ fn real_copy_encrypts_and_reads_back() {
     assert_eq!(before, after);
     let vecs: i64 = d.conn.query_row("SELECT count(*) FROM search_vec", [], |r| r.get(0)).unwrap();
     eprintln!("meetings, keyword hits: {after:?}; vectors: {vecs}");
+}
+
+#[test]
+fn calendar_events_replace_per_source_and_meetings_keep_attendees() {
+    let db = db();
+    let ev = |uid: &str, start: &str, end: &str| CalendarEvent {
+        id: String::new(),
+        source_id: String::new(),
+        uid: uid.into(),
+        title: format!("Event {uid}"),
+        starts_at: start.into(),
+        ends_at: end.into(),
+        all_day: false,
+        location: None,
+        join_url: None,
+        attendees: r#"[{"name":"Priya","email":"priya@example.com"}]"#.into(),
+        calendar: "Work".into(),
+    };
+    db.replace_calendar_events("a", &[ev("1", "2026-12-18T09:00:00Z", "2026-12-18T10:00:00Z"), ev("2", "2026-12-19T09:00:00Z", "2026-12-19T10:00:00Z")]).unwrap();
+    db.replace_calendar_events("b", &[ev("1", "2026-12-18T11:00:00Z", "2026-12-18T12:00:00Z")]).unwrap();
+    let day = db.calendar_events_between("2026-12-18T00:00:00Z", "2026-12-19T00:00:00Z").unwrap();
+    assert_eq!(day.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["a:1", "b:1"]);
+    // A new sync replaces only that source.
+    db.replace_calendar_events("a", &[]).unwrap();
+    assert_eq!(db.calendar_events_between("2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z").unwrap().len(), 1);
+    db.delete_calendar_source("b").unwrap();
+    assert!(db.calendar_events_between("2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z").unwrap().is_empty());
+
+    let m = db.create_meeting("Standup", "manual", "recording").unwrap();
+    assert_eq!(db.meeting_calendar_attendees(&m.id).unwrap(), "[]");
+    db.set_meeting_calendar(&m.id, "Standup", r#"[{"name":"Arun"}]"#).unwrap();
+    assert_eq!(db.meeting_calendar_attendees(&m.id).unwrap(), r#"[{"name":"Arun"}]"#);
 }

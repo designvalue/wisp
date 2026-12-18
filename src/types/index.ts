@@ -481,6 +481,8 @@ export interface DetectionStatus {
   state: "off" | "watching" | "potential" | "asking" | "recording" | "unsupported";
   app: CallApp | null;
   note: string | null;
+  /** The calendar event on now, when a call is found. */
+  event: string | null;
 }
 
 export type DetectionAnswer = "record" | "alwaysRecord" | "notNow" | "never";
@@ -754,4 +756,44 @@ export interface UpdateStatus {
   autoInstall: boolean;
   /** False in development builds. */
   supported: boolean;
+}
+
+/** A connected calendar (read only). */
+export interface CalendarSource {
+  id: string;
+  kind: "macos" | "ics" | "google" | "microsoft";
+  /** "Mac Calendar", the link's name, or the signed-in account. */
+  name: string;
+  enabled: boolean;
+  lastSync: string | null;
+  error: string | null;
+  events: number;
+}
+
+export interface CalendarStatus {
+  sources: CalendarSource[];
+  /** This computer has a system calendar Wisp can read (macOS). */
+  systemAvailable: boolean;
+  systemAccess: "granted" | "notAsked" | "denied" | null;
+  /** This build can sign in to Google / Microsoft. */
+  googleAvailable: boolean;
+  microsoftAvailable: boolean;
+}
+
+export interface CalendarAttendee {
+  name: string | null;
+  email: string | null;
+}
+
+export interface UpcomingEvent {
+  id: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  location: string | null;
+  joinUrl: string | null;
+  attendees: CalendarAttendee[];
+  calendar: string;
+  source: string;
 }

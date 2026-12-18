@@ -6,5 +6,9 @@
   <string>Wisp records your microphone only when you start a recording, and keeps the audio on this device.</string>
   <key>NSAudioCaptureUsageDescription</key>
   <string>Wisp records the other side of your calls (audio playing on this Mac) only while you are recording a meeting. It stays on this device.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key>
+  <string>Wisp reads your calendars only after you connect them, to show upcoming meetings and name recordings. Nothing leaves this device.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Wisp reads your calendars only after you connect them, to show upcoming meetings and name recordings. Nothing leaves this device.</string>
 </dict>
 </plist>

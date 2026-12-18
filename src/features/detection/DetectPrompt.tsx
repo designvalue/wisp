@@ -36,8 +36,10 @@ export function DetectPrompt() {
           <Mic size={15} />
         </div>
         <div data-tauri-drag-region className="min-w-0">
-          <div className="text-[14px] font-semibold">{app.browser ? `Call in ${app.name}` : `${app.name} call`}</div>
-          <div className="text-[12.5px] leading-snug text-ink-2">Record it with Wisp? Audio stays on this computer.</div>
+          <div className="truncate text-[14px] font-semibold">{status?.event ?? (app.browser ? `Call in ${app.name}` : `${app.name} call`)}</div>
+          <div className="text-[12.5px] leading-snug text-ink-2">
+            {status?.event ? `${app.browser ? `Call in ${app.name}` : `${app.name} call`}. Record it with Wisp?` : "Record it with Wisp? Audio stays on this computer."}
+          </div>
         </div>
       </div>
       <div className="flex items-end justify-between gap-2">

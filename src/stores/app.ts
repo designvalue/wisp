@@ -11,7 +11,7 @@ export type Route =
   | { name: "memory" }
   | { name: "prepare"; subject?: string; meetingId?: string }
   | { name: "actions" }
-  | { name: "settings"; section?: "ai" }
+  | { name: "settings"; section?: "ai" | "calendars" }
   | { name: "releases" }
   | { name: "licenses" };
 

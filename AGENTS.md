@@ -32,7 +32,7 @@ default. Full spec: [docs/PRD.md](docs/PRD.md) (from the v1.3 .docx in `docs/`).
 
 ```
 src/                      React + TypeScript UI (Vite, Tailwind v4, Zustand, lucide)
-  app/ components/ features/{home,meetings,recording,actions,settings,detection,search,ask,memory,prepare,profile}/
+  app/ components/ features/{home,meetings,recording,actions,settings,detection,search,ask,memory,prepare,profile,calendar,updates}/
   services/ipc.ts         typed wrappers for every Tauri command and event
   stores/ types/ lib/
 src-tauri/                Tauri 2 shell (Rust)
@@ -49,6 +49,7 @@ src-tauri/                Tauri 2 shell (Rust)
   src/chatgpt.rs          Continue with ChatGPT: browser sign-in on 127.0.0.1, tokens in the keychain, refresh, sign-out
   src/handoff.rs          manual handoff: copy prompt, import a pasted answer through the same checks
   src/updates.rs          daily update check, "Update available", optional automatic install (never while recording)
+  src/calendar.rs         calendars: sources (setting + keychain), 10-min sync, upcoming, current event, speaker hints
   src/profile.rs          your profile (name, role, team, email, picture) in settings `user.profile`; names your own lines
   src/mcp.rs              MCP server (`wisp --mcp`, rmcp stdio): shared meetings, read tools, optional summary write
   src/prep.rs             preparation briefs (related meetings, sections from the DB, cited overview)
@@ -69,6 +70,8 @@ src-tauri/                Tauri 2 shell (Rust)
                              memory.rs (memory suggestion prompt + evidence checks)
   crates/wisp-llm-engine  `wisp-llm` sidecar binary: llama.cpp (llama-cpp-2, Metal on macOS), GBNF output;
                              built by src-tauri/build.rs and bundled via `bundle.externalBin`
+  crates/wisp-calendar    read-only calendars: ics.rs (RFC 5545 + RRULE), oauth.rs (PKCE loopback), google.rs,
+                             microsoft.rs (Graph), macos.rs (EventKit)
   crates/wisp-cloud       cloud backends (Claude SDK, OpenAI Responses, Gemini Interactions, compatible), redaction,
                              chatgpt.rs (PKCE, ID-token check, streamed Responses); ADR 0008
   crates/wisp-export      pure exports: MD/TXT/JSON/CSV/SRT/VTT, PDF (Typst, system fonts), DOCX (own OOXML writer), XLSX,

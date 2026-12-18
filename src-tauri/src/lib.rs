@@ -6,6 +6,7 @@
 //! See docs/ARCHITECTURE.md.
 
 mod audio_protocol;
+mod calendar;
 mod chatgpt;
 mod cloud;
 mod commands;
@@ -198,6 +199,7 @@ pub fn run() {
             }
             knowledge::index_all(app.handle());
             updates::spawn(app.handle().clone());
+            calendar::spawn(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -292,6 +294,15 @@ pub fn run() {
             commands::update_check,
             commands::update_install,
             commands::update_set_options,
+            commands::calendar_status,
+            commands::calendar_connect,
+            commands::calendar_add_link,
+            commands::calendar_remove,
+            commands::calendar_set_enabled,
+            commands::calendar_sync,
+            commands::calendar_upcoming,
+            commands::calendar_attendee_hints,
+            commands::calendar_join,
             commands::save_mcp_settings,
             commands::set_meeting_shared,
             commands::memory_overview,

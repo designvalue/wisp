@@ -20,6 +20,10 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - Exports say who recorded the meeting when your profile has a name.
 - Home greets you by name, and asks once if you'd like to add a profile.
 - **Updates.** Wisp checks for a new version once a day and shows “Update available” with what's new and an Install button. Turn on “Install updates automatically” in Settings → About Wisp to have it install by itself when you aren't recording or using the window. Updates are verified before they're installed, and Wisp never restarts during a recording.
+- **Calendars.** Connect your calendar in Settings → Calendars: the Mac Calendar app (which already includes any Google, Microsoft 365 or iCloud accounts you added to your Mac), a private calendar link (ICS), or, in builds set up for it, Sign in with Google or Microsoft. Read only, and off until you connect one.
+- Home shows today's and tomorrow's meetings, with Join, Prepare and Record.
+- Recordings started during a calendar event are named after it, and the "Record this call?" prompt says which meeting it is.
+- When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Security
 

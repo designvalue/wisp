@@ -1,5 +1,6 @@
 import { CheckSquare, Mic, UserRound, X } from "lucide-react";
 import { useState } from "react";
+import { UpcomingList } from "../calendar/UpcomingList";
 import { ProfileForm, skipProfile } from "../profile/ProfileForm";
 import { Button, ShortcutKeys, StatusBadge, inputCls } from "../../components/ui";
 import { formatDuration, timeLabel } from "../../lib/format";
@@ -90,6 +91,8 @@ export function HomePage() {
           </>
         )}
       </div>
+
+      <UpcomingList />
 
       <div className="mt-8 grid grid-cols-2 gap-3">
         <button
