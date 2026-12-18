@@ -43,6 +43,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ### Fixed
 
+- **Check now** in Settings → About Wisp no longer shows an error when no newer version has been published; it says Wisp is up to date. If the update server can't be reached, it says so plainly.
 - On Windows, Wisp now warns when the disk is nearly full and stops a recording before it runs out of space. The check never worked there before.
 
 ## [0.8.0] - 2026-12-18
