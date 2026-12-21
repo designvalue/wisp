@@ -17,15 +17,20 @@ fn plaintext_database_is_encrypted_in_place_with_search_intact() {
         semantic::register_vec();
         let conn = rusqlite::Connection::open(&path).unwrap();
         conn.pragma_update(None, "journal_mode", "WAL").unwrap();
+        // Close without folding the WAL back in, as after a crash: the writes
+        // stay in wisp.db-wal. (Leaking the connection instead would keep the
+        // file open, and Windows refuses to rename an open file.)
+        conn.set_db_config(rusqlite::config::DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true).unwrap();
         let d = Db::init(conn).unwrap();
         let m = d.create_meeting("Budget review", "manual", "completed").unwrap();
         d.replace_transcript(&m.id, &[], &[seg(0, "the marketing budget doubles")], "t").unwrap();
         let p = Passage { kind: "line".into(), ref_id: "x".into(), start_ms: Some(0), end_ms: Some(1), text: "budget".into() };
         d.save_index(&m.id, "m1", "s", &[(p, unit(0, 0.0))]).unwrap();
-        // Leave it open: the WAL still holds the writes when we start.
-        std::mem::forget(d);
+        drop(d);
         m.id
     };
+    let wal = dir.path().join("wisp.db-wal");
+    assert!(std::fs::metadata(&wal).map(|m| m.len() > 0).unwrap_or(false), "the writes are still in the WAL");
     assert_eq!(file_state(&path).unwrap(), FileState::Plain);
     assert!(encrypt_in_place(&path, &KEY).unwrap());
     assert_eq!(file_state(&path).unwrap(), FileState::Encrypted);
