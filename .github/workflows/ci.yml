@@ -59,6 +59,8 @@ jobs:
             note "Rust test failed" "$t — $msg"; found=1
           done < <(grep -E "^---- .* stdout ----$" clean.log | sed -E 's/^---- (.*) stdout ----$/\1/')
           while read -r e; do note "Rust tests error" "$e"; found=1; done < <(grep -E "^error(\[|:)|error: process didn't exit|STATUS_|exit code: 0x" clean.log | head -8)
+          # MSVC linker errors sit indented inside rustc's "note:" block; name the symbols.
+          while read -r e; do note "Linker error" "$e"; done < <(grep -oE "[^ ]+ ?: (fatal )?error LNK[0-9]+:.*" clean.log | sort -u | head -6)
           # Nothing recognisable: show the end of the log.
           if [ "$found" = 0 ]; then note "Rust tests: end of log" "$(tail -n 25 clean.log | tr '\n' ' ')"; fi
           exit 1
