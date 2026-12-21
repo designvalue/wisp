@@ -1,9 +1,10 @@
-import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
+import { AtSign, Brain, Check, ChevronDown, Cloud, FileText, KeyRound, Languages, Loader2, MessageCircle, Phone, ShieldQuestion, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button, Section, Segmented, SettingRow, Switch } from "../../components/ui";
+import clsx from "clsx";
+import { Button, PageHero, Section, SettingRow, Switch } from "../../components/ui";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
-import type { ChatGptStatus, CloudSettings as Settings, CloudTask, CloudView, McpInfo, ProviderConfig } from "../../types";
+import type { ChatGptStatus, CloudSettings as Settings, CloudTask, CloudView, ProviderConfig } from "../../types";
 
 const PROVIDER: Record<string, { name: string; keyHint: string; modelHint: string }> = {
   anthropic: { name: "Claude (Anthropic)", keyHint: "From console.anthropic.com → API keys", modelHint: "claude-opus-5-5" },
@@ -13,25 +14,23 @@ const PROVIDER: Record<string, { name: string; keyHint: string; modelHint: strin
   chatgpt: { name: "ChatGPT plan", keyHint: "", modelHint: "chosen after sign-in" },
 };
 
-const TASKS: { task: CloudTask; label: string }[] = [
-  { task: "summary", label: "Summaries" },
-  { task: "translate", label: "Translation" },
-  { task: "ask", label: "Ask AI" },
-  { task: "memory", label: "Memory suggestions" },
+const TASKS: { task: CloudTask; label: string; icon: React.ReactNode }[] = [
+  { task: "summary", label: "Summaries", icon: <FileText size={17} /> },
+  { task: "translate", label: "Translation", icon: <Languages size={17} /> },
+  { task: "ask", label: "Ask Wisp AI", icon: <MessageCircle size={17} /> },
+  { task: "memory", label: "Memory suggestions", icon: <Brain size={17} /> },
 ];
 
 /**
- * Optional cloud AI with the user's own keys, and the MCP server (PRD §27).
- * Everything here is off by default; Wisp AI on this computer stays the default.
+ * Settings → Online models (PRD §27): optional cloud AI with the user's own
+ * accounts. Off by default; Wisp AI on this computer stays the default.
  */
 export function CloudSettings() {
   const toast = useApp((s) => s.toast);
   const [view, setView] = useState<CloudView | null>(null);
-  const [mcp, setMcp] = useState<McpInfo | null>(null);
 
   useEffect(() => {
     ipc.cloudSettings().then(setView).catch((e) => toast(errorMessage(e)));
-    ipc.mcpInfo().then(setMcp).catch((e) => toast(errorMessage(e)));
   }, [toast]);
 
   if (!view) return null;
@@ -45,34 +44,44 @@ export function CloudSettings() {
   };
   const usable = s.providers.filter((p) => view.keys.includes(p.id) || (p.kind === "compatible" && p.baseUrl.trim()));
   const updateProvider = (p: ProviderConfig) => save({ ...s, providers: s.providers.map((x) => (x.id === p.id ? p : x)) });
+  const online = TASKS.filter(({ task }) => s.routes[task] !== "local").length;
 
   return (
-    <div id="settings-cloud" className="space-y-10">
-      <Section
-        title="Online AI (optional)"
-        description="Off unless you turn it on. Connect your own Claude, OpenAI or Gemini account for some tasks. Only text is sent, never audio, and Wisp asks before sending each meeting."
+    <>
+      <PageHero
+        icon={<Cloud size={26} />}
+        tone={s.enabled ? "accent" : "neutral"}
+        title={s.enabled ? "Online models are on" : "Everything runs on this computer"}
+        action={<Switch checked={s.enabled} onChange={(v) => save({ ...s, enabled: v })} label="Use online models" />}
       >
-        <SettingRow title="Use online AI" hint="Off: everything runs on this computer.">
-          <Switch checked={s.enabled} onChange={(v) => save({ ...s, enabled: v })} label="Use online AI" />
-        </SettingRow>
-        {s.enabled && (
-          <>
-            <div className="mt-2 space-y-2">
+        {s.enabled
+          ? `${online === 0 ? "No task uses them yet." : `${online} of ${TASKS.length} tasks use them.`} Only text is sent, never audio, and Wisp asks before sending each meeting.`
+          : "Turn on to use your own Claude, OpenAI or Gemini account for some tasks. Off: Wisp AI does everything here."}
+      </PageHero>
+
+      {s.enabled && (
+        <>
+          <Section plain title="Your accounts" description="Keys are kept in the system keychain. Wisp has no charges of its own.">
+            <div className="space-y-3">
               {s.providers.filter((p) => p.id === "chatgpt").map((p) => (
                 <ChatGptCard key={p.id} p={p} onChange={updateProvider} onSignedIn={() => ipc.cloudSettings().then(setView)} />
               ))}
-              {s.providers.filter((p) => p.id !== "chatgpt").map((p) => (
-                <ProviderCard key={p.id} p={p} hasKey={view.keys.includes(p.id)} onChange={updateProvider} onKeys={setView} />
-              ))}
+              <div className="grid grid-cols-2 gap-3">
+                {s.providers.filter((p) => p.id !== "chatgpt").map((p) => (
+                  <ProviderCard key={p.id} p={p} hasKey={view.keys.includes(p.id)} onChange={updateProvider} onKeys={setView} />
+                ))}
+              </div>
             </div>
-            <div className="mt-5 pb-1 text-[12.5px] font-medium text-ink-3">Where each task runs</div>
-            {TASKS.map(({ task, label }) => (
-              <SettingRow key={task} title={label}>
+          </Section>
+
+          <Section title="Where each task runs" description="Anything left on Wisp AI never leaves this computer.">
+            {TASKS.map(({ task, label, icon }) => (
+              <SettingRow key={task} icon={icon} title={label}>
                 <select
                   aria-label={`${label} runs on`}
                   value={s.routes[task]}
                   onChange={(e) => save({ ...s, routes: { ...s.routes, [task]: e.target.value } })}
-                  className="h-8 rounded-lg border border-line bg-canvas px-2 text-[13px]"
+                  className="h-9 max-w-[240px] rounded-lg border border-line bg-canvas px-2.5 text-[13px]"
                 >
                   <option value="local">Wisp AI on this computer</option>
                   {usable.map((p) => (
@@ -83,17 +92,19 @@ export function CloudSettings() {
                 </select>
               </SettingRow>
             ))}
-            <div className="mt-5 pb-1 text-[12.5px] font-medium text-ink-3">Hide before sending</div>
-            <SettingRow title="Email addresses">
+          </Section>
+
+          <Section title="Hide before sending" description="Wisp replaces these in the text it sends and puts them back in the answer.">
+            <SettingRow icon={<AtSign size={17} />} title="Email addresses">
               <Switch checked={s.redact.emails} onChange={(v) => save({ ...s, redact: { ...s.redact, emails: v } })} label="Hide email addresses" />
             </SettingRow>
-            <SettingRow title="Phone numbers">
+            <SettingRow icon={<Phone size={17} />} title="Phone numbers">
               <Switch checked={s.redact.phones} onChange={(v) => save({ ...s, redact: { ...s.redact, phones: v } })} label="Hide phone numbers" />
             </SettingRow>
-            <SettingRow title="Speaker names" hint="Names you gave speakers become “person 1”, “person 2”… and are put back in the answer.">
+            <SettingRow icon={<UserRound size={17} />} title="Speaker names" hint="Names you gave speakers become “person 1”, “person 2”…">
               <Switch checked={s.redact.names} onChange={(v) => save({ ...s, redact: { ...s.redact, names: v } })} label="Hide speaker names" />
             </SettingRow>
-            <SettingRow title="Meeting approvals" hint="Wisp asks again before sending any meeting.">
+            <SettingRow icon={<ShieldQuestion size={17} />} title="Meeting approvals" hint="Wisp asks again before sending any meeting.">
               <Button
                 size="sm"
                 onClick={() =>
@@ -106,11 +117,10 @@ export function CloudSettings() {
                 Forget all
               </Button>
             </SettingRow>
-          </>
-        )}
-      </Section>
-      {mcp && <McpSection info={mcp} onChange={setMcp} />}
-    </div>
+          </Section>
+        </>
+      )}
+    </>
   );
 }
 
@@ -157,10 +167,11 @@ function ChatGptCard({ p, onChange, onSignedIn }: { p: ProviderConfig; onChange:
   const manage = () => ipc.chatgptManageUsage().catch((e) => toast(errorMessage(e)));
 
   return (
-    <div className="rounded-xl border border-line px-4 py-3 text-[13px]">
+    <div className="rounded-2xl border border-line bg-panel p-5 text-[13px]">
       <div className="flex items-center gap-2">
-        <span className="text-[13.5px] font-medium">Use your ChatGPT plan</span>
-        <span className="ml-auto text-[12px] text-ink-3">{status?.signedIn ? status.email ?? "Signed in" : "Not signed in"}</span>
+        <span className="text-[14px] font-medium">Use your ChatGPT plan</span>
+        <span className="flex-1" />
+        <StatusChip on={!!status?.signedIn} label={status?.signedIn ? status.email ?? "Signed in" : "Not signed in"} />
       </div>
       <p className="mt-1 text-ink-3">
         Complete AI tasks you send to ChatGPT with usage included in your ChatGPT plan or credits balance. Wisp has no charges of its own.
@@ -275,11 +286,19 @@ function ProviderCard({
   const ready = hasKey || (p.kind === "compatible" && p.baseUrl.trim());
 
   return (
-    <div className="rounded-xl border border-line px-4 py-3">
-      <button className="flex w-full items-center gap-2 text-left text-[13.5px]" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <KeyRound size={14} className="text-ink-3" />
-        <span className="font-medium">{info.name}</span>
-        <span className="ml-auto text-[12px] text-ink-3">{ready ? (p.model || info.modelHint) : "Not set up"}</span>
+    <div className={clsx("rounded-2xl border border-line bg-panel p-4", open && "col-span-2")}>
+      <button className="flex w-full items-start gap-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sunken text-ink-2">
+          <KeyRound size={16} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-medium">{info.name}</span>
+          <span className="mt-1 flex min-w-0 items-center gap-2">
+            <StatusChip on={!!ready} label={ready ? "Connected" : "Not set up"} />
+            {ready && <span className="truncate text-[12px] text-ink-3">{p.model || info.modelHint}</span>}
+          </span>
+        </span>
+        <ChevronDown size={15} className={clsx("mt-1 text-ink-3 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <div className="mt-3 space-y-2 text-[13px]">
@@ -355,64 +374,16 @@ function ProviderCard({
   );
 }
 
-function McpSection({ info, onChange }: { info: McpInfo; onChange: (i: McpInfo) => void }) {
-  const toast = useApp((s) => s.toast);
-  const [copied, setCopied] = useState(false);
-  const s = info.settings;
-  const save = (next: McpInfo["settings"]) =>
-    ipc
-      .saveMcpSettings(next)
-      .then(onChange)
-      .catch((e) => toast(errorMessage(e)));
-  const snippet = JSON.stringify({ mcpServers: { wisp: { command: info.command, args: info.args } } }, null, 2);
-
+function StatusChip({ on, label }: { on: boolean; label: string }) {
   return (
-    <Section
-      title="AI apps on this computer"
-      description="Let apps like Claude Desktop read the meetings you share with them. Off unless you turn it on; audio is never shared."
-    >
-      <SettingRow title="Allow AI apps" hint="Each use is listed in Settings → Privacy.">
-        <Switch checked={s.enabled} onChange={(v) => save({ ...s, enabled: v })} label="Allow AI apps" />
-      </SettingRow>
-      {s.enabled && (
-        <>
-          <SettingRow
-            title="Which meetings"
-            hint={s.scope === "shared" ? `Only meetings you share from the meeting page (${info.shared.length} now).` : "Every meeting that isn't archived."}
-          >
-            <Segmented<"shared" | "all">
-              label="Which meetings"
-              value={s.scope}
-              onChange={(v) => save({ ...s, scope: v })}
-              options={[
-                { label: "Shared only", value: "shared" },
-                { label: "All", value: "all" },
-              ]}
-            />
-          </SettingRow>
-          <SettingRow title="Let them save summaries" hint="Saved as suggestions you review; Wisp checks them against the transcript and never replaces your edits.">
-            <Switch checked={s.write} onChange={(v) => save({ ...s, write: v })} label="Let AI apps save summaries" />
-          </SettingRow>
-          <div className="mt-3 text-[13px]">
-            <div className="flex items-center justify-between">
-              <span className="text-ink-3">Add this to the AI app’s MCP settings</span>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  navigator.clipboard.writeText(snippet).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1500);
-                  })
-                }
-              >
-                {copied ? <Check size={13} /> : <Copy size={13} />} Copy
-              </Button>
-            </div>
-            <pre className="mt-1 overflow-x-auto rounded-lg bg-panel px-3 py-2 text-[12px] leading-snug">{snippet}</pre>
-          </div>
-        </>
+    <span
+      className={clsx(
+        "inline-flex max-w-[180px] shrink-0 items-center gap-1.5 truncate rounded-full px-2 py-0.5 text-[11.5px]",
+        on ? "bg-ok/10 text-ok" : "bg-sunken text-ink-3",
       )}
-    </Section>
+    >
+      <span className={clsx("h-1.5 w-1.5 rounded-full", on ? "bg-ok" : "bg-ink-3")} />
+      {label}
+    </span>
   );
 }

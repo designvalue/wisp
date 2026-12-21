@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, FileText, Scale } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Code, FileText, Globe, Scale } from "lucide-react";
 import { useEffect, useState } from "react";
 import wispIcon from "../../assets/wisp-icon.png";
 import { errorMessage, ipc } from "../../services/ipc";
@@ -18,6 +18,7 @@ const CREDITS: { part: string; what: string; by: string; license: string }[] = [
 /** Settings → About Wisp: what it is, who made it, and what it's built on. */
 export function AboutPage() {
   const { navigate, toast } = useApp();
+  const open = (site: "designvalue" | "github") => ipc.openWebsite(site).catch((e) => toast(errorMessage(e)));
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
     ipc.systemInfo().then((s) => setVersion(s.appVersion)).catch(() => {});
@@ -50,20 +51,19 @@ export function AboutPage() {
         </div>
       </section>
 
-      <button
-        onClick={() => ipc.openWebsite("designvalue").catch((e) => toast(errorMessage(e)))}
-        className="group flex w-full items-center gap-5 rounded-3xl border border-line bg-panel p-6 text-left transition-colors hover:bg-sunken/60"
-      >
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink font-display text-[20px] text-canvas">
-          dv
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[12.5px] text-ink-3">Designed and built by</span>
-          <span className="block font-display text-[22px] leading-tight tracking-tight">Design Value</span>
-          <span className="mt-0.5 block text-[13px] text-ink-2">designvalue.co</span>
-        </span>
-        <ArrowUpRight size={18} className="text-ink-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-      </button>
+      <section className="rounded-3xl border border-line bg-panel p-6">
+        <div className="flex items-center gap-5">
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink font-display text-[20px] text-canvas">dv</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] text-ink-3">Designed and built by</span>
+            <span className="block font-display text-[22px] leading-tight tracking-tight">Design Value</span>
+          </span>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4">
+          <LinkTile icon={<Globe size={16} />} title="Website" sub="designvalue.co" onClick={() => open("designvalue")} />
+          <LinkTile icon={<Code size={16} />} title="Source code" sub="github.com/designvalue/wisp" onClick={() => open("github")} />
+        </div>
+      </section>
 
       <section>
         <h2 className="text-[14px] font-medium text-ink-2">Built on open source</h2>
@@ -90,5 +90,18 @@ export function AboutPage() {
         </button>
       </section>
     </>
+  );
+}
+
+function LinkTile({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="group flex items-center gap-3 rounded-2xl border border-line bg-canvas px-4 py-3 text-left hover:bg-sunken/60">
+      <span className="text-ink-2">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px]">{title}</span>
+        <span className="block truncate text-[12px] text-ink-3">{sub}</span>
+      </span>
+      <ArrowUpRight size={15} className="text-ink-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </button>
   );
 }

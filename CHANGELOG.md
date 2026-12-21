@@ -36,6 +36,9 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Changed
+- **Online AI is now two pages.** Settings → Online models is where you connect your own Claude, OpenAI or Gemini account and choose which tasks use it. Settings → MCP & connectors lets AI apps like Claude Desktop, Claude Code or Cursor read the meetings you choose, with setup steps for each app.
+- **Redesigned Recording, Transcripts, AI notes and Privacy pages.** Each one starts with where things stand, and choices like “When a call starts” and Performance are now cards you click.
+- **About Wisp** links to the Design Value website and to Wisp’s source code on GitHub.
 - **Settings → General now includes your profile.** Edit your name, role, team, email and picture right on the page; changes save as you go. Pick the theme from small previews.
 - **Settings → Updates** is its own page: whether Wisp is up to date, Check now or Install, and how updates happen.
 - **A new About Wisp page**, with credits for the open-source projects Wisp is built on. Wisp is designed and built by Design Value (designvalue.co).

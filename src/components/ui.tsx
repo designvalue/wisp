@@ -287,3 +287,99 @@ export function MoreOptions({ children, open: startOpen = false, label = "More o
     </div>
   );
 }
+
+/**
+ * The card at the top of a Settings page: where things stand, in one line,
+ * with the page's main switch or button on the right.
+ */
+export function PageHero({
+  icon,
+  tone = "neutral",
+  title,
+  children,
+  action,
+  footer,
+}: {
+  icon: ReactNode;
+  tone?: "neutral" | "accent" | "ok" | "warn";
+  title: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <section className="rounded-3xl border border-line bg-panel p-6">
+      <div className="flex items-center gap-5">
+        <span
+          className={clsx(
+            "inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl",
+            tone === "neutral" && "bg-sunken text-ink-2",
+            tone === "accent" && "bg-accent/15 text-accent",
+            tone === "ok" && "bg-ok/12 text-ok",
+            tone === "warn" && "bg-rec/10 text-rec",
+          )}
+        >
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-[24px] leading-tight tracking-tight">{title}</h2>
+          {children && <div className="mt-1 text-[13px] leading-relaxed text-ink-2">{children}</div>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
+      {footer && <div className="mt-5 border-t border-line pt-4">{footer}</div>}
+    </section>
+  );
+}
+
+/** A choice shown as cards you click (a radio group), each with a line of explanation. */
+export function ChoiceCards<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  columns = 2,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; hint: string; icon?: ReactNode }[];
+  onChange: (v: T) => void;
+  columns?: 2 | 3 | 4;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={clsx("grid gap-3", columns === 2 && "grid-cols-2", columns === 3 && "grid-cols-3", columns === 4 && "grid-cols-4")}
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={String(o.value)}
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.value)}
+            className={clsx(
+              "relative flex flex-col justify-start rounded-2xl border bg-panel p-4 text-left transition-colors",
+              on ? "border-accent ring-2 ring-accent/25" : "border-line hover:border-ink-3",
+            )}
+          >
+            <span className="flex items-center gap-2 text-[14px]">
+              {o.icon && <span className={on ? "text-accent" : "text-ink-3"}>{o.icon}</span>}
+              <span className={on ? "font-medium" : ""}>{o.label}</span>
+            </span>
+            <span className="mt-1.5 block text-[12.5px] leading-snug text-ink-3">{o.hint}</span>
+            <span
+              aria-hidden
+              className={clsx(
+                "absolute right-3.5 top-3.5 h-4 w-4 rounded-full border",
+                on ? "border-[5px] border-accent bg-canvas" : "border-line bg-canvas",
+              )}
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}

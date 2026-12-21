@@ -1132,6 +1132,7 @@ pub fn reveal_data_folder(state: State<'_, AppState>) -> AppResult<()> {
 pub fn open_website(site: String) -> AppResult<()> {
     let url = match site.as_str() {
         "designvalue" => "https://designvalue.co",
+        "github" => "https://github.com/designvalue/wisp",
         _ => return Err(AppError::msg("unknown page")),
     };
     crate::calendar::open_in_browser(url).map_err(AppError::msg)

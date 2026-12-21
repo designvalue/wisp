@@ -1,3 +1,4 @@
+import { Fingerprint } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SettingRow, Switch } from "../../components/ui";
 import { errorMessage, ipc } from "../../services/ipc";
@@ -32,6 +33,7 @@ export function SignInSetting() {
     <div>
       <SettingRow
         htmlFor="require-login"
+        icon={<Fingerprint size={17} />}
         title="Sign in when Wisp opens"
         hint={
           status.available

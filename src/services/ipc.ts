@@ -232,7 +232,7 @@ export const ipc = {
   /** Opens a fixed page in the browser: the full guide, or Google's or Microsoft's console. */
   calendarOpenGuide: (page: "guide" | "google" | "microsoft") => invoke<void>("calendar_open_guide", { page }),
   /** One of Wisp's fixed web pages, in the browser. */
-  openWebsite: (site: "designvalue") => invoke<void>("open_website", { site }),
+  openWebsite: (site: "designvalue" | "github") => invoke<void>("open_website", { site }),
   /** Wisp's data folder in Finder / Explorer. */
   revealDataFolder: () => invoke<void>("reveal_data_folder"),
   calendarAttendeeHints: (meetingId: string) => invoke<string[]>("calendar_attendee_hints", { meetingId }),

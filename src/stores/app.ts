@@ -29,6 +29,7 @@ export type SettingsSection =
   | "transcription"
   | "ai"
   | "cloud"
+  | "mcp"
   | "privacy"
   | "storage"
   | "updates"

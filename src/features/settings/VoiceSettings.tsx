@@ -55,7 +55,7 @@ export function VoiceSettings() {
       description="When you name a speaker, Wisp keeps a voiceprint of them on this computer, encrypted with your meetings, and names them in later meetings. It never leaves this computer, and recognised names are marked so you can correct them."
     >
       <SettingRow
-        icon={<AudioLines size={15} />}
+        icon={<AudioLines size={17} />}
         title="Recognise people you’ve named"
         hint="Off: Wisp neither remembers new voices nor names anyone by voice."
       >

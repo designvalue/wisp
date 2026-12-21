@@ -9,6 +9,7 @@ import {
   Info,
   LogOut,
   Mic,
+  Plug,
   ShieldCheck,
   SlidersHorizontal,
   RefreshCw,
@@ -39,7 +40,13 @@ export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
       { id: "recording", label: "Recording", icon: Mic },
       { id: "transcription", label: "Transcripts", icon: AudioLines },
       { id: "ai", label: "AI notes", icon: Sparkles },
-      { id: "cloud", label: "Online AI", icon: Cloud },
+    ],
+  },
+  {
+    group: "Connections",
+    items: [
+      { id: "cloud", label: "Online models", icon: Cloud },
+      { id: "mcp", label: "MCP & connectors", icon: Plug },
     ],
   },
   {
