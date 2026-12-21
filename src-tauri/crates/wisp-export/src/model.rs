@@ -62,6 +62,9 @@ pub struct Intel {
     pub blockers: Vec<Note>,
     pub open_questions: Vec<Note>,
     pub follow_ups: Vec<Note>,
+    /// The user's edited version of the summary (Markdown), if any. It
+    /// replaces the generated overview, decisions and notes in exports.
+    pub document: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

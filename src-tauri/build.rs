@@ -160,6 +160,8 @@ const COMMANDS: &[&str] = &[
     "calendar_set_app",
     "calendar_clear_app",
     "calendar_open_guide",
+    "open_website",
+    "reveal_data_folder",
     "save_mcp_settings",
     "set_meeting_shared",
     "memory_overview",

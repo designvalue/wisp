@@ -20,7 +20,7 @@ Forward-only, tracked in `PRAGMA user_version`
 (`crates/wisp-storage/src/migrations.rs`). Append a new SQL string to
 `MIGRATIONS`; never edit one that has shipped. Each runs in a transaction.
 
-## Entities (schema v13)
+## Entities (schema v14)
 
 | Table | Purpose |
 |---|---|
@@ -31,7 +31,7 @@ Forward-only, tracked in `PRAGMA user_version`
 | `voices` | Voices the user named, to recognise them in later meetings (ADR 0014): `name` (unique, case-insensitive), `embedding`, `samples` (times named), timestamps (v12) |
 | `transcript_segments` | Timestamped speech per channel with language, confidence, `overlap`, model revision (`live:<model>` for live drafts), `edited` (v2, user corrections) and `translated_text` (machine translation into `meetings.translation_language`; cleared when the line is edited). Replaced atomically with speakers on re-transcription |
 | `notes` | One Markdown body per meeting, user-authored |
-| `summaries` | `MeetingIntel` schema 1.0 JSON payload + provider, model id, prompt version; newest five kept per meeting. The user can edit the payload in place; it then carries `"edited": true`, and no automatic summary replaces it |
+| `summaries` | `MeetingIntel` schema 1.0 JSON payload + provider, model id, prompt version; newest five kept per meeting. The user can edit it as a document: `payload.document` (Markdown) plus `"edited": true`; no automatic summary replaces it, and search (v14 `search_summary_au` trigger) and exports use the document |
 | `decisions` | `status` confirmed (agreed) / suggested (proposed), `origin` ai/user, evidence segment ids |
 | `action_items` | Manual (`origin = user`, confirmed) or AI suggestions (`origin = ai`, `confirmed = 0` until the user confirms); evidence segment ids |
 | `tags`, `meeting_tags` | Organization |

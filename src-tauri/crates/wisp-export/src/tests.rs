@@ -347,3 +347,14 @@ fn footer_names_who_recorded_when_set() {
     m.recorded_by = Some("Priya Raman <priya@example.com>".into());
     assert!(md(&m).contains("Recorded by Priya Raman <priya@example.com>. Made on this computer by Wisp."));
 }
+
+#[test]
+fn an_edited_summary_is_exported_as_written() {
+    let mut m = meeting();
+    m.intel.as_mut().unwrap().document = Some("Short recap.\n\n## Next steps\n- [ ] Send the deck\n- Call Tom\n".into());
+    let md = doc::to_markdown(&doc::summary(&m));
+    assert!(md.contains("Short recap."), "{md}");
+    assert!(md.contains("## Next steps"), "{md}");
+    assert!(md.contains("☐ Send the deck"), "{md}");
+    assert!(!md.contains("## Topics"), "the generated sections give way to the edited version: {md}");
+}

@@ -66,11 +66,18 @@ export function AskDock({ meetingId }: { meetingId: string }) {
   const whereText = where === "local" ? "on this computer" : `by ${PROVIDER_NAMES[where] ?? where}`;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-10 pb-3 pt-10">
+    <div
+      className={clsx(
+        "pointer-events-none absolute inset-x-0 bottom-0 z-20 px-10 pb-3",
+        open ? "bg-gradient-to-t from-canvas via-canvas/90 to-transparent pt-10" : "pt-4",
+      )}
+    >
       <div
         ref={box}
         className={clsx(
-          "pointer-events-auto mx-auto flex max-w-[880px] flex-col overflow-hidden rounded-[22px] border bg-panel transition-shadow",
+          // A short pill until clicked; then the full width, with the chat above.
+          "pointer-events-auto mx-auto flex flex-col overflow-hidden border bg-panel transition-[max-width,box-shadow,border-radius] duration-200 ease-out",
+          open ? "max-w-[880px] rounded-[22px]" : "max-w-[340px] rounded-full",
           open ? "border-line shadow-[0_18px_50px_-18px_rgb(0_0_0/0.45)]" : "border-line shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]",
         )}
       >
@@ -130,7 +137,7 @@ export function AskDock({ meetingId }: { meetingId: string }) {
             e.preventDefault();
             ask(question);
           }}
-          className="flex items-center gap-2 py-2 pl-5 pr-2"
+          className={clsx("flex items-center gap-2 pr-2", open ? "py-2 pl-5" : "py-1 pl-4")}
         >
           <input
             ref={input}
@@ -138,21 +145,31 @@ export function AskDock({ meetingId }: { meetingId: string }) {
             maxLength={1000}
             onChange={(e) => setQuestion(e.target.value)}
             onFocus={() => setOpen(true)}
-            placeholder="Ask anything"
+            placeholder={open ? "Ask anything" : "Ask anything about this meeting"}
             aria-label="Ask Wisp AI about this meeting"
-            className="h-10 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-ink-3 focus:outline-none"
+            className={clsx(
+              "min-w-0 flex-1 bg-transparent placeholder:text-ink-3 focus:outline-none",
+              open ? "h-10 text-[15px]" : "h-8 text-[14px]",
+            )}
           />
           <button
             type="submit"
             aria-label="Ask"
             disabled={busy || !question.trim()}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-canvas hover:opacity-90 disabled:opacity-25"
+            className={clsx(
+              "inline-flex shrink-0 items-center justify-center rounded-full bg-ink text-canvas hover:opacity-90 disabled:opacity-25",
+              open ? "h-9 w-9" : "h-7 w-7",
+            )}
           >
             {busy ? <Loader2 size={15} className="animate-spin" /> : <ArrowUp size={16} />}
           </button>
         </form>
       </div>
-      <p className="mt-1.5 text-center text-[11px] text-ink-3">Answers come only from this meeting, written {whereText}. Wisp AI can make mistakes.</p>
+      {open && (
+        <p className="mt-1.5 text-center text-[11px] text-ink-3">
+          Answers come only from this meeting, written {whereText}. Wisp AI can make mistakes.
+        </p>
+      )}
     </div>
   );
 }

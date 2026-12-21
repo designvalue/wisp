@@ -57,7 +57,7 @@ function MeetingList() {
     clsx("h-8 rounded-lg px-2.5 text-[13px]", active ? "bg-sunken font-medium" : "text-ink-2 hover:bg-sunken/70");
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-10">
+    <div className="mx-auto max-w-3xl px-8 pb-10 pt-2">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[30px] leading-tight tracking-tight">Meetings</h1>
         <button

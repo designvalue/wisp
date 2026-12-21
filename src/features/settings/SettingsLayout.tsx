@@ -11,8 +11,8 @@ import {
   Mic,
   ShieldCheck,
   SlidersHorizontal,
+  RefreshCw,
   Sparkles,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -30,7 +30,6 @@ export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
   {
     items: [
       { id: "general", label: "General", icon: SlidersHorizontal },
-      { id: "profile", label: "Profile", icon: UserRound },
       { id: "calendars", label: "Calendars", icon: CalendarDays },
     ],
   },
@@ -48,6 +47,12 @@ export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
     items: [
       { id: "privacy", label: "Privacy", icon: ShieldCheck },
       { id: "storage", label: "Storage", icon: HardDrive },
+    ],
+  },
+  {
+    group: "Wisp",
+    items: [
+      { id: "updates", label: "Updates", icon: RefreshCw },
       { id: "about", label: "About Wisp", icon: Info },
     ],
   },
@@ -55,7 +60,12 @@ export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
 
 /** The page Settings is showing: release notes and licenses belong to About. */
 export function useSettingsSection(): SettingsSection {
-  return useApp((s) => (s.route.name === "settings" ? (s.route.section ?? "general") : "about"));
+  // Profile is part of General now; old links to it land there.
+  return useApp((s) => {
+    if (s.route.name !== "settings") return s.route.name === "releases" ? "updates" : "about";
+    const section = s.route.section ?? "general";
+    return section === "profile" ? "general" : section;
+  });
 }
 
 /** Settings' own sidebar: you at the top, the pages, and Sign out at the foot. */
@@ -75,7 +85,7 @@ export function SettingsSidebar() {
       <div data-tauri-drag-region className="h-12 shrink-0" />
 
       <button
-        onClick={() => navigate({ name: "settings", section: "profile" })}
+        onClick={() => navigate({ name: "settings", section: "general" })}
         className="mx-2.5 flex flex-col items-center rounded-xl px-3 pb-4 pt-1 text-center transition-colors hover:bg-sunken/60"
       >
         <Avatar profile={profile} size={44} />

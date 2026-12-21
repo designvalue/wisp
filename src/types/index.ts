@@ -292,6 +292,8 @@ export interface IntelPayload {
   follow_ups: IntelNote[];
   /** True once the user has edited this summary. */
   edited?: boolean;
+  /** Your edited version of the summary, as Markdown (Editor.js). */
+  document?: string;
   model_metadata: {
     provider: string;
     model_id: string;
@@ -864,6 +866,10 @@ export interface DataLocation {
   defaultPath: string;
   isDefault: boolean;
   usedBytes: number;
+  /** Of usedBytes: recordings, downloaded models, the meetings database. */
+  recordingsBytes: number;
+  modelsBytes: number;
+  databaseBytes: number;
   freeBytes: number | null;
   /** Why the last move didn't happen. */
   lastError: string | null;

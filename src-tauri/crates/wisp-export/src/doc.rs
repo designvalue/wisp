@@ -128,7 +128,63 @@ pub fn transcript(m: &MeetingExport, opts: &Options) -> Doc {
     }
 }
 
+/// The user's edited summary, if any: its Markdown as sections.
+fn edited(m: &MeetingExport) -> Option<&str> {
+    m.intel.as_ref().and_then(|i| i.document.as_deref()).filter(|d| !d.trim().is_empty())
+}
+
+/// Markdown (headings, paragraphs, lists, quotes) as document sections.
+/// The first heading-less part is the "Summary" section.
+pub fn markdown_sections(md: &str) -> Vec<Section> {
+    let mut out: Vec<Section> = vec![section("Summary", Vec::new())];
+    let mut para: Vec<String> = Vec::new();
+    let mut bullets: Vec<String> = Vec::new();
+    fn flush(out: &mut [Section], para: &mut Vec<String>, bullets: &mut Vec<String>) {
+        let last = out.last_mut().expect("never empty");
+        if !para.is_empty() {
+            last.blocks.push(Block::Para { text: para.join(" ") });
+            para.clear();
+        }
+        if !bullets.is_empty() {
+            last.blocks.push(Block::Bullets { items: std::mem::take(bullets) });
+        }
+    }
+    let plain = |s: &str| s.replace("**", "").replace("==", "").replace('`', "");
+    for line in md.lines() {
+        let t = line.trim();
+        if t.is_empty() || t.chars().all(|c| c == '-' || c == '*' || c == '_') && t.len() >= 3 {
+            flush(&mut out, &mut para, &mut bullets);
+        } else if let Some(h) = t.strip_prefix('#') {
+            flush(&mut out, &mut para, &mut bullets);
+            out.push(section(h.trim_start_matches('#').trim(), Vec::new()));
+        } else if let Some(item) = t
+            .strip_prefix("- [ ] ")
+            .map(|x| format!("☐ {x}"))
+            .or_else(|| t.strip_prefix("- [x] ").map(|x| format!("☑ {x}")))
+            .or_else(|| t.strip_prefix("- ").or_else(|| t.strip_prefix("* ")).map(String::from))
+            .or_else(|| t.split_once(". ").filter(|(n, _)| n.chars().all(|c| c.is_ascii_digit())).map(|(_, x)| x.to_string()))
+        {
+            if !para.is_empty() {
+                flush(&mut out, &mut para, &mut Vec::new());
+            }
+            let depth = (line.len() - line.trim_start().len()) / 2;
+            bullets.push(format!("{}{}", "    ".repeat(depth), plain(&item)));
+        } else {
+            if !bullets.is_empty() {
+                flush(&mut out, &mut Vec::new(), &mut bullets);
+            }
+            para.push(plain(t.trim_start_matches('>').trim()));
+        }
+    }
+    flush(&mut out, &mut para, &mut bullets);
+    out.retain(|s| !s.blocks.is_empty());
+    out
+}
+
 fn summary_sections(m: &MeetingExport) -> Vec<Section> {
+    if let Some(d) = edited(m) {
+        return markdown_sections(d);
+    }
     let mut out = Vec::new();
     match &m.intel {
         Some(i) if !i.summary.trim().is_empty() => out.push(section("Summary", vec![Block::Para { text: i.summary.clone() }])),
@@ -219,6 +275,11 @@ fn notes_list(m: &MeetingExport, heading: &str, items: &[crate::model::Note]) ->
 
 pub fn summary(m: &MeetingExport) -> Doc {
     let mut sections = summary_sections(m);
+    if edited(m).is_some() {
+        // The edited version already has the decisions and notes as written.
+        sections.push(actions_section(m));
+        return Doc { title: m.title.clone(), subtitle: subtitle(m), sections, footer: footer(m, FOOTER) };
+    }
     if let Some(i) = &m.intel {
         if !i.topics.is_empty() {
             sections.push(section(
@@ -252,6 +313,10 @@ pub fn minutes(m: &MeetingExport) -> Doc {
     ));
     let mut sections = vec![section("Meeting details", vec![Block::Bullets { items: details }])];
     sections.extend(summary_sections(m));
+    if edited(m).is_some() {
+        sections.push(actions_section(m));
+        return Doc { title: format!("Minutes — {}", m.title), subtitle: m.date_label.clone(), sections, footer: footer(m, FOOTER) };
+    }
     sections.push(decisions_section(m));
     sections.push(actions_section(m));
     if let Some(i) = &m.intel {

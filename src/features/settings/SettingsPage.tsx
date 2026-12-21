@@ -1,29 +1,18 @@
-import {
-  AudioLines,
-  Bell,
-  Check,
-  ChevronRight,
-  Clock,
-  Info,
-  Palette,
-  Power,
-  Scale,
-} from "lucide-react";
+import { AudioLines, Check, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Keys, MoreOptions, Section, Segmented, SettingRow, ShortcutKeys, Switch } from "../../components/ui";
-import { formatBytes } from "../../lib/format";
+import { MoreOptions, Section, Segmented, SettingRow, Switch } from "../../components/ui";
 import { errorMessage, ipc } from "../../services/ipc";
-import { useApp, type Theme } from "../../stores/app";
+import { useApp } from "../../stores/app";
 import type { EncryptionStatus, Settings, SystemInfo } from "../../types";
 import { AudioSetup } from "../audio/AudioSetup";
-import { RELEASES } from "../releases/ReleaseNotes";
-import { ProfileForm } from "../profile/ProfileForm";
-import { UpdateSettings } from "../updates/UpdateSettings";
+import { UpdatesPage } from "../updates/UpdatesPage";
+import { AboutPage } from "./AboutPage";
+import { GeneralSettings } from "./GeneralSettings";
+import { StoragePage } from "./StoragePage";
 import { AiSettings } from "./AiSettings";
 import { CloudSettings } from "./CloudSettings";
 import { CalendarSettings } from "../calendar/CalendarSettings";
 import { SignInSetting } from "../signin/SignInSetting";
-import { DataLocationSettings } from "./DataLocationSettings";
 import { SETTINGS_NAV, useSettingsSection } from "./SettingsLayout";
 import { DetectionSettings } from "./DetectionSettings";
 import { TranscriptionSettings } from "./TranscriptionSettings";
@@ -37,14 +26,12 @@ const RETENTION: { label: string; value: number | null }[] = [
 ];
 
 export function SettingsPage() {
-  const { theme, setTheme, toast, navigate } = useApp();
+  const { toast } = useApp();
   const section = useSettingsSection();
   const [retention, setRetention] = useState<number | null>(null);
   const [keepAudio, setKeepAudio] = useState(true);
   const [system, setSystem] = useState<SystemInfo | null>(null);
   const [settings, setSettings] = useState<Settings>({});
-  const [launchAtLogin, setLaunchAtLogin] = useState<boolean | null>(null);
-  const [notifications, setNotifications] = useState(true);
   const [encryption, setEncryption] = useState<EncryptionStatus | null>(null);
 
   useEffect(() => {
@@ -56,12 +43,10 @@ export function SettingsPage() {
       .then(([s, sys]) => {
         setRetention((s["audio.retentionDays"] as number | undefined) ?? null);
         setKeepAudio((s["audio.keepAfterTranscript"] as boolean | undefined) ?? true);
-        setNotifications((s["notifications.enabled"] as boolean | undefined) ?? true);
         setSystem(sys);
         setSettings(s);
       })
       .catch((e) => toast(errorMessage(e)));
-    ipc.getLaunchAtLogin().then(setLaunchAtLogin).catch(() => setLaunchAtLogin(null));
   }, [toast]);
 
   // Each page starts at the top.
@@ -76,109 +61,13 @@ export function SettingsPage() {
     save("audio.retentionDays", days);
   };
 
-  const changeLaunch = async (v: boolean) => {
-    try {
-      setLaunchAtLogin(await ipc.setLaunchAtLogin(v));
-    } catch (e) {
-      toast(errorMessage(e));
-    }
-  };
-
   const title = SETTINGS_NAV.flatMap((g) => g.items).find((i) => i.id === section)?.label ?? "Settings";
 
   return (
-    <div className="mx-auto max-w-[720px] px-10 pb-16 pt-8">
-      <h1 className="font-display text-[32px] leading-tight tracking-tight">{title}</h1>
-      <div className="mt-8 space-y-10">
-        {section === "general" && (
-          <>
-            <Section title="General">
-              <SettingRow
-                htmlFor="launch-login"
-                icon={<Power size={17} />}
-                title="Open Wisp when you log in"
-                hint="Waits quietly in the menu bar, ready to record."
-              >
-                <Switch id="launch-login" checked={!!launchAtLogin} disabled={launchAtLogin === null} onChange={changeLaunch} />
-              </SettingRow>
-              <SettingRow
-                htmlFor="notifications"
-                icon={<Bell size={17} />}
-                title="Notifications"
-                hint="For example when a recording is saved or notes are ready. Never shows what was said."
-              >
-                <Switch
-                  id="notifications"
-                  checked={notifications}
-                  onChange={(v) => {
-                    setNotifications(v);
-                    save("notifications.enabled", v);
-                  }}
-                />
-              </SettingRow>
-            </Section>
-
-            <Section title="Appearance">
-              <SettingRow icon={<Palette size={17} />} title="Theme">
-                <Segmented<Theme>
-                  label="Theme"
-                  value={theme}
-                  onChange={setTheme}
-                  options={[
-                    { label: "System", value: "system" },
-                    { label: "Light", value: "light" },
-                    { label: "Dark", value: "dark" },
-                  ]}
-                />
-              </SettingRow>
-            </Section>
-
-            <Section title="Shortcuts">
-              <table className="w-full text-[13.5px]">
-                <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-dashed [&>tr+tr]:border-line">
-                  <tr>
-                    <td className="py-2.5 pr-4">Start or stop recording, from anywhere</td>
-                    <td className="py-2.5 text-right">
-                      <ShortcutKeys />
-                    </td>
-                  </tr>
-                  {SHORTCUTS.slice(0, 2).map(({ keys, what }) => (
-                    <tr key={what}>
-                      <td className="py-2.5 pr-4">{what}</td>
-                      <td className="py-2.5 text-right">
-                        {keys.length ? <Keys keys={keys} /> : <span className="text-[12.5px] text-ink-3">Double-click</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="border-t border-dashed border-line py-3">
-                <MoreOptions label="All shortcuts">
-                  <table className="-mt-6 w-full text-[13.5px]">
-                    <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-dashed [&>tr+tr]:border-line">
-                      {SHORTCUTS.slice(2).map(({ keys, what }) => (
-                        <tr key={what}>
-                          <td className="py-2.5 pr-4">{what}</td>
-                          <td className="py-2.5 text-right">
-                            {keys.length ? <Keys keys={keys} /> : <span className="text-[12.5px] text-ink-3">Double-click</span>}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </MoreOptions>
-              </div>
-            </Section>
-          </>
-        )}
-
-        {section === "profile" && (
-          <Section title="Your profile" description="Who you are in your meetings. Kept only on this computer.">
-            <div className="py-4">
-              <ProfileForm onSaved={() => toast("Profile saved", "info")} />
-            </div>
-          </Section>
-        )}
+    <div className="mx-auto max-w-[720px] px-10 pb-16 pt-2">
+      {section !== "about" && <h1 className="font-display text-[32px] leading-tight tracking-tight">{title}</h1>}
+      <div className={section === "about" ? "space-y-10" : "mt-8 space-y-10"}>
+        {section === "general" && <GeneralSettings />}
 
         {section === "calendars" && <CalendarSettings />}
 
@@ -256,103 +145,15 @@ export function SettingsPage() {
           </>
         )}
 
-        {section === "storage" && (
-          <>
-            <Section
-              plain
-              title="Data folder"
-              description="Where Wisp keeps your meetings. The default suits most people; choose another folder to use a bigger or external drive."
-            >
-              <DataLocationSettings />
-            </Section>
-            {system && (
-              <MoreOptions label="About this computer">
-              <Section title="This computer" description="Used to recommend downloads that run well here.">
-                <dl className="grid grid-cols-[140px_1fr] gap-y-2 py-4 text-[13px]">
-                  <dt className="text-ink-3">System</dt>
-                  <dd>
-                    {system.os} {system.osVersion} ({system.arch})
-                  </dd>
-                  <dt className="text-ink-3">Processor</dt>
-                  <dd>
-                    {system.cpu} · {system.cpuCores} cores
-                  </dd>
-                  <dt className="text-ink-3">Memory</dt>
-                  <dd>{formatBytes(system.totalMemoryBytes)}</dd>
-                  <dt className="text-ink-3">Free disk</dt>
-                  <dd>{system.freeDiskBytes != null ? formatBytes(system.freeDiskBytes) : "Unknown"}</dd>
-                  <dt className="text-ink-3">Data folder</dt>
-                  <dd className="break-all font-mono text-[12px]">{system.dataDir}</dd>
-                </dl>
-              </Section>
-              </MoreOptions>
-            )}
-          </>
-        )}
+        {section === "storage" && <StoragePage />}
 
-        {section === "about" && (
-          <>
-            <Section title="Version">
-              <button onClick={() => navigate({ name: "releases" })} className="setting-row flex w-full items-center gap-4 py-3.5 text-left">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sunken text-ink-2">
-                  <Info size={17} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px]">Wisp {system?.appVersion ?? "…"}</span>
-                  <span className="block text-[12.5px] text-ink-3">
-                    Release notes{RELEASES[0] ? `, latest ${RELEASES[0].version}` : ""}
-                  </span>
-                </span>
-                <ChevronRight size={16} className="text-ink-3" />
-              </button>
-              <UpdateSettings />
-            </Section>
-            <MoreOptions label="Credits and licenses">
-            <Section title="Credits">
-              <p className="py-4 text-[12.5px] leading-relaxed text-ink-3">
-                Wisp Speech is built on OpenAI Whisper model weights and the whisper.cpp engine, both under the MIT license.
-                Copyright (c) 2022 OpenAI; Copyright (c) 2023–2024 The ggml authors. Voice detection uses the Silero VAD model
-                (MIT). Speaker labels use sherpa-onnx (Apache-2.0), pyannote segmentation 3.0 (MIT, Copyright (c) 2022 CNRS)
-                and the 3D-Speaker CAM++ model (Apache-2.0). Wisp AI runs Qwen3 models by the Qwen team, Alibaba Cloud
-                (Apache-2.0), with the llama.cpp engine (MIT, Copyright (c) 2023–2024 The ggml authors). Wisp Search uses
-                Qwen3-Embedding-0.6B by the Qwen team, Alibaba Cloud (Apache-2.0), and stores vectors with sqlite-vec by Alex
-                Garcia (MIT/Apache-2.0) in SQLite (public domain). Your data is encrypted with SQLCipher (BSD-3-Clause, Copyright
-                (c) Zetetic LLC).
-              </p>
-              <button onClick={() => navigate({ name: "licenses" })} className="setting-row flex w-full items-center gap-4 py-3.5 text-left text-[14px]">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sunken text-ink-2">
-                  <Scale size={17} />
-                </span>
-                <span className="flex-1">Open-source licenses</span>
-                <ChevronRight size={16} className="text-ink-3" />
-              </button>
-            </Section>
-            </MoreOptions>
-          </>
-        )}
+        {section === "updates" && <UpdatesPage />}
+
+        {section === "about" && <AboutPage />}
       </div>
     </div>
   );
 }
-
-const MAC = /Mac/.test(navigator.platform);
-const MOD = MAC ? "⌘" : "Ctrl";
-const RETURN = MAC ? "↩" : "Enter";
-const SHIFT = MAC ? "⇧" : "Shift";
-
-/** Every keyboard shortcut in Wisp besides the recording one (which can be unavailable). */
-const SHORTCUTS: { keys: string[]; what: string }[] = [
-  { keys: [MOD, "K"], what: "Search your meetings" },
-  { keys: [MOD, ","], what: "Open Settings" },
-  { keys: ["esc"], what: "Close a dialog or menu" },
-  { keys: [RETURN], what: "Ask Wisp AI your question" },
-  { keys: [SHIFT, RETURN], what: "New line in a question" },
-  { keys: [RETURN], what: "Save a transcript line you’re editing" },
-  { keys: ["esc"], what: "Stop editing a transcript line" },
-  { keys: ["←", "→"], what: "Resize the sidebar (click the divider first)" },
-  { keys: ["Home", "End"], what: "Narrowest or widest sidebar" },
-  { keys: [], what: "Default sidebar width (on the divider)" },
-];
 
 const PRIVACY_POINTS = [
   "Recordings, transcripts and notes are made and kept on this computer, encrypted",

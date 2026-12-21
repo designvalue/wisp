@@ -31,6 +31,7 @@ export type SettingsSection =
   | "cloud"
   | "privacy"
   | "storage"
+  | "updates"
   | "about";
 
 /** Routes shown inside the Settings layout. */

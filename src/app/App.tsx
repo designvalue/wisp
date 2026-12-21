@@ -106,7 +106,10 @@ function TopBar() {
   return (
     <div data-tauri-drag-region className={`flex h-12 shrink-0 items-center gap-2 pr-4 ${sidebarOpen ? "pl-4" : "pl-[78px]"}`}>
       {!sidebarOpen && <WindowTools />}
+      {/* A page can put its own controls here (a meeting: back, Export). */}
+      <div id="topbar-start" className="flex items-center" />
       <div data-tauri-drag-region className="flex-1 self-stretch" />
+      <div id="topbar-end" className="flex items-center gap-1" />
       {showRecord && !recording.active && (
         <button
           onClick={start}

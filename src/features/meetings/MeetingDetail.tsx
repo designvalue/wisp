@@ -1,3 +1,7 @@
+import { TopBarSlot } from "../../components/TopBarSlot";
+import { MoreMenu, type MenuItem } from "../../components/MoreMenu";
+import { BlockEditor } from "../../components/BlockEditor";
+import { blocksToMarkdown, markdownToBlocks } from "../../lib/blocks";
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
@@ -8,7 +12,6 @@ import {
   ChevronLeft,
   ClipboardList,
   ListChecks,
-  MoreHorizontal,
   PenLine,
   Quote,
   Share,
@@ -17,7 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { MoveToSpace } from "../spaces/MoveToSpace";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, IconButton, StatusBadge } from "../../components/ui";
 import { formatDuration, timeLabel } from "../../lib/format";
 import { errorMessage, events, ipc } from "../../services/ipc";
@@ -37,6 +40,8 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
   const { navigate, toast } = useApp();
   const liveTick = useApp((s) => s.liveTick);
   const [detail, setDetail] = useState<MeetingDetail | null>(null);
+  /** Summary actions the Summary tab adds to the "…" menu. */
+  const summaryMenu = useRef<MenuItem[]>([]);
   const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState<Tab>(lineId ? "transcript" : initialTab && initialTab !== "ask" ? initialTab : "summary");
   /** A transcript line to show (and play, for a summary's evidence). */
@@ -123,15 +128,18 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
 
   return (
     <div className="relative flex h-full flex-col">
-      <div className="flex items-center justify-between px-5 pt-4">
+      <TopBarSlot id="topbar-start">
         <IconButton label="Back to meetings" onClick={() => navigate({ name: "meetings" })}>
           <ChevronLeft size={17} />
         </IconButton>
-        <div className="flex items-center gap-1">
+      </TopBarSlot>
+      <TopBarSlot id="topbar-end">
           <MoveToSpace meeting={meeting} />
           <MoreMenu
-            items={[
+            items={() => [
+              ...summaryMenu.current,
               {
+                separator: summaryMenu.current.length > 0,
                 label: meeting.favorite ? "Remove from favorites" : "Add to favorites",
                 icon: <Star size={14} className={clsx(meeting.favorite && "fill-accent text-accent")} />,
                 onClick: () => patch({ favorite: !meeting.favorite }),
@@ -171,11 +179,10 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
           >
             <Share size={13} /> Export
           </button>
-        </div>
-      </div>
+      </TopBarSlot>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[880px] px-10 pb-40 pt-6">
+        <div className="mx-auto max-w-[880px] px-10 pb-40 pt-2">
           {meeting.favorite && <Star size={14} className="mb-2 fill-accent text-accent" aria-label="Favorite" />}
           <textarea
             key={meeting.title}
@@ -242,6 +249,7 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
             {tab === "summary" && (
               <SummaryView
                 detail={detail}
+                menu={summaryMenu}
                 onChanged={load}
                 onEvidence={(segId) => {
                   setFocus((f) => ({ id: segId, n: (f?.n ?? 0) + 1 }));
@@ -325,62 +333,16 @@ function AudioChoice({ meetingId, onDone }: { meetingId: string; onDone: () => v
   );
 }
 
-type MenuItem = { label: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean };
+/** Puts a page's controls into the window's top bar (see App's TopBar). */
 
-/** The "…" menu: everything you do to a meeting now and then. */
-function MoreMenu({ items }: { items: MenuItem[] }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  return (
-    <div ref={ref} className="relative">
-      <IconButton label="More" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-        <MoreHorizontal size={17} />
-      </IconButton>
-      {open && (
-        <div role="menu" className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-line bg-canvas p-1 shadow-lg">
-          {items.map((it) => (
-            <button
-              key={it.label}
-              role="menuitem"
-              disabled={it.disabled}
-              onClick={() => {
-                setOpen(false);
-                it.onClick();
-              }}
-              className={clsx(
-                "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-sunken disabled:opacity-40",
-                it.danger ? "text-rec" : "text-ink",
-              )}
-            >
-              <span className={clsx(!it.danger && "text-ink-3")}>{it.icon}</span>
-              {it.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Markdown notes with autosave (FR-13.01/13.02). User notes are never overwritten by generated content. */
+/** Your notes as blocks (Editor.js), saved as Markdown with autosave
+ * (FR-13.01/13.02). Generated content never overwrites them. */
 function NotesEditor({ meetingId, initial }: { meetingId: string; initial: string }) {
   const toast = useApp((s) => s.toast);
-  const [body, setBody] = useState(initial);
   const [state, setState] = useState<"saved" | "dirty" | "saving">("saved");
   const pending = useRef<string | null>(null);
+  const start = useMemo(() => markdownToBlocks(initial), [initial]);
+  const [body, setBody] = useState(initial);
 
   const flush = useCallback(async () => {
     if (pending.current === null) return;
@@ -406,18 +368,19 @@ function NotesEditor({ meetingId, initial }: { meetingId: string; initial: strin
   useEffect(() => () => void flush(), [flush]);
 
   return (
-    <div className="relative">
-      <textarea
-        value={body}
-        onChange={(e) => {
-          setBody(e.target.value);
-          pending.current = e.target.value;
+    <div className="relative -ml-10 min-h-[360px]">
+      <BlockEditor
+        key={meetingId}
+        initial={start}
+        label="Meeting notes"
+        placeholder="Write notes… Type / or press + for headings, lists and checklists."
+        onChange={(data) => {
+          const md = blocksToMarkdown(data);
+          if (md === (pending.current ?? body)) return;
+          pending.current = md;
+          setBody(md);
           setState("dirty");
         }}
-        placeholder={"Write notes in Markdown…\n\n# Agenda\n- [ ] Item"}
-        aria-label="Meeting notes"
-        className="min-h-[360px] w-full resize-none bg-transparent text-[15px] leading-7 placeholder:text-ink-3 focus:outline-none"
-        style={{ fieldSizing: "content" } as React.CSSProperties}
       />
       <div className="pointer-events-none fixed bottom-4 right-6 text-[11.5px] text-ink-3" aria-live="polite">
         {state === "saved" ? "Saved" : state === "saving" ? "Saving…" : "Editing"}

@@ -273,6 +273,11 @@ pub struct DataLocation {
     pub is_default: bool,
     /// Bytes Wisp's data uses.
     pub used_bytes: u64,
+    /// Of that: recordings, downloaded models, and the meetings database
+    /// (transcripts, notes, summaries, search). The rest is small files.
+    pub recordings_bytes: u64,
+    pub models_bytes: u64,
+    pub database_bytes: u64,
     pub free_bytes: Option<u64>,
     /// Why the last move didn't happen.
     pub last_error: Option<String>,
@@ -315,6 +320,9 @@ pub fn status(app: &AppHandle) -> AppResult<DataLocation> {
         default_path: default.to_string_lossy().into_owned(),
         is_default: dir == default,
         used_bytes: entries(&dir).map(|n| n.iter().map(|n| size_of(&dir.join(n))).sum()).unwrap_or(0),
+        recordings_bytes: size_of(&dir.join("recordings")),
+        models_bytes: size_of(&dir.join("models")),
+        database_bytes: ["wisp.db", "wisp.db-wal", "wisp.db-shm"].iter().map(|n| size_of(&dir.join(n))).sum(),
         free_bytes: crate::storage_guard::free_bytes(&dir),
         last_error: p.last_error,
         just_moved,

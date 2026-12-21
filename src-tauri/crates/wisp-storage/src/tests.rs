@@ -36,7 +36,7 @@ fn plaintext_database_is_encrypted_in_place_with_search_intact() {
 
     assert!(matches!(Db::open(&path, &[8; 32]), Err(StorageError::WrongKey)));
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 13);
+    assert_eq!(d.schema_version().unwrap(), 14);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Budget review");
     let q = SearchQuery { text: "marketing".into(), ..Default::default() };
     assert_eq!(d.search(&q).unwrap().len(), 1, "keyword index survived");
@@ -60,7 +60,7 @@ fn encrypted_database_needs_its_key() {
 
 #[test]
 fn migrates_to_latest() {
-    assert_eq!(db().schema_version().unwrap(), 13);
+    assert_eq!(db().schema_version().unwrap(), 14);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn reopening_file_db_is_idempotent() {
         d.create_meeting("Standup", "manual", "completed").unwrap().id
     };
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 13);
+    assert_eq!(d.schema_version().unwrap(), 14);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Standup");
 }
 
@@ -393,7 +393,7 @@ fn v1_database_upgrades_in_place() {
     // As at start-up: encrypt the old plaintext file, then migrate.
     assert!(crate::encryption::encrypt_in_place(&path, &KEY).unwrap());
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 13);
+    assert_eq!(d.schema_version().unwrap(), 14);
     let t = d.transcript("m").unwrap();
     assert_eq!(t[0].text, "old line");
     assert!(!t[0].edited);
@@ -1046,4 +1046,22 @@ fn an_edited_summary_keeps_its_text_and_is_marked() {
     assert_eq!(s.payload["summary"], "Mine");
     assert!(d.summary_edited(&m.id).unwrap());
     assert!(d.edit_summary("s1", serde_json::json!({"topics": []})).is_err());
+}
+
+#[test]
+fn search_finds_words_typed_into_an_edited_summary() {
+    let d = db();
+    let m = d.create_meeting("Sync", "manual", "completed").unwrap();
+    d.conn
+        .execute(
+            "INSERT INTO summaries (id, meeting_id, schema_version, payload_json, provider, model_id, prompt_version, created_at)
+             VALUES ('s1', ?1, '1', '{\"summary\":\"Budget talk\"}', 'local', 'm', 'p', '2026-01-01')",
+            [&m.id],
+        )
+        .unwrap();
+    let q = |t: &str| SearchQuery { text: t.into(), ..Default::default() };
+    assert_eq!(d.search(&q("pineapple")).unwrap().len(), 0);
+    d.edit_summary("s1", serde_json::json!({"summary": "Budget talk", "document": "## Notes\n- pineapple launch"})).unwrap();
+    assert_eq!(d.search(&q("pineapple")).unwrap().len(), 1);
+    assert_eq!(d.search(&q("budget")).unwrap().len(), 0, "the edited version replaces the original in search");
 }

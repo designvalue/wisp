@@ -14,7 +14,8 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ### Added
 - **Live notes during a meeting.** While you record, Wisp AI reads the live transcript every few minutes and keeps short notes on the meeting's Summary tab: what's being discussed, decisions and action items so far, and open questions, each linked to what was said. They're written on this computer and replaced by the full summary after the meeting. Turn it on or off in Settings → AI notes → “Take notes during the meeting”.
-- **Edit the summary.** Click any part of a summary (the overview, a decision, a topic, a blocker, a question or a follow-up) and type to change it. Clear it to remove that point. Your edits are kept: a new transcript no longer replaces an edited summary, and Redo asks first.
+- **Edit the summary like a document.** Click anywhere in a summary and type: headings, lists, checklists, quotes. It saves as you type, and your version is kept, searched and exported. **Show the original** brings back the AI version with its links to what was said. A new transcript no longer replaces an edited summary, and Redo asks first.
+- **Better notes.** The Notes tab is now a block editor: type / or press + for headings, lists, checklists, quotes and dividers, and select text for bold, italic, links and highlight. Notes are still saved as plain Markdown.
 - **Import a transcript from another app.** On Meetings, choose **Import transcript**, then paste the text or choose a .txt, .vtt or .srt file from Zoom, Teams, Google Meet, Otter or anywhere else. Wisp makes a meeting from it and writes the summary and to-do list. Names in the text, like “Priya:”, become the speakers.
 - **Keep or delete a recording right away.** When a meeting's transcript is ready, the meeting asks whether to keep its recording. Delete it there and the transcript, summary and notes stay.
 - **Wisp recognises people you’ve named.** Name a speaker once in a transcript and Wisp remembers their voice, on this computer only, and names them in later meetings. Recognised names are marked so you can correct them. See or forget remembered voices, or turn this off, in Settings → Privacy → Voices.
@@ -35,6 +36,14 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Changed
+- **Settings → General now includes your profile.** Edit your name, role, team, email and picture right on the page; changes save as you go. Pick the theme from small previews.
+- **Settings → Updates** is its own page: whether Wisp is up to date, Check now or Install, and how updates happen.
+- **A new About Wisp page**, with credits for the open-source projects Wisp is built on. Wisp is designed and built by Design Value (designvalue.co).
+- **A new Storage page** shows how much space Wisp uses and on what (AI models, recordings, meetings), and where it’s kept. Click the folder path to open it.
+- **A cleaner meeting page.** Copy summary, Redo summary (where you pick the meeting type) and Summarize with another AI tool are in the **…** menu instead of a row of buttons.
+- **More room at the top.** Pages start right under the window bar; on a meeting, back, “…” and Export sit in the bar itself.
+- **Ask anything** starts as a short bar at the bottom of Home and of a meeting, and widens when you click it.
+- **Ask Wisp AI works like a chat.** Start from one box in the middle of the page; your questions appear on the right with answers below, the box stays at the bottom, and **New chat** starts over.
 - The **Record** button shows only on Home and the Meetings list. ⌥R and the menu bar still start a recording from anywhere.
 - **Simpler Settings.** Pages are grouped as Meetings (Recording, Transcripts, AI notes, Online AI) and Your data (Privacy, Storage, About), in plain words. Each page shows the everyday choices first; downloads, speed and technical details are under **More options**.
 - **A cleaner meeting page.** A large title, small pill tabs, and the summary as plain reading text with simple headings. Favorites, archive, prepare and delete are in the **…** menu next to **Export**, the player sits on the Transcript tab, and **Ask anything** floats at the bottom of every meeting: answers open in a panel above it, with quick questions, and fold away when you click outside.

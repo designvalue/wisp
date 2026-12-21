@@ -189,7 +189,7 @@ pub fn metadata_json(m: &MeetingExport, manifest: &serde_json::Value) -> Result<
         },
         "summary": m.intel.as_ref().map(|i| json!({
             "schema_version": i.schema_version, "summary": i.summary, "topics": i.topics,
-            "blockers": i.blockers, "open_questions": i.open_questions, "follow_ups": i.follow_ups,
+            "blockers": i.blockers, "open_questions": i.open_questions, "follow_ups": i.follow_ups, "edited_document": i.document,
         })),
         "decisions": m.decisions,
         "action_items": m.actions,

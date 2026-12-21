@@ -348,6 +348,8 @@ pub fn run() {
             commands::calendar_set_app,
             commands::calendar_clear_app,
             commands::calendar_open_guide,
+            commands::open_website,
+            commands::reveal_data_folder,
             commands::save_mcp_settings,
             commands::set_meeting_shared,
             commands::memory_overview,

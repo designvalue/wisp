@@ -1,5 +1,4 @@
 import clsx from "clsx";
-import { ask } from "@tauri-apps/plugin-dialog";
 import {
   ArrowLeftRight,
   Check,
@@ -11,7 +10,10 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BlockEditor } from "../../components/BlockEditor";
+import type { MenuItem } from "../../components/MoreMenu";
+import { blocksToMarkdown, markdownToBlocks } from "../../lib/blocks";
 import { Button, EmptyState, IconButton, Segmented } from "../../components/ui";
 import type { TranscriptMode } from "./TranslationControls";
 import { formatClock } from "../../lib/format";
@@ -42,10 +44,13 @@ import type {
  */
 export function SummaryView({
   detail,
+  menu,
   onEvidence,
   onChanged,
 }: {
   detail: MeetingDetail;
+  /** Filled with this tab's actions for the meeting's "…" menu. */
+  menu: React.MutableRefObject<MenuItem[]>;
   onEvidence: (segmentId: string) => void;
   onChanged: () => void;
 }) {
@@ -125,34 +130,41 @@ export function SummaryView({
   /** The user can edit the summary in its own language (not a translation
    * view), and not while a new one is being written. */
   const editable = shown === "original" && !isLive && !busy;
-  /** Saves one change to the summary text; an emptied item is removed. */
-  const change = async (fn: (p: IntelPayload) => void) => {
-    if (!summary || !payload) return;
-    const next: IntelPayload = structuredClone(payload);
-    fn(next);
+  /** Your edited version (Markdown) once you've edited the summary. */
+  const document = payload?.document ?? null;
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [redo, setRedo] = useState(false);
+  const [saveState, setSaveState] = useState<"saved" | "saving" | null>(null);
+  useEffect(() => setShowOriginal(false), [summary?.id]);
+  // The summary is a document you can type in; it saves itself.
+  const inDoc = !!payload && editable && !showOriginal;
+  const docStart = useMemo(
+    () => (payload ? markdownToBlocks(document ?? summaryDocument(payload, view?.decisions ?? [])) : null),
+    // Loaded when the editor opens; it keeps its own state after that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [summary?.id, inDoc],
+  );
+  const docPending = useRef<string | null>(null);
+  const docTimer = useRef<number | undefined>(undefined);
+  const saveDoc = useCallback(async () => {
+    window.clearTimeout(docTimer.current);
+    const md = docPending.current;
+    if (md === null || !summary) return;
+    docPending.current = null;
+    setSaveState("saving");
     try {
-      await ipc.editSummary(summary.id, next);
+      await ipc.editSummary(summary.id, { ...summary.payload, document: md });
+      setSaveState("saved");
       load();
     } catch (e) {
+      setSaveState(null);
       toast(errorMessage(e));
     }
-  };
-  const editNote = (list: "blockers" | "open_questions" | "follow_ups", i: number) => (text: string) =>
-    change((p) => {
-      if (text) p[list][i].description = text;
-      else p[list].splice(i, 1);
-    });
+  }, [summary, load, toast]);
+  // Save what's typed when leaving the meeting.
+  useEffect(() => () => void saveDoc(), [saveDoc]);
 
   const run = async (options: SummaryOptions = {}) => {
-    if (summary && !options.runNow) {
-      const ok = await ask(
-        payload?.edited
-          ? "Make a new summary? Your edits to this summary are replaced by the new one. Confirmed actions and your notes are kept."
-          : "Make a new summary? Suggestions you have not confirmed are replaced. Confirmed actions, your notes and your edits to actions are kept.",
-        { title: "Redo summary", kind: payload?.edited ? "warning" : "info", okLabel: "Redo" },
-      );
-      if (!ok) return;
-    }
     try {
       await ipc.summarizeMeeting(meeting.id, { template: chosenTemplate, engine, ...options });
       load();
@@ -169,6 +181,26 @@ export function SummaryView({
       toast(errorMessage(e));
     }
   };
+
+  const copy = () => {
+    if (!payload) return;
+    navigator.clipboard
+      .writeText(document !== null ? `# ${meeting.title}\n\n${document}` : summaryToMarkdown(meeting.title, payload, transcript))
+      .then(() => toast("Summary copied"))
+      .catch((e) => toast(errorMessage(e)));
+  };
+  // This tab's actions live in the meeting's "…" menu.
+  menu.current =
+    busy || isLive
+      ? []
+      : [
+          ...(payload ? [{ label: "Copy summary", icon: <Copy size={14} />, onClick: copy }] : []),
+          ...(summary ? [{ label: "Redo summary…", icon: <RotateCcw size={14} />, onClick: () => setRedo(true), disabled: !transcriptReady }] : []),
+          ...(transcriptReady
+            ? [{ label: "Summarize with another AI tool", icon: <ArrowLeftRight size={14} />, onClick: () => setHandoff(true) }]
+            : []),
+        ];
+  useEffect(() => () => void (menu.current = []), [menu]);
 
   if (isLive || (live && !summary)) {
     return live ? (
@@ -195,32 +227,13 @@ export function SummaryView({
     );
   }
 
-  const controls = (
+  const controls = !summary && !busy && (
     <div className="flex flex-wrap items-center gap-1.5">
-      {info && (
-        <select
-          aria-label="Meeting type"
-          value={chosenTemplate}
-          onChange={(e) => setTemplate(e.target.value)}
-          disabled={busy}
-          className="h-8 cursor-pointer rounded-full bg-sunken/60 px-3 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
-          title={`Meeting type: ${info.templates.find((t) => t.id === chosenTemplate)?.focus ?? ""}`}
-        >
-          {info.templates
-            .filter((t) => t.id !== "custom")
-            .map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-        </select>
-      )}
       {cloud.enabled && cloud.usable.length > 0 && (
         <select
           aria-label="Run with"
           value={runsOn}
           onChange={(e) => setEngine(e.target.value)}
-          disabled={busy}
           className="h-8 cursor-pointer rounded-full bg-sunken/60 px-3 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
         >
           <option value="local">On this computer</option>
@@ -231,47 +244,16 @@ export function SummaryView({
           ))}
         </select>
       )}
-      {runsOn === "chatgpt" && (
-        <button className="text-[12px] text-ink-3 hover:text-ink" onClick={() => ipc.chatgptManageUsage().catch(() => {})}>
-          Using ChatGPT plan · Manage usage
-        </button>
-      )}
-      {busy ? (
-        <Button size="sm" variant="ghost" onClick={cancel}>
-          <X size={14} /> Cancel
-        </Button>
-      ) : summary ? (
-        <IconButton label="Redo summary" onClick={() => run()} disabled={!transcriptReady}>
-          <RotateCcw size={15} />
-        </IconButton>
-      ) : (
-        <Button size="sm" variant="primary" onClick={() => run()} disabled={!transcriptReady}>
-          <Sparkles size={13} /> Summarize
-        </Button>
-      )}
-      {!busy && transcriptReady && (
-        <IconButton label="Summarize with another AI tool" onClick={() => setHandoff(true)}>
-          <ArrowLeftRight size={15} />
-        </IconButton>
-      )}
-      {payload && !busy && (
-        <IconButton
-          label="Copy summary as Markdown"
-          onClick={() =>
-            navigator.clipboard
-              .writeText(summaryToMarkdown(meeting.title, payload, transcript))
-              .then(() => toast("Summary copied"))
-              .catch((e) => toast(errorMessage(e)))
-          }
-        >
-          <Copy size={15} />
-        </IconButton>
-      )}
+      <Button size="sm" variant="primary" onClick={() => run()} disabled={!transcriptReady}>
+        <Sparkles size={13} /> Summarize
+      </Button>
     </div>
   );
 
+
   return (
     <div>
+      {!payload && (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-[12.5px] text-ink-3">
           {payload ? null : transcriptReady ? (
@@ -282,17 +264,28 @@ export function SummaryView({
         </div>
         {controls}
       </div>
+      )}
+      {runsOn === "chatgpt" && !payload && (
+        <button className="mt-2 text-[12px] text-ink-3 hover:text-ink" onClick={() => ipc.chatgptManageUsage().catch(() => {})}>
+          Using ChatGPT plan · Manage usage
+        </button>
+      )}
 
       {busy && (
         <div className="mt-4 rounded-2xl bg-sunken/60 px-4 py-3" aria-live="polite">
           <div className="flex items-center gap-2 text-[13px]">
             <Loader2 size={14} className="animate-spin text-ink-3" />
             {summaryStageLabel(progress, view?.waiting ?? null, job?.status === "queued")}
-            {view?.waiting === "battery" && (
-              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => run({ runNow: true })}>
-                Run now
+            <span className="ml-auto flex items-center gap-1">
+              {view?.waiting === "battery" && (
+                <Button size="sm" variant="ghost" onClick={() => run({ runNow: true })}>
+                  Run now
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={cancel}>
+                <X size={14} /> Cancel
               </Button>
-            )}
+            </span>
           </div>
           {progress && (
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-sunken">
@@ -300,6 +293,23 @@ export function SummaryView({
             </div>
           )}
         </div>
+      )}
+
+      {redo && info && (
+        <RedoDialog
+          templates={info.templates.filter((t) => t.id !== "custom")}
+          template={chosenTemplate}
+          engines={cloud.enabled && cloud.usable.length > 0 ? cloud.usable.map((p) => p.id) : []}
+          engine={runsOn}
+          edited={!!payload?.edited}
+          onClose={() => setRedo(false)}
+          onRedo={(t, e) => {
+            setRedo(false);
+            setTemplate(t);
+            setEngine(e);
+            run({ template: t, engine: e });
+          }}
+        />
       )}
 
       {handoff && (
@@ -336,43 +346,61 @@ export function SummaryView({
         </div>
       )}
 
-      {payload && (
-        <div className="mt-6 space-y-8">
-          {editable ? (
-            <div className="text-[15.5px] leading-[1.75]">
-              <Editable value={payload.summary} label="Overview" onSave={(text) => text && change((p) => void (p.summary = text))} />
+      {payload && inDoc && docStart && (
+        <div className="mt-2 space-y-8">
+          {saveState && (
+            <div className="pointer-events-none fixed bottom-4 right-6 text-[11.5px] text-ink-3" aria-live="polite">
+              {saveState === "saving" ? "Saving…" : "Saved"}
             </div>
-          ) : (
-            <p className="text-[15.5px] leading-[1.75]">{tx("summary", payload.summary)}</p>
           )}
+          <div className="-ml-10">
+            <BlockEditor
+              key={summary!.id}
+              initial={docStart}
+              label="Summary"
+              onChange={(data) => {
+                docPending.current = blocksToMarkdown(data);
+                window.clearTimeout(docTimer.current);
+                docTimer.current = window.setTimeout(saveDoc, 700);
+              }}
+            />
+          </div>
+
+          <Block
+            title="Action items"
+            hint="Suggested by Wisp AI. Confirm the real ones to add them to your Actions."
+            count={suggestions.length}
+          >
+            {suggestions.map((a) => (
+              <SuggestionRow
+                key={`${a.id}-${a.updatedAt}`}
+                a={a}
+                translated={shown !== "original" ? translation?.items[`action.${a.id}`] : undefined}
+                segById={segById}
+                onEvidence={onEvidence}
+                onChanged={onChanged}
+              />
+            ))}
+          </Block>
+
+          <p className="border-t border-line pt-4 text-[12px] leading-relaxed text-ink-3">
+            {modelName} · {info?.templates.find((t) => t.id === usedTemplate)?.name ?? usedTemplate} ·{" "}
+            {new Date(summary!.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+            {document !== null ? " · Edited by you. " : ". Click anywhere to edit; changes save as you type. "}
+            <button className="underline underline-offset-2 hover:text-ink" onClick={() => setShowOriginal(true)}>
+              Show the original with links to what was said
+            </button>
+          </p>
+        </div>
+      )}
+
+      {payload && !inDoc && (
+        <div className="mt-6 space-y-8">
+          <p className="text-[15.5px] leading-[1.75]">{tx("summary", payload.summary)}</p>
 
           <Block title="Decisions" count={view!.decisions.length}>
             {view!.decisions.map((d) => (
-              <DecisionRow
-                key={`${d.id}-${d.description}`}
-                d={d}
-                text={
-                  editable ? (
-                    <Editable
-                      value={d.description}
-                      label="Decision"
-                      onSave={async (text) => {
-                        try {
-                          await (text ? ipc.setDecisionText(d.id, text) : ipc.deleteDecision(d.id));
-                          load();
-                        } catch (e) {
-                          toast(errorMessage(e));
-                        }
-                      }}
-                    />
-                  ) : (
-                    tx(`decision.${d.id}`, d.description)
-                  )
-                }
-                segById={segById}
-                onEvidence={onEvidence}
-                onChanged={load}
-              />
+              <DecisionRow key={d.id} d={d} text={tx(`decision.${d.id}`, d.description)} segById={segById} onEvidence={onEvidence} onChanged={load} />
             ))}
           </Block>
 
@@ -396,34 +424,8 @@ export function SummaryView({
           <Block title="Topics" count={payload.topics.length}>
             {payload.topics.map((t, i) => (
               <Item key={i} ids={t.source_segment_ids} segById={segById} onEvidence={onEvidence}>
-                {editable ? (
-                  <>
-                    <Editable
-                      value={t.title}
-                      label="Topic"
-                      className="font-medium"
-                      onSave={(text) =>
-                        change((p) => {
-                          if (text) p.topics[i].title = text;
-                          else p.topics.splice(i, 1);
-                        })
-                      }
-                    />
-                    <span className="text-ink-2"> — </span>
-                    <Editable
-                      value={t.description}
-                      label="Topic details"
-                      placeholder="Add details"
-                      className="text-ink-2"
-                      onSave={(text) => change((p) => void (p.topics[i].description = text))}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <span className="font-medium">{tx(`topic.${i}.title`, t.title)}</span>
-                    {t.description && <span className="text-ink-2"> — {tx(`topic.${i}.description`, t.description)}</span>}
-                  </>
-                )}
+                <span className="font-medium">{tx(`topic.${i}.title`, t.title)}</span>
+                {t.description && <span className="text-ink-2"> — {tx(`topic.${i}.description`, t.description)}</span>}
               </Item>
             ))}
           </Block>
@@ -431,7 +433,7 @@ export function SummaryView({
           <Block title="Blockers" count={payload.blockers.length}>
             {payload.blockers.map((n, i) => (
               <Item key={i} ids={n.source_segment_ids} segById={segById} onEvidence={onEvidence}>
-                {editable ? <Editable value={n.description} label="Blocker" onSave={editNote("blockers", i)} /> : tx(`blocker.${i}`, n.description)}
+                {tx(`blocker.${i}`, n.description)}
               </Item>
             ))}
           </Block>
@@ -439,11 +441,7 @@ export function SummaryView({
           <Block title="Open questions" count={payload.open_questions.length}>
             {payload.open_questions.map((n, i) => (
               <Item key={i} ids={n.source_segment_ids} segById={segById} onEvidence={onEvidence}>
-                {editable ? (
-                  <Editable value={n.description} label="Open question" onSave={editNote("open_questions", i)} />
-                ) : (
-                  tx(`question.${i}`, n.description)
-                )}
+                {tx(`question.${i}`, n.description)}
               </Item>
             ))}
           </Block>
@@ -451,17 +449,27 @@ export function SummaryView({
           <Block title="Follow-ups" count={payload.follow_ups.length}>
             {payload.follow_ups.map((n, i) => (
               <Item key={i} ids={n.source_segment_ids} segById={segById} onEvidence={onEvidence}>
-                {editable ? <Editable value={n.description} label="Follow-up" onSave={editNote("follow_ups", i)} /> : tx(`followup.${i}`, n.description)}
+                {tx(`followup.${i}`, n.description)}
               </Item>
             ))}
           </Block>
 
           <p className="border-t border-line pt-4 text-[12px] leading-relaxed text-ink-3">
             {modelName} · {info?.templates.find((t) => t.id === usedTemplate)?.name ?? usedTemplate} ·{" "}
-            {new Date(summary!.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-            {payload.edited && " · Edited by you"}. Click any text to edit it. Every
+            {new Date(summary!.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}. Every
             item links to what was said; owners and deadlines appear only when someone said them. Wisp AI can misread a
             meeting, so check before relying on it.
+            {editable && (
+              <>
+                {" "}
+                <button
+                  className="underline underline-offset-2 hover:text-ink"
+                  onClick={() => setShowOriginal(false)}
+                >
+                  {document !== null ? "Back to your edited version" : "Back to editing"}
+                </button>
+              </>
+            )}
           </p>
         </div>
       )}
@@ -574,80 +582,99 @@ function LiveNotesView({
   );
 }
 
-/**
- * Text you can click into and change, like a note: it looks like the text
- * around it until clicked. Enter or clicking away saves, Escape cancels,
- * and clearing it removes the item.
- */
-function Editable({
-  value,
-  label,
-  placeholder,
-  className,
-  onSave,
+/** Redo the summary: pick the meeting type (and where it runs), then go. */
+function RedoDialog({
+  templates,
+  template,
+  engines,
+  engine,
+  edited,
+  onClose,
+  onRedo,
 }: {
-  value: string;
-  label: string;
-  placeholder?: string;
-  className?: string;
-  onSave: (text: string) => void;
+  templates: { id: string; name: string; focus: string }[];
+  template: string;
+  engines: string[];
+  engine: string;
+  edited: boolean;
+  onClose: () => void;
+  onRedo: (template: string, engine: string) => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
-  if (!editing) {
-    return (
-      <span
-        role="button"
-        tabIndex={0}
-        aria-label={`Edit ${label.toLowerCase()}`}
-        title="Click to edit"
-        onClick={() => {
-          setDraft(value);
-          setEditing(true);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            setDraft(value);
-            setEditing(true);
-          }
-        }}
-        className={clsx("cursor-text rounded-[4px] decoration-line underline-offset-4 hover:bg-sunken/70", className, !value && "text-ink-3")}
-      >
-        {value || placeholder}
-      </span>
-    );
-  }
-  const done = (save: boolean) => {
-    setEditing(false);
-    const text = draft.replace(/\s+/g, " ").trim();
-    if (save && text !== value) onSave(text);
-  };
+  const [t, setT] = useState(template);
+  const [e, setE] = useState(engine);
+  const select = "h-9 w-full cursor-pointer rounded-lg border border-line bg-panel px-2.5 text-[13.5px]";
   return (
-    <textarea
-      autoFocus
-      aria-label={label}
-      value={draft}
-      placeholder={placeholder}
-      onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => done(true)}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          done(false);
-        } else if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          done(true);
-        }
-      }}
-      style={{ fieldSizing: "content" } as React.CSSProperties}
-      className={clsx(
-        "block w-full resize-none rounded-md bg-sunken/70 px-1.5 py-0.5 -mx-1.5 focus:outline-none",
-        className,
-      )}
-    />
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-6" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="redo-title"
+        onClick={(ev) => ev.stopPropagation()}
+        onKeyDown={(ev) => ev.key === "Escape" && onClose()}
+        className="w-full max-w-md rounded-2xl border border-line bg-canvas p-6 shadow-xl"
+      >
+        <h1 id="redo-title" className="text-[17px] font-semibold">
+          Redo summary
+        </h1>
+        <label className="mt-4 block text-[12.5px] text-ink-2">
+          Meeting type
+          <select autoFocus value={t} onChange={(ev) => setT(ev.target.value)} className={clsx(select, "mt-1")}>
+            {templates.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="mt-1 text-[12px] text-ink-3">{templates.find((x) => x.id === t)?.focus}</p>
+        {engines.length > 0 && (
+          <label className="mt-3 block text-[12.5px] text-ink-2">
+            Run with
+            <select value={e} onChange={(ev) => setE(ev.target.value)} className={clsx(select, "mt-1")}>
+              <option value="local">On this computer</option>
+              {engines.map((id) => (
+                <option key={id} value={id}>
+                  {PROVIDER_NAMES[id] ?? id}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <p className={clsx("mt-4 text-[13px]", edited ? "text-rec" : "text-ink-2")}>
+          {edited
+            ? "Your edits to this summary are replaced by the new one. Confirmed actions and your notes are kept."
+            : "Suggestions you have not confirmed are replaced. Confirmed actions, your notes and your edits to actions are kept."}
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={() => onRedo(t, e)}>
+            <RotateCcw size={13} /> Redo
+          </Button>
+        </div>
+      </div>
+    </div>
   );
+}
+
+/** The summary as a document to edit: overview, then each section as a
+ * list. Action items stay as real items under it. */
+function summaryDocument(p: IntelPayload, decisions: Decision[]): string {
+  const out = [p.summary.trim()];
+  const list = (title: string, items: string[]) => items.length && out.push(`## ${title}`, items.map((i) => `- ${i}`).join("\n"));
+  list(
+    "Decisions",
+    decisions.map((d) => (d.status === "confirmed" ? d.description : `${d.description} (proposed)`)),
+  );
+  list(
+    "Topics",
+    p.topics.map((t) => (t.description ? `**${t.title}** — ${t.description}` : `**${t.title}**`)),
+  );
+  list("Blockers", p.blockers.map((n) => n.description));
+  list("Open questions", p.open_questions.map((n) => n.description));
+  list("Follow-ups", p.follow_ups.map((n) => n.description));
+  return out.filter(Boolean).join("\n\n") + "\n";
 }
 
 function Item({

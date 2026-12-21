@@ -113,12 +113,14 @@ impl Db {
             let p = &s.payload;
             let text = |v: &serde_json::Value, f: &str| v.get(f).and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
             let list = |f: &str| p.get(f).and_then(|x| x.as_array()).cloned().unwrap_or_default();
-            let mut body = text(p, "summary");
-            for t in list("topics") {
+            // Your edited version, when you've edited the summary.
+            let edited = text(p, "document");
+            let mut body = if edited.is_empty() { text(p, "summary") } else { edited.clone() };
+            for t in list("topics").into_iter().filter(|_| edited.is_empty()) {
                 body.push_str(&format!("\nTopic: {} — {}", text(&t, "title"), text(&t, "description")));
             }
             for (field, label) in [("blockers", "Blocker"), ("open_questions", "Open question"), ("follow_ups", "Follow-up")] {
-                for n in list(field) {
+                for n in list(field).into_iter().filter(|_| edited.is_empty()) {
                     body.push_str(&format!("\n{label}: {}", text(&n, "description")));
                 }
             }

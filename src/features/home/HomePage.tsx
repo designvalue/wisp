@@ -1,5 +1,6 @@
+import clsx from "clsx";
 import { ArrowUp, CheckSquare, FileText, Sparkles, UserRound, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ComingUp } from "../calendar/ComingUp";
 import { ProfileForm, skipProfile } from "../profile/ProfileForm";
 import { Button, ShortcutKeys } from "../../components/ui";
@@ -124,40 +125,74 @@ function MeetingRow({ meeting: m, live }: { meeting: Meeting; live: boolean }) {
   );
 }
 
-/** "Ask anything" floating at the foot of Home; opens Ask Wisp AI with the question. */
+/** "Ask anything" floating at the foot of Home: a short pill that widens
+ * when clicked; opens Ask Wisp AI with the question. */
 function AskBar() {
   const { navigate, meetings } = useApp();
   const [q, setQ] = useState("");
+  const [focused, setFocused] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const open = meetings.reduce((n, m) => n + m.openActions, 0);
+  const wide = focused || !!q.trim();
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (q.trim()) navigate({ name: "ask", q: q.trim() });
   };
   if (meetings.length === 0) return null;
   return (
-    <div className="sticky bottom-0 bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-8 pb-5 pt-8">
-      <form onSubmit={submit} className="mx-auto flex max-w-[760px] items-center gap-2 rounded-2xl border border-line bg-panel py-2 pl-5 pr-2 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]">
+    <div
+      className={clsx(
+        "pointer-events-none sticky bottom-0 px-8 pb-5",
+        wide ? "bg-gradient-to-t from-canvas via-canvas/90 to-transparent pt-8" : "pt-4",
+      )}
+    >
+      <form
+        onSubmit={submit}
+        onClick={() => input.current?.focus()}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+        }}
+        className={clsx(
+          "pointer-events-auto mx-auto flex cursor-text items-center gap-2 border border-line bg-panel transition-[max-width,border-radius,box-shadow] duration-200 ease-out",
+          wide
+            ? "max-w-[760px] rounded-2xl py-2 pl-5 pr-2 shadow-[0_18px_50px_-18px_rgb(0_0_0/0.4)]"
+            : "max-w-[340px] rounded-full py-1 pl-4 pr-1.5 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]",
+        )}
+      >
         <input
+          ref={input}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Ask anything about your meetings"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setQ("");
+              input.current?.blur();
+            }
+          }}
+          placeholder={wide ? "Ask anything about your meetings" : "Ask anything"}
           aria-label="Ask Wisp AI"
-          className="h-9 min-w-0 flex-1 bg-transparent text-[14.5px] placeholder:text-ink-3 focus:outline-none"
+          className={clsx(
+            "min-w-0 flex-1 bg-transparent placeholder:text-ink-3 focus:outline-none",
+            wide ? "h-9 text-[14.5px]" : "h-8 text-[14px]",
+          )}
         />
         {q.trim() ? (
           <button type="submit" aria-label="Ask" className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-canvas hover:opacity-90">
             <ArrowUp size={16} />
           </button>
+        ) : wide && open > 0 ? (
+          <button
+            type="button"
+            onClick={() => navigate({ name: "actions" })}
+            className="inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-[13px] text-ink-2 hover:text-ink"
+          >
+            <CheckSquare size={14} /> {open} open {open === 1 ? "action" : "actions"}
+          </button>
         ) : (
-          open > 0 && (
-            <button
-              type="button"
-              onClick={() => navigate({ name: "actions" })}
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-[13px] text-ink-2 hover:text-ink"
-            >
-              <CheckSquare size={14} /> {open} open {open === 1 ? "action" : "actions"}
-            </button>
-          )
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-canvas opacity-25">
+            <ArrowUp size={15} />
+          </span>
         )}
       </form>
     </div>

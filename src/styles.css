@@ -145,3 +145,118 @@ textarea,
 .setting-row + .setting-row {
   border-top: 1px dashed var(--wisp-line);
 }
+
+/* ---- Editor.js (notes and edited summaries) in Wisp's colours ---------- */
+.wisp-editor {
+  --color-background: var(--wisp-panel);
+  --color-text-primary: var(--wisp-ink);
+  --color-text-secondary: var(--wisp-ink-3);
+  --color-border: var(--wisp-line);
+  --color-line-gray: var(--wisp-line);
+  --color-gray-border: var(--wisp-line);
+  --color-shadow: rgb(0 0 0 / 0.18);
+  --color-background-item-hover: var(--wisp-sunken);
+  --color-background-item-focus: var(--wisp-sunken);
+  --color-background-icon-active: color-mix(in srgb, var(--wisp-accent) 18%, transparent);
+  --color-text-icon-active: var(--wisp-accent);
+  --color-active-icon: var(--wisp-accent);
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--wisp-ink);
+}
+/* No fade-in: it flashes on open, and it never finishes while the window is in the background. */
+.wisp-editor .ce-block {
+  animation: none;
+}
+.wisp-editor .ce-block__content,
+.wisp-editor .ce-toolbar__content {
+  max-width: none;
+}
+/* Room on the left for the + and ⋮⋮ buttons. */
+.wisp-editor .codex-editor {
+  margin-left: 2.5rem;
+}
+.wisp-editor .ce-toolbar__plus,
+.wisp-editor .ce-toolbar__settings-btn {
+  color: var(--wisp-ink-3);
+  background: transparent;
+}
+.wisp-editor .ce-toolbar__plus:hover,
+.wisp-editor .ce-toolbar__settings-btn:hover {
+  color: var(--wisp-ink);
+  background: var(--wisp-sunken);
+}
+.wisp-editor .ce-block--selected .ce-block__content,
+.wisp-editor .ce-block--focused .ce-block__content::selection {
+  background: color-mix(in srgb, var(--wisp-accent) 14%, transparent);
+}
+.wisp-editor .ce-paragraph {
+  padding: 0.2em 0;
+}
+.wisp-editor .ce-paragraph[data-placeholder]:empty::before,
+.wisp-editor [data-placeholder-active]:empty::before {
+  color: var(--wisp-ink-3);
+}
+.wisp-editor .ce-header {
+  padding: 0.6em 0 0.15em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.wisp-editor h1.ce-header { font-size: 1.6em; }
+.wisp-editor h2.ce-header { font-size: 1.25em; }
+.wisp-editor h3.ce-header { font-size: 1.05em; }
+.wisp-editor .cdx-list { padding-left: 1.4em; }
+.wisp-editor .cdx-list__item { padding: 0.15em 0; }
+.wisp-editor .cdx-quote__text {
+  min-height: 0;
+  border-left: 2px solid var(--wisp-line);
+  padding-left: 0.9em;
+  color: var(--wisp-ink-2);
+}
+.wisp-editor .cdx-quote__caption { display: none; }
+.wisp-editor .cdx-input {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.wisp-editor .ce-delimiter::before { color: var(--wisp-ink-3); }
+.wisp-editor .cdx-marker {
+  background: color-mix(in srgb, var(--wisp-accent) 22%, transparent);
+  color: inherit;
+}
+.wisp-editor .inline-code {
+  background: var(--wisp-sunken);
+  color: var(--wisp-ink);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.wisp-editor a { color: var(--wisp-accent); text-decoration: underline; }
+.wisp-editor .ce-popover,
+.wisp-editor .ce-inline-toolbar,
+.wisp-editor .ce-conversion-toolbar,
+.wisp-editor .ce-settings {
+  background: var(--wisp-panel);
+  color: var(--wisp-ink);
+  border-color: var(--wisp-line);
+}
+.wisp-editor .ce-popover-item__icon,
+.wisp-editor .ce-inline-tool,
+.wisp-editor .ce-inline-toolbar__dropdown {
+  color: var(--wisp-ink);
+  background: transparent;
+}
+.wisp-editor .ce-popover-item__icon {
+  box-shadow: 0 0 0 1px var(--wisp-line);
+}
+.wisp-editor .ce-inline-tool:hover,
+.wisp-editor .ce-inline-toolbar__dropdown:hover {
+  background: var(--wisp-sunken);
+}
+.wisp-editor .ce-inline-tool-input {
+  background: var(--wisp-canvas);
+  color: var(--wisp-ink);
+  border-color: var(--wisp-line);
+}

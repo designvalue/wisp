@@ -1113,6 +1113,30 @@ pub fn calendar_open_guide(page: String) -> AppResult<()> {
     crate::calendar::open_guide(&page)
 }
 
+/// Shows Wisp's own data folder in Finder / Explorer (Settings → Storage).
+#[tauri::command]
+pub fn reveal_data_folder(state: State<'_, AppState>) -> AppResult<()> {
+    let p = state.data_dir.clone();
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&p).spawn();
+    #[cfg(target_os = "windows")]
+    let r = std::process::Command::new("explorer").arg(&p).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&p).spawn();
+    r.map(|_| ()).map_err(|e| AppError::msg(format!("could not open the folder: {e}")))
+}
+
+/// Opens one of Wisp's own fixed web pages in the browser (About Wisp).
+/// Only these names are accepted; pages never pass a URL.
+#[tauri::command]
+pub fn open_website(site: String) -> AppResult<()> {
+    let url = match site.as_str() {
+        "designvalue" => "https://designvalue.co",
+        _ => return Err(AppError::msg("unknown page")),
+    };
+    crate::calendar::open_in_browser(url).map_err(AppError::msg)
+}
+
 #[tauri::command]
 pub fn calendar_join(state: State<'_, AppState>, id: String) -> AppResult<()> {
     crate::calendar::join(&state, &id)

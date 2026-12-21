@@ -39,7 +39,7 @@ export function ActionsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-10">
+    <div className="mx-auto max-w-3xl px-8 pb-10 pt-2">
       <h1 className="font-display text-[30px] leading-tight tracking-tight">Actions</h1>
       <p className="mt-1 text-[13px] text-ink-2">Commitments from your meetings, plus anything you add yourself.</p>
 

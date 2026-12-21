@@ -53,7 +53,7 @@ export function MemoryPage() {
   const kept = data.entries.filter((e) => e.status === "active" || e.status === "disabled");
 
   return (
-    <div className="mx-auto max-w-3xl px-10 pb-10 pt-12">
+    <div className="mx-auto max-w-3xl px-10 pb-10 pt-2">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-[30px] leading-tight tracking-tight">Memory</h1>

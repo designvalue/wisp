@@ -59,7 +59,7 @@ export function PreparePage({ subject: initial, meetingId }: { subject?: string;
   const suggestions = [...people.slice(0, 5), ...meetings.filter((m) => m.status === "completed").slice(0, 3).map((m) => m.title)];
 
   return (
-    <div className="mx-auto max-w-3xl px-10 pb-10 pt-12">
+    <div className="mx-auto max-w-3xl px-10 pb-10 pt-2">
       <h1 className="font-display text-[30px] leading-tight tracking-tight">Prepare</h1>
       <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-2">
         A brief for your next meeting: what was said before, what was decided, and what is still open. Built from your own meetings on this computer; no

@@ -134,7 +134,8 @@
 - [x] Import a transcript (paste, .txt/.vtt/.srt) → meeting + summary and to-do list
 - [x] Keep or delete a recording once its transcript is ready (`meetings.audio_choice`, schema v13)
 - [x] Live notes (PRD P1): local Wisp AI reruns the checked summary on the live transcript every ~3 min while recording (own engine process, in memory, replaced by the final summary); Settings → AI notes switch, on by default with 16 GB+
-- [x] Editable summaries: click-to-edit overview, decisions, topics and notes; `payload.edited` stops the automatic re-summary after a new transcript; Redo warns
+- [x] Editor.js (Apache-2.0) for notes and edited summaries; stored as Markdown (`src/lib/blocks.ts`); an edited summary is `payload.document` + `edited`, used by search (v14 update trigger), meaning search and exports; the original stays viewable with its evidence links
+- [ ] Edited summaries in Ask AI, MCP and Prepare (they still read the generated fields)
 - [ ] Live notes: try on 8 GB Macs and on Windows; consider keeping the engine loaded between summary jobs
 
 ## Next — later

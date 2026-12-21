@@ -231,6 +231,10 @@ export const ipc = {
   calendarClearApp: (kind: "google" | "microsoft") => invoke<CalendarStatus>("calendar_clear_app", { kind }),
   /** Opens a fixed page in the browser: the full guide, or Google's or Microsoft's console. */
   calendarOpenGuide: (page: "guide" | "google" | "microsoft") => invoke<void>("calendar_open_guide", { page }),
+  /** One of Wisp's fixed web pages, in the browser. */
+  openWebsite: (site: "designvalue") => invoke<void>("open_website", { site }),
+  /** Wisp's data folder in Finder / Explorer. */
+  revealDataFolder: () => invoke<void>("reveal_data_folder"),
   calendarAttendeeHints: (meetingId: string) => invoke<string[]>("calendar_attendee_hints", { meetingId }),
   getProfile: () => invoke<UserProfile>("get_profile"),
   saveProfile: (profile: UserProfile) => invoke<UserProfile>("save_profile", { profile }),
