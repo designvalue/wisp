@@ -73,6 +73,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 ### Fixed
 - Wisp no longer freezes when you turn online models on or off, or save their settings. Saving now finishes at once instead of waiting forever, which made macOS report Wisp as not responding.
+- The Windows version builds again, so new versions of Wisp can be released for every system.
 - The Meetings list shows **Transcribing…**, **Summarizing…** or **Translating…** while Wisp is still working on a meeting, instead of looking finished.
 - **Fewer made-up speakers.** A long call could show dozens of speakers for a few people, because short replies and crosstalk became speakers of their own. Wisp now compares voices after detecting speakers, merges the ones that are the same person, and folds speakers with only a few lines into the closest voice. Use **Redo** on a meeting’s transcript to apply it to an older meeting.
 - Long meetings no longer fail with “The summary could not be made” when Wisp AI runs out of room for its answer: it keeps every complete item it wrote, each still checked against the transcript.

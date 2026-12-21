@@ -3,3 +3,17 @@
 # version of the machine that happens to build it.
 [env]
 MACOSX_DEPLOYMENT_TARGET = "12.3"
+# llama.cpp (the wisp-llm sidecar) picks /MD unless told otherwise; keep it on
+# the same C runtime as the rest of the Windows build (below). Only MSVC
+# builds read this.
+LLAMA_STATIC_CRT = "1"
+
+# Windows: link the C runtime statically (/MT). sherpa-onnx (speaker labels)
+# only ships Windows libraries built with /MT, and Rust, whisper.cpp and the
+# other native crates default to /MD. Mixing both pulls libcmt and msvcrt into
+# one binary and the link fails (LNK2005 / LNK1169). The cc, cmake and
+# aws-lc build scripts follow this flag; OpenSSL's static libs are built
+# without a default runtime (/Zl), so they fit either way. It also means the
+# app doesn't need the Visual C++ redistributable installed.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
