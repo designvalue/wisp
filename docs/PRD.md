@@ -16,7 +16,6 @@ Local by default. Cloud by choice. Intelligence without compromise.
 | Platforms | macOS, Windows, Linux |
 | Distribution | Open source; proposed Apache 2.0 |
 | Development | Claude Code, Cursor and Codex |
-| Reference | Granola |
 | Audience | Professionals, teams and enterprises |
 
 
@@ -416,7 +415,7 @@ Acceptance: Open formats and no proprietary lock-in.
 
 ## 8. Product UX architecture
 
-A calm, content-first native productivity experience inspired by Granola, Linear and Craft. Use strong typography, progressive disclosure, keyboard navigation, contextual AI, visible privacy state and accessible controls.
+A calm, content-first native productivity experience. Use strong typography, progressive disclosure, keyboard navigation, contextual AI, visible privacy state and accessible controls.
 
 | Screen | Function |
 |---|---|

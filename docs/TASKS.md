@@ -140,9 +140,12 @@
 - [x] Editor.js (Apache-2.0) for notes and edited summaries; stored as Markdown (`src/lib/blocks.ts`); an edited summary is `payload.document` + `edited`, used by search (v14 update trigger), meaning search and exports; the original stays viewable with its evidence links
 - [ ] Edited summaries in Ask AI, MCP and Prepare (they still read the generated fields)
 - [ ] Live notes: try on 8 GB Macs and on Windows; consider keeping the engine loaded between summary jobs
-- [x] Marketing website (`website/`): one static page for Vercel (root directory `website`), no build step, no trackers; app screens captured from the real UI with sample data (`scripts/site-shots`)
+- [x] Marketing website: one static page for Vercel, no build step, no trackers; app screens captured from the real UI with sample data (`scripts/site-shots`)
 - [x] Windows CI: whisper.cpp and llama.cpp built with the static C runtime (`CMAKE_MSVC_RUNTIME_LIBRARY`, `.cargo/config.toml`)
-- [ ] Website: connect the repository in Vercel and add a custom domain; consider skipping app releases for pushes that only touch `website/`
+- [x] README and CONTRIBUTING rebuilt with pictures (`.github/assets/`, drawn by `scripts/readme-art/render.sh` from app screens in `.github/assets/shots/`)
+- [ ] Publish a first release so the Download links (README, website) lead to installers
+- [x] Website moved to its own `website` branch (no shared history with `main`), so site changes never build or release the app
+- [ ] Website: connect the repository in Vercel (production branch `website`, root directory empty) and add a custom domain
 
 ## Next — later
 

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wisp README art</title>
+<!-- One page that draws every picture in README.md and CONTRIBUTING.md.
+     render.sh opens it in headless Chrome as art.html?art=<name>&theme=<light|dark>
+     and saves a PNG. Nothing is loaded from the network. -->
+<style>
+  :root {
+    --paper: #fbfaf7; --paper-2: #f4f2ec; --ink: #1b1a1f; --ink-2: #57545d; --ink-3: #8b8791;
+    --line: #e2ddd3; --cream: #f6f3ec; --accent: #e98a2b;
+    --serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    --bg: var(--paper); --fg: var(--ink); --fg-2: var(--ink-2); --rule: rgba(27, 26, 31, .16);
+  }
+  .dark { --bg: #141317; --fg: var(--cream); --fg-2: #a9a4ad; --rule: rgba(246, 243, 236, .18); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: transparent; }
+  body { font-family: var(--sans); color: var(--fg); -webkit-font-smoothing: antialiased; }
+  .art { display: none; position: relative; overflow: hidden; background: var(--bg); color: var(--fg); }
+  .art.on { display: block; }
+  .mark { width: 34px; height: 21px; overflow: visible; }
+  .mark path { fill: none; stroke: var(--fg); stroke-width: 2.4; stroke-linecap: round; }
+  .mark circle { fill: var(--accent); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font: 400 30px/1 var(--serif); letter-spacing: -.02em; }
+
+  /* Hero: the promise, then the app rising from the bottom edge. */
+  #hero { width: 1280px; height: 760px; text-align: center; }
+  #hero::before { content: ""; position: absolute; inset: -260px 0 auto; height: 620px;
+    background: radial-gradient(closest-side, rgba(233, 138, 43, .22), transparent); }
+  .dark#hero::before { background: radial-gradient(closest-side, rgba(233, 138, 43, .16), transparent); }
+  #hero .in { position: relative; padding-top: 62px; }
+  #hero h1 { margin-top: 30px; font: 400 64px/1.02 var(--serif); letter-spacing: -.028em; }
+  #hero p { margin-top: 18px; font-size: 19px; color: var(--fg-2); }
+  .window { position: absolute; left: 50%; top: 372px; width: 1060px; translate: -50% 0;
+    border-radius: 16px 16px 0 0; overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 1px rgba(27, 26, 31, .1), 0 30px 80px -30px rgba(27, 26, 31, .45); }
+  .dark .window { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 30px 80px -20px rgba(0, 0, 0, .8); }
+  .window .top { display: flex; gap: 7px; padding: 13px 16px; background: #f1efe9; border-bottom: 1px solid var(--line); }
+  .window .top i { width: 11px; height: 11px; border-radius: 50%; background: #dcd8cf; }
+  .window img { display: block; width: 100%; }
+
+  /* Feature tiles: a card in one of the site's colours, the screen bleeding off it. */
+  .tile { width: 1200px; height: 760px; border-radius: 0; background: var(--card); }
+  .tile::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle, rgba(255, 255, 255, .16) 1.4px, transparent 1.8px) 0 0 / 24px 24px;
+    -webkit-mask: radial-gradient(120% 100% at 0% 100%, #000, transparent 70%); }
+  .tile .shot { position: absolute; left: 7%; top: 10%; width: 118%; border-radius: 14px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 30px 70px -24px rgba(0, 0, 0, .55); }
+
+  /* Contributing: the path of a change, as dots on a dotted line. */
+  #facts { width: 1280px; height: 360px; }
+  #facts .scale { position: absolute; inset: 0 64px; display: grid; grid-template-columns: auto 1fr auto; align-items: end; align-content: center; column-gap: 34px; }
+  #facts .num { font: 400 170px/.8 var(--serif); letter-spacing: -.06em; padding-top: .08em; color: var(--fg); white-space: nowrap; }
+  #facts .num sup { font-size: .4em; vertical-align: 1.1em; margin-left: .06em; letter-spacing: 0; color: var(--accent); line-height: 0; }
+  #facts .empty { color: transparent; -webkit-text-stroke: 1.5px var(--fg); }
+  #facts .track { position: relative; height: 46px; margin-bottom: 14px; }
+  #facts .ticks { position: absolute; inset: auto 0 0; height: 18px; border-right: 1px solid var(--fg-2);
+    background: linear-gradient(to right, var(--fg-2) 1px, transparent 1px) 0 100% / 10% 18px repeat-x,
+                linear-gradient(to right, var(--rule) 1px, transparent 1px) 0 100% / 2% 9px repeat-x; }
+  #facts .trail { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); }
+  #facts .knob { position: absolute; right: -7px; bottom: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px rgba(233, 138, 43, .18); }
+  #facts .knob b { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 4px 8px; border-radius: 7px; background: var(--fg); color: var(--bg); font: 600 12px/1 var(--sans); }
+  #facts .caps { grid-column: 1 / -1; display: flex; justify-content: space-between; padding-top: 26px; }
+  #facts .caps > div:last-child { text-align: right; }
+  #facts h3 { display: flex; align-items: center; gap: 12px; font: 400 25px/1.15 var(--serif); letter-spacing: -.015em; }
+  #facts .caps > div:last-child h3 { justify-content: flex-end; }
+  #facts .ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rule); }
+  #facts .ic svg { width: 17px; height: 17px; fill: none; stroke: var(--fg); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #facts p.c { margin-top: 10px; font-size: 15.5px; color: var(--fg-2); }
+  #flow { width: 1280px; height: 230px; }
+  #flow ol { position: absolute; inset: 0 70px; display: grid; grid-template-columns: repeat(5, 1fr); list-style: none; padding: 0; }
+  #flow li { position: relative; display: grid; justify-items: center; align-content: start; padding-top: 44px; text-align: center; }
+  #flow li:not(:last-child)::after { content: ""; position: absolute; top: 75px; left: calc(50% + 40px); right: calc(-50% + 40px); height: 4px;
+    background: radial-gradient(circle, var(--rule) 1.4px, transparent 1.8px) 0 0 / 12px 4px repeat-x; }
+  #flow .n { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
+    background: var(--fg); color: var(--bg); font: 600 18px/1 var(--sans); }
+  #flow li:last-child .n { background: var(--accent); color: #fff; }
+  #flow b { margin-top: 20px; font: 400 25px/1.1 var(--serif); letter-spacing: -.01em; }
+  #flow span { margin-top: 8px; font-size: 15px; color: var(--fg-2); }
+</style>
+</head>
+<body>
+  <section class="art" id="hero">
+    <div class="in">
+      <span class="brand"><svg class="mark" viewBox="0 0 26 16"><path d="M2.5 11.5C5.2 11.5 6 4.5 9.5 4.5S13.2 12 16.4 12c2.6 0 3.3-4.6 4.6-6.4"/><circle cx="22.6" cy="4.4" r="2.2"/></svg>wisp</span>
+      <h1>Be in the moment.<br>Wisp remembers the rest.</h1>
+      <p>Meeting notes written on your computer. No bots, no cloud, no account.</p>
+    </div>
+    <div class="window"><div class="top"><i></i><i></i><i></i></div><img src="../../.github/assets/shots/summary.png" alt=""></div>
+  </section>
+
+  <section class="art tile" id="t-summary" style="--card:#b4561c"><img class="shot" src="../../.github/assets/shots/summary.png" alt=""></section>
+  <section class="art tile" id="t-transcript" style="--card:#2d5f7c"><img class="shot" src="../../.github/assets/shots/transcript.png" alt=""></section>
+  <section class="art tile" id="t-actions" style="--card:#7a2e55"><img class="shot" src="../../.github/assets/shots/actions.png" alt=""></section>
+  <section class="art tile" id="t-ask" style="--card:#2f6a4d"><img class="shot" src="../../.github/assets/shots/ask.png" alt=""></section>
+  <section class="art tile" id="t-search" style="--card:#3b4a8c"><img class="shot" src="../../.github/assets/shots/search.png" alt=""></section>
+  <section class="art tile" id="t-privacy" style="--card:#24232a"><img class="shot" src="../../.github/assets/shots/privacy.png" alt=""></section>
+
+  <section class="art" id="facts">
+    <div class="scale">
+      <p class="num"><span class="empty">0</span></p>
+      <div class="track"><i class="ticks"></i><i class="trail"></i><i class="knob"><b>100%</b></i></div>
+      <p class="num">100<sup>%</sup></p>
+      <div class="caps">
+        <div><h3><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/><path d="M19 12.9a10 10 0 0 0-2.3-1.6"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M22 8.8A15 15 0 0 0 10.7 5"/><path d="m3 3 18 18"/></svg></span>Internet needed</h3><p class="c">Download the models once. After that, Wisp works offline.</p></div>
+        <div><h3>Open source, on your computer<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg></span></h3><p class="c">Apache 2.0, and every part of it runs on your own machine.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="art" id="flow">
+    <ol>
+      <li><span class="n">1</span><b>Pick a task</b><span>An issue, or your own idea</span></li>
+      <li><span class="n">2</span><b>Branch</b><span>One focused change</span></li>
+      <li><span class="n">3</span><b>Test</b><span>Rust and TypeScript</span></li>
+      <li><span class="n">4</span><b>Pull request</b><span>Review and CI</span></li>
+      <li><span class="n">5</span><b>Shipped</b><span>In the next update</span></li>
+    </ol>
+  </section>
+
+  <script>
+    const q = new URLSearchParams(location.search);
+    const el = document.getElementById(q.get("art") || "hero");
+    el.classList.add("on");
+    if (q.get("theme") === "dark") el.classList.add("dark");
+  </script>
+</body>
+</html>

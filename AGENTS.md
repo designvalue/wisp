@@ -96,13 +96,18 @@ src-tauri/                Tauri 2 shell (Rust)
 src-tauri/permissions/    which commands each window may call (a test checks it against generate_handler!)
 scripts/                  licenses.py (audit + THIRD_PARTY_NOTICES.md), build-offline.sh (installer with models),
                              set-version.py + updater-manifest.py (release workflow),
-                             site-shots/ (dev-only: the real UI with a mocked backend, for website screens)
+                             site-shots/ (dev-only: the real UI with a mocked backend, for website screens;
+                             writes into .site/, a git worktree of the `website` branch),
+                             readme-art/ (draws the README and CONTRIBUTING pictures into .github/assets/)
 .github/                  CI (tests, clippy, license + dependency audit) and release workflows
 docs/                     PRD, ARCHITECTURE, DATABASE, AUDIO-ENGINE, ROADMAP, TASKS, TEST-PLAN, adr/
-website/                  one-page marketing site (static HTML/CSS/JS, hosted on Vercel with root directory
-                             `website`); its app screens come from scripts/site-shots (real UI, sample data)
 models/registry.json      pinned model manifest (revision + sha256 + license per model)
 ```
+
+The marketing site is not on `main`: it lives on its own `website` branch (static
+HTML/CSS/JS, Vercel's production branch), so site changes never build or release
+the app. Work on it in a worktree: `git worktree add .site website` (`.site/` is
+git-ignored); its app screens come from `scripts/site-shots`.
 
 When adding a command: implement in Rust → register in `lib.rs`
 `generate_handler!` → add it to `COMMANDS` in `src-tauri/build.rs` and to the

@@ -20,3 +20,6 @@ release-notes.md
 
 # Built installers kept locally
 /installers/
+
+# The website branch, checked out as a worktree (git worktree add .site website)
+/.site/
