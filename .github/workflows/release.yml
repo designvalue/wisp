@@ -78,7 +78,16 @@ jobs:
           if "public key" in head:
               sys.exit("::error::TAURI_SIGNING_PRIVATE_KEY holds the public key (wisp-updater.key.pub). Paste the contents of ~/.tauri/wisp-updater.key instead.")
           if "secret key" not in head:
-              sys.exit("::error::TAURI_SIGNING_PRIVATE_KEY is not a Tauri private key. Paste the exact contents of ~/.tauri/wisp-updater.key: one line, no quotes or spaces.")
+              # Facts about the value, never the value (this repository is public).
+              facts = [f"{len(raw)} characters", f"{raw.count(chr(10)) + 1} line(s)"]
+              if raw[:1] in "~/" or raw.endswith((".key", ".pub")):
+                  facts.append("looks like a file path, not the file's contents")
+              if raw[:1] in "\"'":
+                  facts.append("starts with a quote")
+              if any(c.isspace() for c in raw):
+                  facts.append("contains spaces or line breaks")
+              sys.exit("::error::TAURI_SIGNING_PRIVATE_KEY is not a Tauri private key (" + "; ".join(facts) + "). "
+                       "The right value is the exact contents of ~/.tauri/wisp-updater.key: one line of 348 characters.")
           PY
       - name: Version
         id: v
