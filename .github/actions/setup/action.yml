@@ -3,10 +3,10 @@ description: Node, pnpm, Rust and the native libraries Wisp needs on each OS.
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v5
       with:
         node-version: 22
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@v5
       with:
         version: 9
     - run: pnpm install --frozen-lockfile

@@ -7,6 +7,7 @@
 
 Sets the version in package.json, src-tauri/tauri.conf.json and both
 version fields of src-tauri/Cargo.toml (`pnpm test` checks they agree),
+the versions of Wisp's own crates in src-tauri/Cargo.lock,
 turns `## [Unreleased]` in CHANGELOG.md into `## [<version>] - <today>` so
 the app's release notes show this build, and writes the release notes to
 release-notes.md. Prints the version.
@@ -67,6 +68,16 @@ def main() -> None:
         block = re.sub(r'^version = "[^"]*"', f'version = "{version}"', text[start:end], count=1, flags=re.M)
         text = text[:start] + block + text[end:]
     cargo.write_text(text, encoding="utf-8")
+
+    # Cargo.lock records the version of each of our own crates too (the
+    # entries without a `source`). Keep it in step, or every later
+    # `cargo ... --locked` (the license check, builds) refuses to run.
+    lock = ROOT / "src-tauri" / "Cargo.lock"
+    blocks = lock.read_text(encoding="utf-8").split("[[package]]\n")
+    for i, block in enumerate(blocks[1:], 1):
+        if not re.search(r"^source = ", block, re.M):
+            blocks[i] = re.sub(r'^version = "[^"]*"', f'version = "{version}"', block, count=1, flags=re.M)
+    lock.write_text("[[package]]\n".join(blocks), encoding="utf-8")
 
     log = ROOT / "CHANGELOG.md"
     changelog = log.read_text(encoding="utf-8")

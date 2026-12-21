@@ -54,7 +54,7 @@ jobs:
       release_id: ${{ steps.draft.outputs.release_id }}
       skip: ${{ steps.v.outputs.skip }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
@@ -81,7 +81,7 @@ jobs:
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.v.outputs.skip != 'true'
         with:
           name: release-notes
@@ -109,7 +109,7 @@ jobs:
         os: [macos-latest, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
@@ -122,6 +122,25 @@ jobs:
         run: |
           python3 scripts/licenses.py --check
           python3 scripts/licenses.py
+      # Tauri starts Apple signing when APPLE_CERTIFICATE is defined, even
+      # empty, and a missing secret is an empty string. Pass only the ones set.
+      - name: Apple signing (only with its secrets)
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -n "${!v}" ]; then
+              { echo "$v<<WISP_EOF"; echo "${!v}"; echo "WISP_EOF"; } >> "$GITHUB_ENV"
+            fi
+          done
+          [ -n "$APPLE_CERTIFICATE" ] || echo "::notice::No Apple certificate: the Mac app is not signed or notarized."
       - name: Build
         uses: tauri-apps/tauri-action@v0
         env:
@@ -133,12 +152,6 @@ jobs:
           WISP_GOOGLE_CLIENT_ID: ${{ secrets.WISP_GOOGLE_CLIENT_ID }}
           WISP_GOOGLE_CLIENT_SECRET: ${{ secrets.WISP_GOOGLE_CLIENT_SECRET }}
           WISP_MICROSOFT_CLIENT_ID: ${{ secrets.WISP_MICROSOFT_CLIENT_ID }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           releaseId: ${{ needs.prepare.outputs.release_id }}
           # latest.json is written once, after every platform is uploaded.
@@ -161,10 +174,10 @@ jobs:
     if: needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: release-notes
       - name: Write latest.json and publish
@@ -198,14 +211,14 @@ jobs:
         os: [macos-latest, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
       - run: python3 scripts/licenses.py
         shell: bash
       - name: Build with models
         shell: bash
         run: scripts/build-offline.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: wisp-offline-${{ runner.os }}
           path: |
