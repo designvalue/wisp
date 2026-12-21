@@ -104,7 +104,9 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.skip != 'true'
     strategy:
-      fail-fast: true
+      # Let every OS finish, so one run shows each one's result. Publishing
+      # still needs all three; a failure removes the draft.
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}

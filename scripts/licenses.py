@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -85,7 +86,9 @@ def rust_packages():
 
 
 def js_packages():
-    data = json.loads(subprocess.check_output(["pnpm", "licenses", "list", "--prod", "--json"], cwd=ROOT))
+    # On Windows pnpm is `pnpm.cmd`, which subprocess finds only by its full path.
+    pnpm = shutil.which("pnpm") or "pnpm"
+    data = json.loads(subprocess.check_output([pnpm, "licenses", "list", "--prod", "--json"], cwd=ROOT))
     out = []
     for lic, pkgs in data.items():
         for p in pkgs:
@@ -109,7 +112,7 @@ def license_texts(path):
 
 
 def models():
-    with open(os.path.join(ROOT, "models", "registry.json")) as f:
+    with open(os.path.join(ROOT, "models", "registry.json"), encoding="utf-8") as f:
         reg = json.load(f)
     return reg["models"] if isinstance(reg, dict) else reg
 
