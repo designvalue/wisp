@@ -220,7 +220,7 @@ fn overview(
 ) -> AppResult<PrepOverview> {
     let state = app.state::<AppState>();
     let model = crate::intelligence::active_model(&state)?
-        .ok_or_else(|| AppError::msg("Download a Wisp AI model in Settings → Wisp AI to get a written overview. The sections below come straight from your meetings."))?;
+        .ok_or_else(|| AppError::msg("Download a Wisp AI model in Settings → AI Models to get a written overview. The sections below come straight from your meetings."))?;
     let plan = crate::intelligence::plan(&state, &model)?;
     let chat = crate::models::store(&state).path(&model);
 

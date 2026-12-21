@@ -1,5 +1,6 @@
-import { CalendarDays, Link2, RefreshCw, Trash2 } from "lucide-react";
+import { Link2, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { BrandTile, type Brand } from "../../components/BrandLogo";
 import { Button, Section, Switch, inputCls } from "../../components/ui";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
@@ -9,11 +10,11 @@ import type { CalendarSource, CalendarStatus } from "../../types";
 type Provider = "google" | "microsoft";
 const PROVIDER_LABEL: Record<Provider, string> = { google: "Google", microsoft: "Microsoft" };
 
-const KIND_LABEL: Record<CalendarSource["kind"], string> = {
-  macos: "Mac Calendar",
-  ics: "Calendar link",
-  google: "Google Calendar",
-  microsoft: "Microsoft 365 / Outlook",
+const KIND: Record<CalendarSource["kind"], { label: string; brand: Brand | null }> = {
+  macos: { label: "Mac Calendar", brand: "apple" },
+  ics: { label: "Calendar link", brand: null },
+  google: { label: "Google Calendar", brand: "googleCalendar" },
+  microsoft: { label: "Outlook / Microsoft 365", brand: "microsoft" },
 };
 
 function synced(s: CalendarSource): string {
@@ -25,9 +26,36 @@ function synced(s: CalendarSource): string {
   return `${s.events} ${s.events === 1 ? "event" : "events"} · synced ${when}`;
 }
 
+function Tile({ brand }: { brand: Brand | null }) {
+  return brand ? (
+    <BrandTile brand={brand} />
+  ) : (
+    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-ink-2">
+      <Link2 size={17} />
+    </span>
+  );
+}
+
+/** One calendar service in the list: logo, name, one line, and its control. */
+function Row({ brand, name, line, error, children }: { brand: Brand | null; name: string; line: string; error?: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <Tile brand={brand} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[14px] font-medium">{name}</div>
+        <div title={line} className={`truncate text-[12.5px] ${error ? "text-rec" : "text-ink-3"}`}>
+          {line}
+        </div>
+      </div>
+      {children}
+    </li>
+  );
+}
+
 /**
- * Calendars (FR-18.01): read-only, off until connected. Events show on Home,
- * name recordings, and offer attendee names when naming speakers.
+ * Settings → Tools → Calendars (FR-18.01): read-only, off until connected.
+ * Events show on Home, name recordings, and offer attendee names when
+ * naming speakers.
  */
 export function CalendarSettings() {
   const toast = useApp((s) => s.toast);
@@ -100,115 +128,111 @@ export function CalendarSettings() {
   if (!status) return null;
   const own = (["google", "microsoft"] as Provider[]).filter((p) => (p === "google" ? status.googleSetup : status.microsoftSetup) === "own");
   const has = (kind: CalendarSource["kind"]) => status.sources.some((s) => s.kind === kind);
+  const connectSystem = () => run("system", () => ipc.calendarConnect("system"), "Mac Calendar connected");
+  const waiting = busy === "google" || busy === "microsoft";
 
   return (
-    <div id="settings-calendars">
+    <div id="settings-calendars" className="scroll-mt-6">
       <Section
         plain
-        title="Connected calendars"
-        description="See upcoming meetings on Home, name recordings after the event, and get attendee names when naming speakers. Read only. Events are kept in Wisp’s encrypted database, and calendar details are never sent to cloud AI."
-      >
-        {status.sources.length > 0 && (
-          <ul className="mb-4 divide-y divide-line rounded-2xl border border-line bg-panel">
-            {status.sources.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 px-4 py-3">
-                <CalendarDays size={16} className="shrink-0 text-ink-3" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13.5px] font-medium">{s.name}</div>
-                  <div className={`truncate text-[12px] ${s.error ? "text-rec" : "text-ink-3"}`}>
-                    {s.kind !== "macos" && `${KIND_LABEL[s.kind]} · `}
-                    {synced(s)}
-                  </div>
-                </div>
-                {s.kind === "macos" && s.error && status.systemAccess !== "granted" && (
-                  <Button size="sm" disabled={busy !== null} onClick={() => run("system", () => ipc.calendarConnect("system"), "Mac Calendar connected")}>
-                    {busy === "system" ? "Waiting for macOS…" : "Reconnect"}
-                  </Button>
-                )}
-                <Switch
-                  id={`cal-${s.id}`}
-                  checked={s.enabled}
-                  disabled={busy !== null}
-                  onChange={(v) => run(s.id, () => ipc.calendarSetEnabled(s.id, v))}
-                />
-                <button
-                  onClick={() => run(s.id, () => ipc.calendarRemove(s.id), "Calendar disconnected")}
-                  disabled={busy !== null}
-                  aria-label={`Disconnect ${s.name}`}
-                  title="Disconnect"
-                  className="rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-rec"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={busy !== null} onClick={() => signIn("google")}>
-            {busy === "google" ? "Finish signing in in your browser…" : "Connect Google Calendar"}
-          </Button>
-          <Button disabled={busy !== null} onClick={() => signIn("microsoft")}>
-            {busy === "microsoft" ? "Finish signing in in your browser…" : "Connect Outlook / Microsoft 365"}
-          </Button>
-          {status.systemAvailable && !has("macos") && (
-            <Button disabled={busy !== null} onClick={() => run("system", () => ipc.calendarConnect("system"), "Mac Calendar connected")}>
-              <CalendarDays size={14} /> {busy === "system" ? "Waiting for macOS…" : "Use Mac Calendar"}
-            </Button>
-          )}
-          {!adding && (
-            <Button disabled={busy !== null} onClick={() => setAdding(true)}>
-              <Link2 size={14} /> Add calendar link
-            </Button>
-          )}
-          {status.sources.length > 0 && (
-            <Button variant="ghost" disabled={busy !== null} onClick={() => run("sync", () => ipc.calendarSync())}>
+        title="Calendars"
+        description="See what’s coming up on Home, name recordings after the event, and get attendee names for speakers. Read only, and never sent to online models."
+        action={
+          status.sources.length > 0 && (
+            <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => run("sync", () => ipc.calendarSync())}>
               <RefreshCw size={14} className={busy === "sync" ? "animate-spin" : ""} /> Sync now
             </Button>
+          )
+        }
+      >
+        <div className="space-y-3">
+          {status.sources.length > 0 && (
+            <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
+              {status.sources.map((s) => (
+                <Row key={s.id} brand={KIND[s.kind].brand} name={s.name} line={`${s.kind !== "macos" ? `${KIND[s.kind].label} · ` : ""}${synced(s)}`} error={!!s.error}>
+                  {s.kind === "macos" && s.error && status.systemAccess !== "granted" && (
+                    <Button size="sm" disabled={busy !== null} onClick={connectSystem}>
+                      {busy === "system" ? "Waiting for macOS…" : "Reconnect"}
+                    </Button>
+                  )}
+                  <Switch id={`cal-${s.id}`} checked={s.enabled} disabled={busy !== null} onChange={(v) => run(s.id, () => ipc.calendarSetEnabled(s.id, v))} label={`Use ${s.name}`} />
+                  <button
+                    onClick={() => run(s.id, () => ipc.calendarRemove(s.id), "Calendar disconnected")}
+                    disabled={busy !== null}
+                    aria-label={`Disconnect ${s.name}`}
+                    title="Disconnect"
+                    className="rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-rec"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </Row>
+              ))}
+            </ul>
           )}
+
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
+            <Row brand="googleCalendar" name="Google Calendar" line={busy === "google" ? "Finish signing in in your browser…" : "Sign in with your Google account"}>
+              <Button size="sm" disabled={busy !== null} onClick={() => signIn("google")}>
+                {has("google") ? "Add another" : "Connect"}
+              </Button>
+            </Row>
+            <Row brand="microsoft" name="Outlook / Microsoft 365" line={busy === "microsoft" ? "Finish signing in in your browser…" : "Sign in with your work or personal account"}>
+              <Button size="sm" disabled={busy !== null} onClick={() => signIn("microsoft")}>
+                {has("microsoft") ? "Add another" : "Connect"}
+              </Button>
+            </Row>
+            {status.systemAvailable && !has("macos") && (
+              <Row
+                brand="apple"
+                name="Mac Calendar"
+                line={status.systemAccess === "denied" ? "Access is off. Turn it on in System Settings → Privacy & Security → Calendars." : "Every calendar already on this Mac"}
+              >
+                <Button size="sm" disabled={busy !== null} onClick={connectSystem}>
+                  {busy === "system" ? "Waiting for macOS…" : "Connect"}
+                </Button>
+              </Row>
+            )}
+            <li className="px-4 py-3">
+              <div className="flex items-center gap-3">
+                <Tile brand={null} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-medium">Calendar link</div>
+                  <div className="truncate text-[12.5px] text-ink-3">Any calendar with a private iCal (.ics) address</div>
+                </div>
+                {!adding && (
+                  <Button size="sm" disabled={busy !== null} onClick={() => setAdding(true)}>
+                    Add
+                  </Button>
+                )}
+              </div>
+              {adding && (
+                <form
+                  className="mt-3 space-y-2 pl-12"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addLink();
+                  }}
+                >
+                  <input className={inputCls} placeholder="Name, e.g. Work" value={name} onChange={(e) => setName(e.target.value)} aria-label="Calendar name" />
+                  <input className={inputCls} placeholder="https://… or webcal://… (.ics)" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Calendar link" autoFocus />
+                  <p className="text-[12px] leading-relaxed text-ink-3">
+                    Copy the secret or private address from your calendar’s settings. Anyone with this link can read the calendar, so Wisp keeps it in the system keychain.
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" variant="primary" size="sm" disabled={!url.trim() || busy !== null}>
+                      {busy === "ics" ? "Checking…" : "Add"}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </li>
+          </ul>
         </div>
 
-        {status.systemAvailable && status.systemAccess === "denied" && !has("macos") && (
-          <p className="mt-2 text-[12px] text-ink-3">
-            Calendar access is off for Wisp. Turn it on in System Settings → Privacy &amp; Security → Calendars.
-          </p>
-        )}
-
-        {adding && (
-          <form
-            className="mt-3 space-y-2 rounded-2xl border border-line bg-panel p-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              addLink();
-            }}
-          >
-            <input className={inputCls} placeholder="Name, e.g. Work" value={name} onChange={(e) => setName(e.target.value)} aria-label="Calendar name" />
-            <input
-              className={inputCls}
-              placeholder="https://… or webcal://… (.ics)"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              aria-label="Calendar link"
-              autoFocus
-            />
-            <p className="text-[12px] leading-relaxed text-ink-3">
-              Copy the secret or private address (iCal / ICS) from your calendar’s settings. Anyone with this link can read the calendar, so Wisp keeps it in the system keychain.
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" disabled={!url.trim() || busy !== null}>
-                {busy === "ics" ? "Checking…" : "Add"}
-              </Button>
-            </div>
-          </form>
-        )}
-
-        {(busy === "google" || busy === "microsoft") && (
-          <p className="mt-2 text-[12px] text-ink-3">A browser tab opened. Sign in there and allow read-only calendar access; Wisp waits up to 5 minutes.</p>
-        )}
+        {waiting && <p className="mt-2 text-[12px] text-ink-3">A browser tab opened. Sign in there and allow read-only calendar access; Wisp waits up to 5 minutes.</p>}
 
         {setupFor && (
           <ProviderSetup
@@ -230,10 +254,7 @@ export function CalendarSettings() {
               <span key={p}>
                 {i > 0 && " · "}
                 {PROVIDER_LABEL[p]} sign-in uses your own app.{" "}
-                <button
-                  className="text-ink-2 hover:text-ink hover:underline"
-                  onClick={() => run(`app-${p}`, () => ipc.calendarClearApp(p), `${PROVIDER_LABEL[p]} app removed`)}
-                >
+                <button className="text-ink-2 hover:text-ink hover:underline" onClick={() => run(`app-${p}`, () => ipc.calendarClearApp(p), `${PROVIDER_LABEL[p]} app removed`)}>
                   Remove
                 </button>
               </span>

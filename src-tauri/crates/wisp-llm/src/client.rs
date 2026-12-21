@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use crate::harness::{Backend, Generated};
 use crate::protocol::{EngineSettings, Message, Request, Response};
 
-pub const CRASHED: &str = "The AI engine stopped unexpectedly (it may have run out of memory). Try a smaller AI model in Settings → AI.";
+pub const CRASHED: &str = "The AI engine stopped unexpectedly (it may have run out of memory). Try a smaller AI model in Settings → AI Models.";
 
 /// File name of the engine next to the Wisp executable.
 pub const ENGINE_FILE: &str = if cfg!(windows) { "wisp-llm.exe" } else { "wisp-llm" };

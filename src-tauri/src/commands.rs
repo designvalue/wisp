@@ -686,6 +686,15 @@ pub fn detection_apps() -> Vec<crate::detection::machine::CallApp> {
     crate::detection::probe::known_apps()
 }
 
+/// Icons of the call apps on this computer (PNG bytes by app key). Read once,
+/// off the UI thread.
+#[tauri::command]
+pub async fn call_app_icons() -> AppResult<std::collections::HashMap<String, Vec<u8>>> {
+    tauri::async_runtime::spawn_blocking(|| crate::app_icons::call_app_icons().clone())
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))
+}
+
 // ---- translation (ML-05) -------------------------------------------------------
 
 #[tauri::command]

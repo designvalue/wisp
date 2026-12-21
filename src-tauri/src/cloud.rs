@@ -140,8 +140,10 @@ pub fn save_settings(state: &AppState, mut new: CloudSettings) -> AppResult<Clou
             return Err(AppError::msg(format!("Unknown provider: {route}")));
         }
     }
-    let db = state.db()?;
+    // Read the old settings first: `settings` takes the database lock itself,
+    // and taking it twice on one thread hangs Wisp for good.
     let old = settings(state);
+    let db = state.db()?;
     db.set_setting(SETTINGS_KEY, &serde_json::to_value(&new).map_err(|e| AppError::msg(e.to_string()))?)?;
     if old.enabled != new.enabled {
         let detail = if new.enabled { "External connections turned on (each meeting still needs your approval before it is sent)" } else { "External connections turned off" };
@@ -481,6 +483,19 @@ pub fn test(state: &AppState, provider_id: &str) -> AppResult<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_settings_returns_instead_of_hanging() {
+        let state = AppState::new(std::env::temp_dir(), wisp_storage::Db::open_in_memory().unwrap());
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let on = CloudSettings { enabled: true, ..Default::default() };
+            let saved = save_settings(&state, on).map(|s| s.enabled);
+            let _ = tx.send(saved);
+        });
+        let saved = rx.recv_timeout(std::time::Duration::from_secs(10)).expect("saving the settings hung");
+        assert!(saved.unwrap(), "turned on");
+    }
 
     #[test]
     fn approvals_follow_the_destination_and_scope() {

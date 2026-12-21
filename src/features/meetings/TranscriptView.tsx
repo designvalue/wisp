@@ -226,7 +226,7 @@ export function TranscriptView({
     if (live) {
       return (
         <EmptyState icon={<Radio size={28} />} title="Listening…">
-          If “Show the transcript during the meeting” is on (Settings → Transcripts), lines appear here every few seconds. A full transcript is
+          If “Show it during the meeting” is on (Settings → Transcripts), lines appear here every few seconds. A full transcript is
           made when you stop.
         </EmptyState>
       );
@@ -245,7 +245,7 @@ export function TranscriptView({
             Wisp transcribes on this computer, so it needs a speech model once. It is a one-time download, checked for
             integrity.
           </p>
-          <Button variant="primary" className="mt-4" onClick={() => navigate({ name: "settings", section: "transcription" })}>
+          <Button variant="primary" className="mt-4" onClick={() => navigate({ name: "settings", section: "models" })}>
             Choose a model
           </Button>
         </EmptyState>

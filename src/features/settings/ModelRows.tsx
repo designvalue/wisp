@@ -1,4 +1,4 @@
-import { Check, Download, Loader2, Trash2, Users, X } from "lucide-react";
+import { Check, Download, Loader2, Trash2, X } from "lucide-react";
 import { Button } from "../../components/ui";
 import { formatBytes } from "../../lib/format";
 import type { ModelInfo } from "../../types";
@@ -74,7 +74,6 @@ export function AddonRow({ ctl }: { ctl: Models }) {
   return (
     <li className="px-4 py-3">
       <div className="flex items-start gap-3">
-        <Users size={16} className="mt-0.5 shrink-0 text-ink-2" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[14px] font-medium">{name}</span>

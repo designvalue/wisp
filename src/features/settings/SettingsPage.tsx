@@ -1,4 +1,3 @@
-import { AudioLines, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Section, Segmented, SettingRow, Switch } from "../../components/ui";
 import { errorMessage, ipc } from "../../services/ipc";
@@ -10,12 +9,11 @@ import { AboutPage } from "./AboutPage";
 import { GeneralSettings } from "./GeneralSettings";
 import { StoragePage } from "./StoragePage";
 import { AiSettings } from "./AiSettings";
-import { CloudSettings } from "./CloudSettings";
-import { CalendarSettings } from "../calendar/CalendarSettings";
+import { ModelsPage } from "./ModelsPage";
 import { SETTINGS_NAV, useSettingsSection } from "./SettingsLayout";
 import { DetectionSettings } from "./DetectionSettings";
 import { TranscriptionSettings } from "./TranscriptionSettings";
-import { McpPage } from "./McpPage";
+import { ToolsPage } from "./ToolsPage";
 import { PrivacyPage } from "./PrivacyPage";
 
 const RETENTION: { label: string; value: number | null }[] = [
@@ -63,23 +61,19 @@ export function SettingsPage() {
       <div className={section === "about" ? "space-y-10" : "mt-8 space-y-10"}>
         {section === "general" && <GeneralSettings />}
 
-        {section === "calendars" && <CalendarSettings />}
-
         {section === "recording" && (
-          <>
-            <DetectionSettings settings={settings}>
-            <Section plain title="Audio" description="Wisp records only when you record a meeting, and keeps the audio on this computer.">
+          <DetectionSettings settings={settings}>
+            <Section plain title="Audio" description="Recorded only when you record a meeting, and kept on this computer.">
               <AudioSetup />
             </Section>
-            <Section title="Keeping recordings" description="Notes and transcripts are always kept. Deleted audio can’t be played again.">
-              <SettingRow icon={<Clock size={17} />} title="Keep recordings for">
+            <Section title="Keeping recordings" description="Transcripts and notes are always kept. Deleted audio can’t be played again.">
+              <SettingRow title="Keep recordings for">
                 <Segmented label="Keep recordings for" value={retention} options={RETENTION} onChange={chooseRetention} />
               </SettingRow>
               <SettingRow
                 htmlFor="keep-audio"
-                icon={<AudioLines size={17} />}
                 title="Keep audio after the transcript is made"
-                hint="On: each meeting asks whether to keep its recording once the transcript is ready. Off: recordings are deleted then."
+                hint="On: each meeting asks whether to keep its recording. Off: it’s deleted once the transcript is ready."
               >
                 <Switch
                   id="keep-audio"
@@ -91,23 +85,16 @@ export function SettingsPage() {
                 />
               </SettingRow>
             </Section>
-            </DetectionSettings>
-          </>
+          </DetectionSettings>
         )}
 
-        {section === "transcription" && (
-          <TranscriptionSettings
-            settings={settings}
-            freeDisk={system?.freeDiskBytes ?? null}
-            totalMemory={system?.totalMemoryBytes ?? null}
-          />
-        )}
+        {section === "transcription" && <TranscriptionSettings settings={settings} totalMemory={system?.totalMemoryBytes ?? null} />}
 
-        {section === "ai" && <AiSettings settings={settings} freeDisk={system?.freeDiskBytes ?? null} />}
+        {section === "ai" && <AiSettings settings={settings} />}
 
-        {section === "cloud" && <CloudSettings />}
+        {section === "models" && <ModelsPage freeDisk={system?.freeDiskBytes ?? null} />}
 
-        {section === "mcp" && <McpPage />}
+        {section === "tools" && <ToolsPage />}
 
         {section === "privacy" && <PrivacyPage />}
 

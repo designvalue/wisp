@@ -181,6 +181,8 @@ export const ipc = {
   /** Shows the call prompt with a sample call. */
   detectionPreview: () => invoke<void>("detection_preview"),
   detectionApps: () => invoke<CallApp[]>("detection_apps"),
+  /** PNG bytes of the call apps installed on this computer, by app key. */
+  callAppIcons: () => invoke<Record<string, number[]>>("call_app_icons"),
   updateTranscriptSegment: (segmentId: string, text: string) =>
     invoke<TranscriptSegment>("update_transcript_segment", { segmentId, text }),
   setSegmentSpeaker: (segmentId: string, speakerId: string | null) =>

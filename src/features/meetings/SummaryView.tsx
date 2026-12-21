@@ -220,7 +220,7 @@ export function SummaryView({
           Wisp AI writes summaries, decisions and action items on this computer, with links to the exact moments in the
           transcript. It needs a one-time download.
         </p>
-        <Button className="mt-4" variant="primary" onClick={() => navigate({ name: "settings", section: "ai" })}>
+        <Button className="mt-4" variant="primary" onClick={() => navigate({ name: "settings", section: "models" })}>
           Choose an AI model
         </Button>
       </EmptyState>

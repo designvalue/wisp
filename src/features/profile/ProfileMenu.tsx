@@ -11,7 +11,7 @@ const mod = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
 
 /**
  * You, at the foot of the sidebar. A short menu: your profile, Settings,
- * theme and sign out. Everything else lives in Settings; Quit is in the
+ * theme and Sign Out. Everything else lives in Settings; Quit is in the
  * menu bar and the Wisp menu (⌘Q).
  */
 export function ProfileMenu() {
@@ -107,7 +107,8 @@ export function ProfileMenu() {
                 {lock?.enabled ? (
                   <Item
                     icon={<LogOut size={15} />}
-                    label="Sign out"
+                    label="Sign Out"
+                    danger
                     title={recording.active ? "Recording continues in the menu bar" : "Locks Wisp until you sign in"}
                     onClick={then(signOut)}
                   />
@@ -160,15 +161,30 @@ function Rule() {
   return <div className="mx-2.5 my-1 h-px bg-line" />;
 }
 
-function Item({ icon, label, hint, title, onClick }: { icon: ReactNode; label: string; hint?: string; title?: string; onClick: () => void }) {
+function Item({
+  icon,
+  label,
+  hint,
+  title,
+  danger,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint?: string;
+  title?: string;
+  /** Drawn in red, e.g. Sign Out. */
+  danger?: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       role="menuitem"
       title={title}
       onClick={onClick}
-      className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13.5px] text-ink hover:bg-sunken"
+      className={`flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13.5px] ${danger ? "text-rec hover:bg-rec/10" : "text-ink hover:bg-sunken"}`}
     >
-      <span className="text-ink-3">{icon}</span>
+      <span className={danger ? "text-rec" : "text-ink-3"}>{icon}</span>
       <span className="flex-1">{label}</span>
       {hint && <span className="text-[12px] tabular-nums text-ink-3">{hint}</span>}
     </button>

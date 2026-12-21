@@ -88,11 +88,11 @@ pub enum Stage {
 pub enum HarnessError {
     #[error("There is no transcript to summarize yet.")]
     Empty,
-    #[error("The AI model's working space is too small for this meeting. Choose a larger context in Settings → AI.")]
+    #[error("The AI model's working space is too small for this meeting. Choose Maximum performance in Settings → AI notes.")]
     ContextTooSmall,
     #[error("{0}")]
     Engine(String),
-    #[error("The AI model's answer could not be checked against the transcript, even after a retry. Try again, or choose a larger model in Settings → AI.")]
+    #[error("The AI model's answer could not be checked against the transcript, even after a retry. Try again, or choose a larger model in Settings → AI Models.")]
     Invalid,
 }
 

@@ -1,11 +1,10 @@
-import { BatteryCharging, Cpu, Download, Feather, FileText, Gauge, Languages, MonitorCog, Radio, Rocket, Scale, Sparkles, TriangleAlert, Zap } from "lucide-react";
+import { Feather, Rocket, Scale, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button, ChoiceCards, MoreOptions, PageHero, Section, SettingRow, Switch } from "../../components/ui";
+import { Button, ChoiceCards, MoreOptions, Section, SettingRow, StatusStrip, Switch } from "../../components/ui";
 import { LANGUAGE_HINTS } from "../../lib/transcript";
-import { errorMessage, events, ipc } from "../../services/ipc";
+import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
-import type { AiInfo, SearchStatus, Settings } from "../../types";
-import { ModelRow } from "./ModelRows";
+import type { AiInfo, Settings } from "../../types";
 import { useModels } from "./useModels";
 
 type Profile = "efficient" | "balanced" | "maximum";
@@ -20,12 +19,13 @@ const selectCls = "h-9 max-w-[220px] rounded-lg border border-line bg-canvas px-
 
 /**
  * Settings → AI notes (FR-07/FR-08): where Wisp AI stands, what the notes
- * look like, when they're written, performance, and the models.
+ * look like, when they're written, and performance. The models themselves
+ * are on the AI Models page.
  * Everything runs on this computer.
  */
-export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDisk: number | null }) {
-  const toast = useApp((s) => s.toast);
-  const ctl = useModels(freeDisk);
+export function AiSettings({ settings }: { settings: Settings }) {
+  const { toast, navigate } = useApp();
+  const ctl = useModels(null);
   const [info, setInfo] = useState<AiInfo | null>(null);
   const [auto, setAuto] = useState(true);
   const [liveNotes, setLiveNotes] = useState<boolean | null>(null);
@@ -60,34 +60,41 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
       .catch((e) => toast(errorMessage(e)));
   const installed = ctl.llm.filter((m) => m.state.state === "installed");
   const inUse = installed.find((m) => m.selected) ?? installed[0] ?? null;
-  const recommended = ctl.llm.find((m) => m.recommended) ?? ctl.llm[0] ?? null;
   const threadOptions = info ? [0, ...[2, 4, 6, 8, 12, 16].filter((n) => n <= info.cpuThreads)] : [0];
   const missingEngine = info && !info.engineAvailable;
 
   return (
     <>
-      <PageHero
-        icon={missingEngine ? <TriangleAlert size={26} /> : <Sparkles size={26} />}
-        tone={missingEngine ? "warn" : inUse ? "ok" : "accent"}
-        title={missingEngine ? "The AI engine is missing" : inUse ? "Wisp AI writes your notes" : "Download Wisp AI to get notes"}
+      <p className="-mt-4 max-w-xl text-[14px] leading-relaxed text-ink-2">
+        Wisp AI turns each transcript into a summary, decisions and to-dos, on this computer.
+      </p>
+
+      <StatusStrip
+        icon={missingEngine ? <TriangleAlert size={19} /> : <Sparkles size={19} />}
+        tone={missingEngine ? "warn" : inUse ? "ok" : "neutral"}
+        title={missingEngine ? "The AI engine is missing" : inUse ? inUse.name : "No AI model yet"}
         action={
-          !missingEngine && !inUse && recommended ? (
-            <Button variant="primary" onClick={() => ctl.download([recommended])}>
-              <Download size={14} /> Download
+          missingEngine ? undefined : (
+            <Button size="sm" variant={inUse ? "secondary" : "primary"} onClick={() => navigate({ name: "settings", section: "models" })}>
+              {inUse ? "Change model" : "Get Wisp AI"}
             </Button>
-          ) : undefined
+          )
         }
       >
         {missingEngine
           ? "It’s missing from this copy of Wisp. Reinstall Wisp to restore it."
           : inUse
-            ? `A summary, decisions and to-dos from each transcript, using ${inUse.name} on this computer. Nothing is sent anywhere.`
-            : "A summary, decisions and to-dos from each transcript, written on this computer. A one-time download."}
-      </PageHero>
-      {info?.planError && <p className="-mt-6 text-[12.5px] text-rec">{info.planError}</p>}
+            ? "Ready. Nothing is sent anywhere."
+            : "Download it once in AI Models to get notes."}
+      </StatusStrip>
+      {info?.planError && <p className="-mt-7 text-[12.5px] text-rec">{info.planError}</p>}
 
       <Section title="The notes">
-        <SettingRow htmlFor="ai-template" icon={<FileText size={17} />} title="Usual kind of meeting" hint="What the notes focus on. You can change it on each meeting.">
+        <SettingRow
+          htmlFor="ai-template"
+          title="Default template"
+          hint="What new notes focus on, for example a stand-up’s blockers or a sales call’s next steps. You can pick another on any meeting."
+        >
           <select
             id="ai-template"
             value={template}
@@ -106,7 +113,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
               ))}
           </select>
         </SettingRow>
-        <SettingRow htmlFor="ai-language" icon={<Languages size={17} />} title="Language of the notes" hint="Same as the meeting, or always one language.">
+        <SettingRow htmlFor="ai-language" title="Language of the notes" hint="Same as the meeting, or always one language.">
           <select
             id="ai-language"
             value={language}
@@ -126,7 +133,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
       </Section>
 
       <Section title="When notes are written">
-        <SettingRow htmlFor="ai-auto" icon={<Zap size={17} />} title="Write notes automatically" hint="As soon as the transcript is ready. Otherwise use Summarize on a meeting.">
+        <SettingRow htmlFor="ai-auto" title="Write notes automatically" hint="As soon as the transcript is ready. Otherwise use Summarize on a meeting.">
           <Switch
             id="ai-auto"
             checked={auto}
@@ -138,7 +145,6 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
         </SettingRow>
         <SettingRow
           htmlFor="ai-live"
-          icon={<Radio size={17} />}
           title="Take notes during the meeting"
           hint="Every few minutes while recording, from the live transcript. Uses more battery and memory."
         >
@@ -153,7 +159,6 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
         </SettingRow>
         <SettingRow
           htmlFor="ai-power"
-          icon={<BatteryCharging size={17} />}
           title="Wait until plugged in"
           hint={`Notes made on battery wait for power; you can still run one now from the meeting.${info?.onBattery ? " On battery right now." : ""}`}
         >
@@ -183,7 +188,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
           <MoreOptions label="Graphics and cores">
             <div className="settings-card -mt-1 rounded-2xl border border-line bg-panel px-5 py-1">
               {info?.gpu && (
-                <SettingRow htmlFor="ai-gpu" icon={<MonitorCog size={17} />} title={`Use the graphics processor (${info.gpu})`} hint="Much faster. Turn off only if notes fail or the computer gets hot.">
+                <SettingRow htmlFor="ai-gpu" title={`Use the graphics processor (${info.gpu})`} hint="Much faster. Turn off only if notes fail or the computer gets hot.">
                   <Switch
                     id="ai-gpu"
                     checked={gpu}
@@ -194,7 +199,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
                   />
                 </SettingRow>
               )}
-              <SettingRow htmlFor="ai-threads" icon={<Cpu size={17} />} title="Processor cores to use" hint="Automatic follows Performance.">
+              <SettingRow htmlFor="ai-threads" title="Processor cores to use" hint="Automatic follows Performance.">
                 <select
                   id="ai-threads"
                   value={threads}
@@ -217,49 +222,6 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
         </div>
       </Section>
 
-      <Section plain title="AI models" description="Download one once. Larger models write better notes but are slower and need more memory.">
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
-          {ctl.llm.map((m) => (
-            <ModelRow key={m.id} m={m} ctl={ctl} emphasize={m.recommended && installed.length === 0} />
-          ))}
-        </ul>
-      </Section>
-
-      <SearchModelSection ctl={ctl} />
     </>
-  );
-}
-
-/** Wisp Search (FR-15.02): the small model behind search by meaning and Ask AI. */
-function SearchModelSection({ ctl }: { ctl: ReturnType<typeof useModels> }) {
-  const [status, setStatus] = useState<SearchStatus | null>(null);
-  const key = ctl.search.map((m) => `${m.id}:${m.state.state}`).join();
-  useEffect(() => {
-    const load = () => ipc.searchStatus().then(setStatus).catch(() => {});
-    load();
-    const un = events.onSearchIndexed(load);
-    const t = setInterval(load, 5000);
-    return () => {
-      clearInterval(t);
-      un.then((f) => f());
-    };
-  }, [key]);
-  if (!ctl.search.length) return null;
-  return (
-    <Section plain title="Smart search" description="Finds meetings by what was meant, not only exact words, and lets you ask Wisp AI about your meetings.">
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
-        {ctl.search.map((m) => (
-          <ModelRow key={m.id} m={m} ctl={ctl} emphasize={false} selectable={false} />
-        ))}
-      </ul>
-      {status?.model && (
-        <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-ink-3" aria-live="polite">
-          <Gauge size={13} />
-          {status.pending > 0
-            ? `Preparing search: ${status.indexedMeetings} meeting${status.indexedMeetings === 1 ? "" : "s"} ready, ${status.pending} to go.`
-            : `${status.indexedMeetings} meeting${status.indexedMeetings === 1 ? "" : "s"} ready to search.`}
-        </p>
-      )}
-    </Section>
   );
 }

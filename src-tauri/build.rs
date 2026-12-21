@@ -121,6 +121,7 @@ const COMMANDS: &[&str] = &[
     "import_transcript",
     "set_audio_choice",
     "detection_apps",
+    "call_app_icons",
     "translate_meeting",
     "cancel_translation",
     "clear_translation",

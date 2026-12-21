@@ -2,7 +2,7 @@
 //! Desktop, Claude Code, …) read their meetings over stdio, and, if the user
 //! allows it, save a summary back as suggestions.
 //!
-//! - Off until the user turns it on in Settings → AI. With it off, every tool
+//! - Off until the user turns it on in Settings → Tools. With it off, every tool
 //!   answers with how to turn it on and reads nothing.
 //! - "Shared meetings only" (the default) exposes just the meetings the user
 //!   marked as shared; "all meetings" exposes everything except archived ones.
@@ -193,7 +193,7 @@ impl Wisp {
     fn call(&self, name: &str, args: &Map<String, Value>) -> Result<String, String> {
         let s = { settings(&*self.state.db().map_err(|e| e.to_string())?) };
         if !s.enabled {
-            return Err("Wisp isn't sharing meetings with AI apps. The user can turn this on in Wisp → Settings → AI → “Let AI apps use your meetings”.".into());
+            return Err("Wisp isn't sharing meetings with AI apps. The user can turn this on in Wisp → Settings → Tools → “AI apps”.".into());
         }
         let meeting_id = arg_str(args, "meeting_id");
         let need = |db: &wisp_storage::Db| -> Result<wisp_storage::Meeting, String> {
@@ -327,7 +327,7 @@ impl Wisp {
             }
             "save_summary" => {
                 if !s.write {
-                    return Err("Saving into Wisp is off. The user can allow it in Wisp → Settings → AI.".into());
+                    return Err("Saving into Wisp is off. The user can allow it in Wisp → Settings → Tools.".into());
                 }
                 let m = need(&*self.state.db().map_err(e)?)?;
                 let summary = args.get("summary").ok_or("summary is required")?;

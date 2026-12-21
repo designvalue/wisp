@@ -1,7 +1,9 @@
 import clsx from "clsx";
 import { Hand, ListChecks, MessageCircleQuestion, Mic, Radio } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button, ChoiceCards, PageHero, Section, Segmented, SettingRow, ShortcutKeys } from "../../components/ui";
+import { AppIcon } from "../../components/AppIcon";
+import { Button, ChoiceCards, Section, Segmented, ShortcutKeys, StatusStrip } from "../../components/ui";
+import { useCallAppIcons } from "../../lib/appIcons";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { CallApp, DetectionPolicy, DetectionStatus, Settings } from "../../types";
@@ -77,6 +79,7 @@ export function DetectionSettings({ settings, children }: { settings: Settings; 
   const [block, setBlock] = useState<string[]>([]);
   const [apps, setApps] = useState<CallApp[]>([]);
   const [status, setStatus] = useState<DetectionStatus | null>(null);
+  const icons = useCallAppIcons();
 
   useEffect(() => {
     setPolicy((settings["detection.policy"] as DetectionPolicy | undefined) ?? "ask");
@@ -141,28 +144,26 @@ export function DetectionSettings({ settings, children }: { settings: Settings; 
 
   return (
     <>
-      <PageHero
-        icon={<Mic size={26} />}
+      <StatusStrip
+        icon={<Mic size={19} />}
         tone={watching ? "ok" : "neutral"}
         title={current.title}
         action={
           policy === "ask" ? (
-            <Button onClick={() => ipc.detectionPreview().catch((e) => toast(errorMessage(e)))}>Show the question</Button>
+            <Button size="sm" onClick={() => ipc.detectionPreview().catch((e) => toast(errorMessage(e)))}>
+              Show the question
+            </Button>
           ) : undefined
         }
       >
         <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          {line && <span>{line}</span>}
-          <span className="text-ink-3">Start or stop any time with</span>
+          {line && <span className="text-ink-2">{line}</span>}
+          <span>Start or stop any time with</span>
           <ShortcutKeys />
         </span>
-      </PageHero>
+      </StatusStrip>
 
-      <Section
-        plain
-        title="When a call starts"
-        description="Wisp notices when Zoom, Teams, Slack or a browser call starts using the microphone. It never joins the call."
-      >
+      <Section plain title="When a call starts" description="Wisp notices when a call app starts using the microphone. It never joins the call.">
         <ChoiceCards<DetectionPolicy>
           label="When a call starts"
           value={policy}
@@ -172,9 +173,37 @@ export function DetectionSettings({ settings, children }: { settings: Settings; 
           }}
           options={POLICIES.map((p) => ({ value: p.value, label: p.label, hint: p.hint, icon: p.icon }))}
         />
-        {policy !== "manual" && (
-          <div className="settings-card mt-3 rounded-2xl border border-line bg-panel px-5 py-1">
-            <SettingRow htmlFor="detect-end" title="Stop when the call has been quiet for" hint="In-person meetings keep recording until you stop.">
+      </Section>
+
+      {policy !== "manual" && apps.length > 0 && (
+        <Section plain title="Call apps" description="Choose for each app. A browser counts when a call page uses the microphone.">
+          <div className="rounded-2xl border border-line bg-panel">
+            <ul className="grid grid-cols-2">
+              {apps.map((a, i) => {
+                const off = shown(a.key) === "ignore";
+                return (
+                  <li
+                    key={a.key}
+                    className={clsx(
+                      "flex items-center gap-3 px-4 py-2.5 text-[13.5px]",
+                      i % 2 === 0 && "border-r border-line",
+                      i >= 2 && "border-t border-line",
+                    )}
+                  >
+                    <AppIcon appKey={a.key} name={a.name} src={icons[a.key]} dim={off} />
+                    <span title={a.browser ? `${a.name} (browser)` : a.name} className={clsx("min-w-0 flex-1 truncate", off && "text-ink-3")}>
+                      {a.name}
+                    </span>
+                    <Segmented<Choice> label={`${a.name}: when a call starts`} value={shown(a.key)} options={options} onChange={(c) => choose(a.key, c)} />
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex items-center gap-4 border-t border-line px-4 py-3">
+              <label htmlFor="detect-end" className="min-w-0 flex-1 text-[13.5px]">
+                Stop when the call has been quiet for
+                <span className="block text-[12px] text-ink-3">In-person meetings keep recording until you stop.</span>
+              </label>
               <select
                 id="detect-end"
                 className="h-8 rounded-lg border border-line bg-canvas px-2 text-[13px]"
@@ -191,41 +220,12 @@ export function DetectionSettings({ settings, children }: { settings: Settings; 
                   </option>
                 ))}
               </select>
-            </SettingRow>
+            </div>
           </div>
-        )}
-      </Section>
-
-      {children}
-
-      {policy !== "manual" && apps.length > 0 && (
-        <Section title="Call apps" description="Choose for each app. A browser counts when a call page uses the microphone.">
-          <ul className="grid grid-cols-2 gap-x-8 pb-2">
-            {apps.map((a) => {
-              const off = shown(a.key) === "ignore";
-              return (
-                <li key={a.key} className="flex items-center justify-between gap-3 border-b border-dashed border-line py-2 text-[13.5px]">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      aria-hidden
-                      className={clsx(
-                        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[12px] font-semibold",
-                        off ? "bg-sunken text-ink-3" : "bg-accent/12 text-accent",
-                      )}
-                    >
-                      {a.name.slice(0, 1)}
-                    </span>
-                    <span title={a.browser ? `${a.name} (browser)` : a.name} className={clsx("truncate", off && "text-ink-3")}>
-                      {a.name}
-                    </span>
-                  </span>
-                  <Segmented<Choice> label={`${a.name}: when a call starts`} value={shown(a.key)} options={options} onChange={(c) => choose(a.key, c)} />
-                </li>
-              );
-            })}
-          </ul>
         </Section>
       )}
+
+      {children}
     </>
   );
 }

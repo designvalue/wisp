@@ -63,6 +63,7 @@ permissions = [
   "allow-import-transcript",
   "allow-set-audio-choice",
   "allow-detection-apps",
+  "allow-call-app-icons",
   "allow-translate-meeting",
   "allow-cancel-translation",
   "allow-clear-translation",
@@ -137,4 +138,4 @@ permissions = [
 [[set]]
 identifier = "detect-window"
 description = "The small 'Record this call?' window: read the detection state and answer it"
-permissions = ["allow-detection-status", "allow-answer-detection"]
+permissions = ["allow-detection-status", "allow-answer-detection", "allow-call-app-icons"]

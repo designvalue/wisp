@@ -48,7 +48,7 @@ pub const SETTING_RECOGNIZE_VOICES: &str = "speakers.recognizeVoices";
 /// to replace corrections was working.
 pub const KEPT_EDITS: &str =
     "Kept your corrections: this transcript was edited while Wisp was working. Use Redo to replace it with a new one.";
-pub const NO_MODEL: &str = "No speech model is installed yet. Download one in Settings → Transcription.";
+pub const NO_MODEL: &str = "No speech model is installed yet. Download one in Settings → AI Models.";
 const LIVE_REVISION_PREFIX: &str = "live:";
 
 /// Stops the engine process of the running job.

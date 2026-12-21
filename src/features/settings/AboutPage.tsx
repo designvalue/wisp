@@ -13,6 +13,7 @@ const CREDITS: { part: string; what: string; by: string; license: string }[] = [
   { part: "Wisp AI", what: "Qwen3 models with llama.cpp", by: "Qwen team, Alibaba Cloud; the ggml authors", license: "Apache-2.0 · MIT" },
   { part: "Wisp Search", what: "Qwen3-Embedding-0.6B and sqlite-vec", by: "Qwen team, Alibaba Cloud; Alex Garcia", license: "Apache-2.0 · MIT" },
   { part: "Storage", what: "SQLite and SQLCipher", by: "the SQLite authors; Zetetic LLC", license: "Public domain · BSD-3" },
+  { part: "Logos", what: "Lobe Icons and Simple Icons (logos belong to their owners)", by: "LobeHub; the Simple Icons contributors", license: "MIT · CC0-1.0" },
 ];
 
 /** Settings → About Wisp: what it is, who made it, and what it's built on. */

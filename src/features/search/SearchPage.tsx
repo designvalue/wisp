@@ -121,7 +121,7 @@ export function SearchPage({ initial }: { initial?: string }) {
       {meta && !meta.semantic && (
         <p className="mt-3 text-[12.5px] text-ink-3">
           Searching exact words.{" "}
-          <button className="text-accent hover:underline" onClick={() => navigate({ name: "settings", section: "ai" })}>
+          <button className="text-accent hover:underline" onClick={() => navigate({ name: "settings", section: "models" })}>
             Get Wisp Search
           </button>{" "}
           to also find meetings by meaning and ask questions about them.

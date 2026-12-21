@@ -5,6 +5,7 @@
 //! `wisp-audio` / `wisp-transcription` / `wisp-models` / `wisp-storage` crates.
 //! See docs/ARCHITECTURE.md.
 
+mod app_icons;
 mod applock;
 mod location;
 mod audio_protocol;
@@ -309,6 +310,7 @@ pub fn run() {
             commands::import_transcript,
             commands::set_audio_choice,
             commands::detection_apps,
+            commands::call_app_icons,
             commands::translate_meeting,
             commands::cancel_translation,
             commands::clear_translation,

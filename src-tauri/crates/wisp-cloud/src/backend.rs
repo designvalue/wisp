@@ -48,12 +48,12 @@ impl CloudBackend {
         if config.kind == Kind::Compatible {
             config.check_base_url()?;
         } else if key.trim().is_empty() && config.kind == Kind::ChatGpt {
-            return Err("Continue with ChatGPT in Settings → AI first.".into());
+            return Err("Continue with ChatGPT in Settings → AI Models first.".into());
         } else if key.trim().is_empty() {
-            return Err(format!("Add your {} API key in Settings → AI first.", config.kind.label()));
+            return Err(format!("Add your {} API key in Settings → AI Models first.", config.kind.label()));
         }
         if config.model().is_empty() {
-            return Err("Choose a model for this provider in Settings → AI.".into());
+            return Err("Choose a model for this provider in Settings → AI Models.".into());
         }
         let claude = if config.kind == Kind::Anthropic {
             let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;

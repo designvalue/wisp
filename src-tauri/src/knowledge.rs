@@ -289,7 +289,7 @@ pub fn status(app: &AppHandle) -> AppResult<SearchStatus> {
 
 // ---- Ask AI (FR-16) -------------------------------------------------------------
 
-pub const NO_SEARCH_MODEL: &str = "Ask AI needs Wisp Search to find the parts of your meetings that answer a question. Download it in Settings → Wisp AI.";
+pub const NO_SEARCH_MODEL: &str = "Ask AI needs Wisp Search to find the parts of your meetings that answer a question. Download it in Settings → AI Models.";
 /// Passages farther than this are not given to Wisp AI.
 const MAX_ASK_DISTANCE: f32 = 0.72;
 /// Passages given to Wisp AI at most.

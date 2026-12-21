@@ -462,7 +462,7 @@ pub fn sign_in(app: &AppHandle, kind: &str) -> AppResult<CalendarStatus> {
         "microsoft" => microsoft(),
         _ => None,
     }
-    .ok_or_else(|| AppError::msg("Add your app's client ID first (Settings → Calendars)."))?;
+    .ok_or_else(|| AppError::msg("Add your app's client ID first (Settings → Tools)."))?;
     let tokens = oauth::sign_in(&provider, open_in_browser).map_err(cal_err)?;
     let account = if kind == "google" { wisp_calendar::google::account(&tokens.access_token) } else { wisp_calendar::microsoft::account(&tokens.access_token) }.map_err(cal_err)?;
     let account = wisp_calendar::clean(&account, 120);

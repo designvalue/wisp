@@ -108,7 +108,7 @@ pub fn mark_welcomed(state: &AppState) -> AppResult<()> {
 /// A current access token, renewed first when it is about to expire.
 pub fn access_token(state: &AppState) -> AppResult<Zeroizing<String>> {
     let _one_at_a_time = RENEW.lock().unwrap_or_else(|e| e.into_inner());
-    let c = load().ok_or_else(|| AppError::msg("Continue with ChatGPT in Settings → AI first."))?;
+    let c = load().ok_or_else(|| AppError::msg("Continue with ChatGPT in Settings → AI Models first."))?;
     if !c.needs_refresh() {
         return Ok(Zeroizing::new(c.access_token));
     }

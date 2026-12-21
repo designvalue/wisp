@@ -121,18 +121,26 @@ export function Section({
   description,
   children,
   plain,
+  action,
 }: {
   id?: string;
   title: string;
   description?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   plain?: boolean;
+  /** A control on the right of the heading, e.g. the switch for the whole section. */
+  action?: ReactNode;
 }) {
   return (
     <section id={id} className="scroll-mt-6">
-      <h2 className="text-[14px] font-medium text-ink-2">{title}</h2>
-      {description && <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-ink-3">{description}</p>}
-      <div className={plain ? "mt-3" : "settings-card mt-3 rounded-2xl border border-line bg-panel px-5 py-2"}>{children}</div>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[14px] font-medium text-ink-2">{title}</h2>
+          {description && <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-ink-3">{description}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
+      {children && <div className={plain ? "mt-3" : "settings-card mt-3 rounded-2xl border border-line bg-panel px-5 py-2"}>{children}</div>}
     </section>
   );
 }
@@ -380,6 +388,44 @@ export function ChoiceCards<T extends string | number>({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * One line of status at the top of a Settings page: an icon, what's true now,
+ * and at most one action. Quieter than PageHero.
+ */
+export function StatusStrip({
+  icon,
+  tone = "neutral",
+  title,
+  children,
+  action,
+}: {
+  icon: ReactNode;
+  tone?: "neutral" | "ok" | "warn";
+  title: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-panel px-4 py-3.5">
+      <span
+        className={clsx(
+          "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+          tone === "neutral" && "bg-sunken text-ink-2",
+          tone === "ok" && "bg-ok/10 text-ok",
+          tone === "warn" && "bg-rec/10 text-rec",
+        )}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[14.5px] font-medium">{title}</div>
+        {children && <div className="mt-0.5 text-[12.5px] leading-relaxed text-ink-3">{children}</div>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }

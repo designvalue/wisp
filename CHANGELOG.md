@@ -36,7 +36,13 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Changed
-- **Online AI is now two pages.** Settings → Online models is where you connect your own Claude, OpenAI or Gemini account and choose which tasks use it. Settings → MCP & connectors lets AI apps like Claude Desktop, Claude Code or Cursor read the meetings you choose, with setup steps for each app.
+- **AI Models.** One page for every model: Wisp AI and Wisp Search on this computer, and, if you turn them on, online models with your own ChatGPT, Claude, OpenAI or Gemini account. Each service shows its logo.
+- **Tools.** Calendars and AI apps (MCP) are now together on one page. Connect Google Calendar, Outlook / Microsoft 365, Mac Calendar or a calendar link, and let Claude Desktop, Claude Code or Cursor read the meetings you choose, with setup steps for each.
+- **Every model is on AI Models now**, including Wisp Speech and the speaker labels. Recording, Transcripts and AI notes keep only their settings, each with a short status line and a button to change the model.
+- **Cleaner Recording, Transcripts and AI notes pages.** Fewer boxes and icons, and settings in simple groups.
+- **Real app icons.** Call apps in Settings → Recording show their own icons, taken from the apps on your Mac, and the “Record this call?” window shows the call app's icon too. Apps you don't have show their logo instead (Zoom, Discord, WhatsApp, Webex, Firefox, Arc, Brave, Opera and Vivaldi).
+- **Sign Out** is one label everywhere, always in red.
+- In AI notes, “Usual kind of meeting” is now **Default template**, with an example of what it changes.
 - **Redesigned Recording, Transcripts, AI notes and Privacy pages.** Each one starts with where things stand, and choices like “When a call starts” and Performance are now cards you click.
 - **About Wisp** links to the Design Value website and to Wisp’s source code on GitHub.
 - **Settings → General now includes your profile.** Edit your name, role, team, email and picture right on the page; changes save as you go. Pick the theme from small previews.
@@ -66,6 +72,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.
 
 ### Fixed
+- Wisp no longer freezes when you turn online models on or off, or save their settings. Saving now finishes at once instead of waiting forever, which made macOS report Wisp as not responding.
 - The Meetings list shows **Transcribing…**, **Summarizing…** or **Translating…** while Wisp is still working on a meeting, instead of looking finished.
 - **Fewer made-up speakers.** A long call could show dozens of speakers for a few people, because short replies and crosstalk became speakers of their own. Wisp now compares voices after detecting speakers, merges the ones that are the same person, and folds speakers with only a few lines into the closest voice. Use **Redo** on a meeting’s transcript to apply it to an older meeting.
 - Long meetings no longer fail with “The summary could not be made” when Wisp AI runs out of room for its answer: it keeps every complete item it wrote, each still checked against the transcript.

@@ -108,11 +108,11 @@ export function ApprovalDialog() {
                   ]
                     .filter(Boolean)
                     .join(", ")}.`
-                : "Nothing is hidden before sending. You can hide emails, phone numbers and names in Settings → AI."}
+                : "Nothing is hidden before sending. You can hide emails, phone numbers and names in Settings → AI Models."}
             </div>
             {!preview.hasKey && (
               <p className="mt-3 text-rec">
-                {preview.provider === "chatgpt" ? "Continue with ChatGPT in Settings → AI first." : `Add your ${preview.providerLabel} API key in Settings → AI first.`}
+                {preview.provider === "chatgpt" ? "Continue with ChatGPT in Settings → AI Models first." : `Add your ${preview.providerLabel} API key in Settings → AI Models first.`}
               </p>
             )}
             <p className="mt-3 text-[12px] text-ink-3">

@@ -51,14 +51,14 @@ export function ComingUp() {
             <CalendarClock size={22} className="text-ink-3" />
             <div className="mt-2 text-[14px] font-medium">Connect your calendar</div>
             <p className="mt-0.5 max-w-xs text-[13px] leading-relaxed text-ink-2">See today’s meetings here and name recordings after them.</p>
-            <Button size="sm" className="mt-3 rounded-full px-3.5" onClick={() => navigate({ name: "settings", section: "calendars" })}>
+            <Button size="sm" className="mt-3 rounded-full px-3.5" onClick={() => navigate({ name: "settings", section: "tools" })}>
               Connect calendar
             </Button>
           </div>
         ) : groups.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center">
             <p className="text-[13.5px] text-ink-2">Nothing else on your calendar today or tomorrow.</p>
-            <button onClick={() => navigate({ name: "settings", section: "calendars" })} className="mt-1 text-[12.5px] text-ink-3 underline-offset-2 hover:text-ink hover:underline">
+            <button onClick={() => navigate({ name: "settings", section: "tools" })} className="mt-1 text-[12.5px] text-ink-3 underline-offset-2 hover:text-ink hover:underline">
               Calendar settings
             </button>
           </div>

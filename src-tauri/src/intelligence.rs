@@ -34,7 +34,7 @@ pub const SETTING_WAIT_FOR_POWER: &str = "ai.waitForPower";
 pub const SETTING_LANGUAGE: &str = "ai.language";
 pub const SETTING_TEMPLATE: &str = "ai.template";
 
-pub const NO_MODEL: &str = "No AI model is installed yet. Download one in Settings → Wisp AI.";
+pub const NO_MODEL: &str = "No AI model is installed yet. Download one in Settings → AI Models.";
 pub const NO_ENGINE: &str = "The AI engine is missing from this copy of Wisp. Reinstall Wisp to restore it.";
 
 /// Automatic titles look like "Meeting — Thu 18 Dec, 10:00" (recording.rs);
@@ -178,7 +178,7 @@ pub fn plan(state: &AppState, model: &ModelSpec) -> AppResult<Plan> {
     let (wanted_ctx, max_out, share) = profile.plan();
     let ctx = fit_context(model, wanted_ctx, total_ram()).ok_or_else(|| {
         AppError::msg(format!(
-            "{} needs more memory than this computer can spare. Choose a smaller AI model in Settings → Wisp AI.",
+            "{} needs more memory than this computer can spare. Choose a smaller AI model in Settings → AI Models.",
             model.name
         ))
     })?;

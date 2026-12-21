@@ -395,7 +395,7 @@ pub fn refresh(c: &Credentials) -> Result<Credentials, RefreshError> {
     let code = oauth_error(&v);
     let dead = ["invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused"];
     if dead.contains(&code.as_str()) || status == 401 {
-        Err(RefreshError::SignInAgain("Your ChatGPT sign-in has ended. Continue with ChatGPT again in Settings → AI.".into()))
+        Err(RefreshError::SignInAgain("Your ChatGPT sign-in has ended. Continue with ChatGPT again in Settings → AI Models.".into()))
     } else {
         Err(RefreshError::Later(format!("Couldn't renew the ChatGPT sign-in ({code}); try again later.")))
     }
@@ -431,7 +431,7 @@ pub fn plan_error(status: u16, v: &Value) -> String {
         "subscription_sharing_usage_limit_exceeded" => format!("You've reached a ChatGPT usage limit for Wisp. Manage usage at {USAGE_URL}."),
         "subscription_sharing_user_not_eligible" => "ChatGPT plan use isn't available for this account or workspace.".into(),
         "subscription_sharing_usage_unavailable" | "subscription_sharing_user_unavailable" => "ChatGPT couldn't check your plan just now; try again later.".into(),
-        "subscription_sharing_invalid_user" => "Your ChatGPT sign-in isn't valid any more. Continue with ChatGPT again in Settings → AI.".into(),
+        "subscription_sharing_invalid_user" => "Your ChatGPT sign-in isn't valid any more. Continue with ChatGPT again in Settings → AI Models.".into(),
         "" => crate::provider::status_message("ChatGPT", status, &v.to_string()),
         other => format!("ChatGPT couldn't do this ({other})."),
     }

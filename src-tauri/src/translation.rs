@@ -174,7 +174,7 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         }
         n_lines = r.map_err(|e| AppError::msg(e.to_string()))?;
         if n_lines == 0 {
-            return Err(AppError::msg("The AI model didn't return a usable translation. Try again, or choose a larger model in Settings → Wisp AI."));
+            return Err(AppError::msg("The AI model didn't return a usable translation. Try again, or choose a larger model in Settings → AI Models."));
         }
     }
 
@@ -228,7 +228,7 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         return Err(e);
     }
     if n_lines + n_intel == 0 {
-        return Err(AppError::msg("The AI model didn't return a usable translation. Try again, or choose a larger model in Settings → Wisp AI."));
+        return Err(AppError::msg("The AI model didn't return a usable translation. Try again, or choose a larger model in Settings → AI Models."));
     }
     if !local {
         return Ok(n_lines + n_intel);

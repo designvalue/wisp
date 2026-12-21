@@ -285,7 +285,7 @@ function Models({ system }: { system: SystemInfo | null }) {
           </ul>
           <p className="mt-1.5 text-[12px] text-ink-3">
             Wisp AI writes summaries, decisions and suggested actions from each transcript, on this computer. You can
-            add it later in Settings → AI notes.
+            add it later in Settings → AI Models.
           </p>
         </>
       )}

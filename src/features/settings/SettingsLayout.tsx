@@ -1,15 +1,14 @@
 import clsx from "clsx";
 import {
   AudioLines,
-  CalendarDays,
+  Blocks,
+  Box,
   ChevronLeft,
-  Cloud,
   HardDrive,
   Home,
   Info,
   LogOut,
   Mic,
-  Plug,
   ShieldCheck,
   SlidersHorizontal,
   RefreshCw,
@@ -31,7 +30,6 @@ export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
   {
     items: [
       { id: "general", label: "General", icon: SlidersHorizontal },
-      { id: "calendars", label: "Calendars", icon: CalendarDays },
     ],
   },
   {
@@ -45,8 +43,8 @@ export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
   {
     group: "Connections",
     items: [
-      { id: "cloud", label: "Online models", icon: Cloud },
-      { id: "mcp", label: "MCP & connectors", icon: Plug },
+      { id: "models", label: "AI Models", icon: Box },
+      { id: "tools", label: "Tools", icon: Blocks },
     ],
   },
   {
@@ -65,17 +63,25 @@ export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
   },
 ];
 
+/** Pages that were merged into others. */
+const OLD_NAMES: Partial<Record<SettingsSection, SettingsSection>> = {
+  profile: "general",
+  calendars: "tools",
+  mcp: "tools",
+  cloud: "models",
+};
+
 /** The page Settings is showing: release notes and licenses belong to About. */
 export function useSettingsSection(): SettingsSection {
   // Profile is part of General now; old links to it land there.
   return useApp((s) => {
     if (s.route.name !== "settings") return s.route.name === "releases" ? "updates" : "about";
     const section = s.route.section ?? "general";
-    return section === "profile" ? "general" : section;
+    return OLD_NAMES[section] ?? section;
   });
 }
 
-/** Settings' own sidebar: you at the top, the pages, and Sign out at the foot. */
+/** Settings' own sidebar: you at the top, the pages, and Sign Out at the foot. */
 export function SettingsSidebar() {
   const { navigate, profile, sidebarWidth, toast } = useApp();
   const active = useSettingsSection();
@@ -134,7 +140,7 @@ export function SettingsSidebar() {
             onClick={() => signOut().catch((e) => toast(errorMessage(e)))}
             className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-rec hover:bg-rec/10"
           >
-            <LogOut size={16} /> Sign out
+            <LogOut size={16} /> Sign Out
           </button>
         </div>
       )}

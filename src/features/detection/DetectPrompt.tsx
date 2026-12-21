@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useIsDark, useSystemDark } from "../../app/theme";
 import wispIcon from "../../assets/wisp-icon.png";
 import { events, ipc } from "../../services/ipc";
+import { useCallAppIcons } from "../../lib/appIcons";
+import { AppIcon, hasAppIcon } from "../../components/AppIcon";
 import type { DetectionAnswer, DetectionStatus } from "../../types";
 
 /** Shown by Settings → Recording → "Show a sample" (the window opens with `?preview`). */
@@ -52,6 +54,7 @@ export function DetectPrompt() {
   }, []);
 
   // A real call always wins over the sample.
+  const icons = useCallAppIcons();
   const shown = status?.app ? status : PREVIEW ? SAMPLE : null;
   const app = shown?.app;
   if (!app) return null;
@@ -83,7 +86,15 @@ export function DetectPrompt() {
       </button>
 
       <div data-tauri-drag-region className="flex min-w-0 flex-1 items-center gap-3 pl-3.5 pr-3">
-        <img src={wispIcon} alt="" draggable={false} className="pointer-events-none h-[38px] w-[38px] shrink-0 drop-shadow-sm" />
+        <span className="pointer-events-none relative shrink-0">
+          <img src={wispIcon} alt="" draggable={false} className="h-[38px] w-[38px] drop-shadow-sm" />
+          {/* The call app's own icon, as a badge. */}
+          {hasAppIcon(app.key, icons[app.key]) && (
+            <span className="absolute -bottom-1 -right-1.5 drop-shadow">
+              <AppIcon appKey={app.key} name={app.name} src={icons[app.key]} size={20} />
+            </span>
+          )}
+        </span>
         <div data-tauri-drag-region className="min-w-0 flex-1">
           <div data-tauri-drag-region className="flex items-baseline gap-2">
             <span className="truncate text-[13px] font-semibold leading-tight">{options ? `Every ${call}` : (shown.event ?? call)}</span>

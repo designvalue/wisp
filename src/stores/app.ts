@@ -28,6 +28,9 @@ export type SettingsSection =
   | "recording"
   | "transcription"
   | "ai"
+  | "models"
+  | "tools"
+  // Older names, kept so existing links still land on the right page.
   | "cloud"
   | "mcp"
   | "privacy"

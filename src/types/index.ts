@@ -341,7 +341,7 @@ export interface SummaryOptions {
   customFocus?: string | null;
   language?: string | null;
   runNow?: boolean;
-  /** "local", a provider id, or unset for the default route (Settings → AI). */
+  /** "local", a provider id, or unset for the default route (Settings → AI Models). */
   engine?: string | null;
 }
 
