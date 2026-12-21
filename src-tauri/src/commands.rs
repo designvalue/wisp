@@ -585,6 +585,12 @@ pub fn detection_status(app: AppHandle) -> crate::detection::DetectionStatus {
     crate::detection::status(&app)
 }
 
+/// Shows the call prompt with a sample call, to see what it looks like.
+#[tauri::command]
+pub fn detection_preview(app: AppHandle) {
+    crate::detection::preview(&app);
+}
+
 #[tauri::command]
 pub fn answer_detection(app: AppHandle, answer: crate::detection::machine::Answer) -> AppResult<()> {
     crate::detection::answer(&app, answer)

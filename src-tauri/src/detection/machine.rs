@@ -8,11 +8,20 @@
 //!
 //! Opening an app never counts: only an app actively capturing the
 //! microphone does (FR-04 acceptance).
+//!
+//! A recording started by hand (button, tray, shortcut, Coming up) is linked
+//! to the call it covers when a call app holds the microphone at its start
+//! or within `ADOPT_WINDOW`, and stops when that call ends, like a detected
+//! one. A recording with no call (an in-person meeting) is never stopped.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
+
+/// How long after a recording started by hand a call that appears is taken
+/// as the call being recorded (people often press Record before joining).
+pub const ADOPT_WINDOW: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -101,11 +110,13 @@ pub struct Detector {
     /// Apps to leave alone until they have released the microphone for
     /// `end_after` (a dismissed call, or one the user stopped recording).
     quiet: HashMap<String, Instant>,
+    /// A recording Wisp didn't start from detection, and when it was first seen.
+    manual: Option<(String, Instant)>,
 }
 
 impl Default for Detector {
     fn default() -> Self {
-        Self { phase: Phase::Idle, quiet: HashMap::new() }
+        Self { phase: Phase::Idle, quiet: HashMap::new(), manual: None }
     }
 }
 
@@ -145,9 +156,23 @@ impl Detector {
 
         // FR-04.07: Wisp is already recording (started by hand): no second
         // session, and the calls in it are not offered again afterwards.
-        if wisp_meeting.is_some() {
+        if let Some(meeting) = wisp_meeting {
             if matches!(self.phase, Phase::Asking { .. }) {
                 out.push(Action::WithdrawAsk);
+            }
+            let first_seen = match &self.manual {
+                Some((id, at)) if id == meeting => *at,
+                _ => {
+                    self.manual = Some((meeting.to_string(), now));
+                    now
+                }
+            };
+            // Link it to the call it covers, so it stops when the call ends.
+            if cfg.policy != Policy::Manual && now.duration_since(first_seen) <= ADOPT_WINDOW {
+                if let Some(app) = users.iter().find(|u| !cfg.block.contains(&u.key)) {
+                    self.phase = Phase::Recording { app: app.clone(), meeting_id: meeting.to_string(), absent_since: None };
+                    return out;
+                }
             }
             for u in users {
                 self.quiet.insert(u.key.clone(), now);
@@ -384,6 +409,62 @@ mod tests {
         // After the user stops their own recording, the same call is not offered again.
         assert!(x.at(20, &[zoom()], None).is_empty());
         assert!(x.at(30, &[zoom()], None).is_empty());
+        assert_eq!(x.d.phase, Phase::Idle);
+    }
+
+    #[test]
+    fn a_recording_started_by_hand_stops_when_its_call_ends() {
+        let mut x = Sim::new(Policy::Ask);
+        assert!(x.at(0, &[zoom()], Some("m")).is_empty());
+        assert!(x.at(600, &[zoom()], Some("m")).is_empty(), "still in the call");
+        assert!(x.at(602, &[], Some("m")).is_empty(), "the call left the microphone");
+        assert!(x.at(640, &[], Some("m")).is_empty(), "waits out the quiet time");
+        assert_eq!(x.at(662, &[], Some("m")), vec![Action::Stop { meeting_id: "m".into(), app: zoom() }]);
+        assert_eq!(x.d.phase, Phase::Idle);
+        assert!(x.at(664, &[], None).is_empty());
+    }
+
+    #[test]
+    fn record_pressed_before_joining_still_stops_with_the_call() {
+        let mut x = Sim::new(Policy::Ask);
+        assert!(x.at(0, &[], Some("m")).is_empty());
+        assert!(x.at(120, &[chrome()], Some("m")).is_empty(), "joined two minutes later");
+        assert!(x.at(1800, &[chrome()], Some("m")).is_empty());
+        assert!(x.at(1802, &[], Some("m")).is_empty());
+        assert_eq!(x.at(1862, &[], Some("m")), vec![Action::Stop { meeting_id: "m".into(), app: chrome() }]);
+    }
+
+    #[test]
+    fn an_in_person_recording_is_never_stopped() {
+        let mut x = Sim::new(Policy::Ask);
+        for t in (0..3600).step_by(60) {
+            assert!(x.at(t, &[], Some("m")).is_empty());
+        }
+        // A call that starts long after is not the one being recorded.
+        for t in (3600..3800).step_by(20) {
+            assert!(x.at(t, &[zoom()], Some("m")).is_empty());
+        }
+        for t in (3800..4000).step_by(20) {
+            assert!(x.at(t, &[], Some("m")).is_empty());
+        }
+        assert_eq!(x.d.phase, Phase::Idle);
+    }
+
+    #[test]
+    fn manual_policy_never_stops_a_recording() {
+        let mut x = Sim::new(Policy::Manual);
+        x.at(0, &[zoom()], Some("m"));
+        for t in (2..300).step_by(10) {
+            assert!(x.at(t, &[], Some("m")).is_empty());
+        }
+    }
+
+    #[test]
+    fn stopping_a_linked_recording_by_hand_is_respected() {
+        let mut x = Sim::new(Policy::All);
+        x.at(0, &[zoom()], Some("m"));
+        assert!(x.at(10, &[zoom()], None).is_empty(), "user stopped it");
+        assert!(x.at(20, &[zoom()], None).is_empty(), "no new recording for the same call");
         assert_eq!(x.d.phase, Phase::Idle);
     }
 

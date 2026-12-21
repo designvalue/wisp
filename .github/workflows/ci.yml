@@ -46,11 +46,17 @@ jobs:
         run: |
           set -o pipefail
           if cargo test --workspace --locked --no-fail-fast 2>&1 | tee test.log; then exit 0; fi
-          grep -E "^---- .* stdout ----$" test.log | sed -E 's/^---- (.*) stdout ----$/\1/' | while read -r t; do
-            msg=$(awk -v t="---- $t stdout ----" '$0==t{f=1;next} f&&/^---- /{exit} f' test.log | grep -m1 -A3 "panicked" | tr '\n' ' ' | cut -c1-900)
-            echo "::error title=Rust test failed on ${{ matrix.os }}::$t — ${msg//%/%25}"
-          done
-          grep -E "^error(\[|:)" test.log | head -5 | while read -r e; do echo "::error title=Rust tests error on ${{ matrix.os }}::${e//%/%25}"; done
+          # Windows writes CRLF line ends; strip them so the patterns match.
+          tr -d '\r' < test.log > clean.log
+          note() { m="${2//%/%25}"; echo "::error title=$1 (${{ matrix.os }})::${m:0:900}"; }
+          found=0
+          while read -r t; do
+            msg=$(awk -v t="---- $t stdout ----" '$0==t{f=1;next} f&&/^---- /{exit} f' clean.log | grep -m1 -A3 "panicked" | tr '\n' ' ')
+            note "Rust test failed" "$t — $msg"; found=1
+          done < <(grep -E "^---- .* stdout ----$" clean.log | sed -E 's/^---- (.*) stdout ----$/\1/')
+          while read -r e; do note "Rust tests error" "$e"; found=1; done < <(grep -E "^error(\[|:)|error: process didn't exit|STATUS_|exit code: 0x" clean.log | head -8)
+          # Nothing recognisable: show the end of the log.
+          if [ "$found" = 0 ]; then note "Rust tests: end of log" "$(tail -n 25 clean.log | tr '\n' ' ')"; fi
           exit 1
 
   audit:

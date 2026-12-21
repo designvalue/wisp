@@ -4,7 +4,8 @@ import { useApp } from "../stores/app";
 
 const query = () => window.matchMedia("(prefers-color-scheme: dark)");
 
-function useSystemDark(): boolean {
+/** Whether macOS (or the OS) is in dark mode, whatever theme Wisp uses. */
+export function useSystemDark(): boolean {
   return useSyncExternalStore(
     (onChange) => {
       const mq = query();

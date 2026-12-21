@@ -184,18 +184,64 @@ fn start_recording(app: &AppHandle, call: &CallApp) {
     }
 }
 
+/// Size of the "Record this call?" window, in points: a notification-sized
+/// card, like the ones macOS shows at the top right.
+const PROMPT_SIZE: (f64, f64) = (392.0, 92.0);
+
+/// On macOS the prompt is a rounded glass card like a system notification:
+/// Liquid Glass on macOS 26 and later, the Popover material before that
+/// (ADR 0013). Other systems keep an ordinary opaque window.
+#[cfg(target_os = "macos")]
+fn glass(b: WebviewWindowBuilder<'_, tauri::Wry, AppHandle>) -> WebviewWindowBuilder<'_, tauri::Wry, AppHandle> {
+    use tauri::utils::config::WindowEffectsConfig;
+    use tauri::window::{Effect, EffectState};
+    b.transparent(true).effects(WindowEffectsConfig {
+        effects: vec![Effect::LiquidGlassRegular, Effect::Popover],
+        state: Some(EffectState::Active),
+        radius: Some(18.0),
+        ..Default::default()
+    })
+}
+
+#[cfg(not(target_os = "macos"))]
+fn glass(b: WebviewWindowBuilder<'_, tauri::Wry, AppHandle>) -> WebviewWindowBuilder<'_, tauri::Wry, AppHandle> {
+    b
+}
+
+/// The page the prompt loads; `glass` tells it to draw on the glass.
+fn prompt_url(preview: bool) -> String {
+    let glass = cfg!(target_os = "macos");
+    match (preview, glass) {
+        (true, true) => "index.html?preview&glass",
+        (true, false) => "index.html?preview",
+        (false, true) => "index.html?glass",
+        (false, false) => "index.html",
+    }
+    .into()
+}
+
 /// A small, always-on-top window that doesn't take focus from the call.
 fn show_prompt(app: &AppHandle, call: &CallApp) {
+    open_prompt(app, format!("Record {} call?", call.name), prompt_url(false));
+}
+
+/// Shows the prompt with a sample call (Settings → Recording), so people can
+/// see what Wisp will ask. Answering it changes nothing: with no question
+/// pending, `answer` only closes the window. A real call replaces the sample.
+pub fn preview(app: &AppHandle) {
+    open_prompt(app, "Record this call?".into(), prompt_url(true));
+}
+
+fn open_prompt(app: &AppHandle, title: String, url: String) {
     let handle = app.clone();
-    let name = call.name.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(w) = handle.get_webview_window(PROMPT_LABEL) {
             let _ = w.show();
             return;
         }
-        let (w, h) = (360.0, 148.0);
-        let mut b = WebviewWindowBuilder::new(&handle, PROMPT_LABEL, WebviewUrl::App("index.html".into()))
-            .title(format!("Record {name} call?"))
+        let (w, h) = PROMPT_SIZE;
+        let mut b = glass(WebviewWindowBuilder::new(&handle, PROMPT_LABEL, WebviewUrl::App(url.into())))
+            .title(title)
             .inner_size(w, h)
             .resizable(false)
             .minimizable(false)
@@ -213,7 +259,7 @@ fn show_prompt(app: &AppHandle, call: &CallApp) {
             let scale = m.scale_factor();
             let size = m.size().to_logical::<f64>(scale);
             let pos = m.position().to_logical::<f64>(scale);
-            b = b.position(pos.x + size.width - w - 16.0, pos.y + 40.0);
+            b = b.position(pos.x + size.width - w - 12.0, pos.y + 38.0);
         }
         if let Err(e) = b.build() {
             tracing::warn!(error = %e, "could not show the recording prompt");

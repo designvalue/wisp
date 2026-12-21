@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-detection-preview"
+description = "Enables the detection_preview command without any pre-configured scope."
+commands.allow = ["detection_preview"]
+
+[[permission]]
+identifier = "deny-detection-preview"
+description = "Denies the detection_preview command without any pre-configured scope."
+commands.deny = ["detection_preview"]

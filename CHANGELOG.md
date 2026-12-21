@@ -30,6 +30,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Changed
+- The **“Record this call?”** window now looks like a Mac notification: a rounded glass card with Wisp’s icon, the meeting’s name, and **Record** and **Options** buttons (Options: always record or never record that app). Hover it to close it. **Show a sample** in Settings → Recording → Meeting detection shows what it looks like.
 - **Settings** has its own layout: a sidebar with your profile, pages grouped as Preferences, Profile, Calendars, Recording, Transcription, Wisp AI, Cloud AI and apps, Privacy and security, Storage and About Wisp, and each page’s options in tidy cards. The back button returns you to where you were.
 - **Settings → Preferences → Shortcuts** lists every keyboard shortcut in Wisp.
 - Setting up your own Google or Microsoft calendar sign-in now shows the steps right in Settings → Calendars, with copy buttons for the exact values and a button that opens the right console, instead of sending you to a long web page.
@@ -45,6 +46,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.
 
 ### Fixed
+- A recording you started yourself during a call (Record button, ⌥R, the menu bar or Coming up) now **stops when the call ends**, like one Wisp started. Recordings with no call, like an in-person meeting, keep going until you stop them.
 
 - The number next to **Actions** in the sidebar now counts only actions on your Actions list. Wisp AI’s unconfirmed suggestions show as “suggested” on the meeting instead, and the Actions page links to the meetings where they wait for review.
 - **Check now** in Settings → About Wisp no longer shows an error when no newer version has been published; it says Wisp is up to date. If the update server can't be reached, it says so plainly.

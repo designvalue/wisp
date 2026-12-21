@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Section, SettingRow } from "../../components/ui";
+import { Button, Section, SettingRow } from "../../components/ui";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { CallApp, DetectionPolicy, DetectionStatus, Settings } from "../../types";
@@ -145,7 +145,7 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
           <SettingRow
             htmlFor="detect-end"
             title="Stop when the call has been quiet for"
-            hint="If the app lets go of the microphone for this long, a recording Wisp started for the call stops. Shorter gaps, like rejoining, keep the same recording."
+            hint="When the call app lets go of the microphone for this long, the recording of that call stops, even if you started it yourself. Shorter gaps, like rejoining, keep the same recording. Recordings with no call, like an in-person meeting, keep going."
           >
             <select
               id="detect-end"
@@ -163,6 +163,13 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
                 </option>
               ))}
             </select>
+          </SettingRow>
+        )}
+        {policy === "ask" && (
+          <SettingRow title="The question Wisp asks" hint="A small window at the top right that never takes focus from your call.">
+            <Button size="sm" onClick={() => ipc.detectionPreview().catch((e) => toast(errorMessage(e)))}>
+              Show a sample
+            </Button>
           </SettingRow>
         )}
       </div>

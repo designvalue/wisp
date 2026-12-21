@@ -54,6 +54,7 @@ permissions = [
   "allow-reveal-in-folder",
   "allow-detection-status",
   "allow-answer-detection",
+  "allow-detection-preview",
   "allow-detection-apps",
   "allow-translate-meeting",
   "allow-cancel-translation",

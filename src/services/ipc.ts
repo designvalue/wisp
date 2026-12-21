@@ -171,6 +171,8 @@ export const ipc = {
   clearTranslation: (meetingId: string) => invoke<void>("clear_translation", { meetingId }),
   detectionStatus: () => invoke<DetectionStatus>("detection_status"),
   answerDetection: (answer: DetectionAnswer) => invoke<void>("answer_detection", { answer }),
+  /** Shows the call prompt with a sample call. */
+  detectionPreview: () => invoke<void>("detection_preview"),
   detectionApps: () => invoke<CallApp[]>("detection_apps"),
   updateTranscriptSegment: (segmentId: string, text: string) =>
     invoke<TranscriptSegment>("update_transcript_segment", { segmentId, text }),

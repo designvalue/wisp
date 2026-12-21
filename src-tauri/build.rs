@@ -112,6 +112,7 @@ const COMMANDS: &[&str] = &[
     "reveal_in_folder",
     "detection_status",
     "answer_detection",
+    "detection_preview",
     "detection_apps",
     "translate_meeting",
     "cancel_translation",

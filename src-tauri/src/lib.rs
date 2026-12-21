@@ -298,6 +298,7 @@ pub fn run() {
             commands::reveal_in_folder,
             commands::detection_status,
             commands::answer_detection,
+            commands::detection_preview,
             commands::detection_apps,
             commands::translate_meeting,
             commands::cancel_translation,
