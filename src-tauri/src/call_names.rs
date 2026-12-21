@@ -5,6 +5,10 @@
 //! (see `wisp_storage::callnames`), only where they clearly line up.
 //! Chat messages and anything else in the app are never read or kept.
 
+// Reading the call app is macOS-only for now; elsewhere these helpers are
+// only exercised by the tests.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager};

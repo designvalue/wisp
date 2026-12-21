@@ -10,6 +10,10 @@
 //! The control is found once (a bounded walk of the app's windows and menu
 //! bar), then only its label is re-read every few hundred milliseconds.
 
+// Reading the call app is macOS-only for now; elsewhere these helpers are
+// only exercised by the tests.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
