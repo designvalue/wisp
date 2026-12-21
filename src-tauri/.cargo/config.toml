@@ -5,7 +5,8 @@
 MACOSX_DEPLOYMENT_TARGET = "12.3"
 # llama.cpp (the wisp-llm sidecar) picks /MD unless told otherwise; keep it on
 # the same C runtime as the rest of the Windows build (below). Only MSVC
-# builds read this.
+# builds read this. build.rs also sets CMAKE_MSVC_RUNTIME_LIBRARY for it,
+# since llama.cpp's CMake files ignore the /MT flag this passes.
 LLAMA_STATIC_CRT = "1"
 
 # Windows: link the C runtime statically (/MT). sherpa-onnx (speaker labels)

@@ -39,6 +39,13 @@ fn main() {
         if target != host {
             cmd.args(["--target", &target]);
         }
+        if target.ends_with("windows-msvc") {
+            // The Windows build links the C runtime statically (.cargo/config.toml).
+            // llama.cpp's CMake files use the newer runtime setting, which ignores
+            // the /MT flag LLAMA_STATIC_CRT passes and defaults to /MD; llama-cpp-sys
+            // forwards CMAKE_* variables to CMake, so name the runtime directly.
+            cmd.env("CMAKE_MSVC_RUNTIME_LIBRARY", "MultiThreaded");
+        }
         let status = cmd.status().expect("could not run cargo to build the AI engine");
         assert!(status.success(), "building the AI engine (wisp-llm-engine) failed");
         let mut out = target_dir;
