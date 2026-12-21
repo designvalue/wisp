@@ -285,7 +285,7 @@ mod platform {
     }
 
     #[derive(Default)]
-    pub struct Watcher;
+    pub struct Watcher(());
 
     impl Watcher {
         pub fn muted_in(&mut self) -> Option<String> {

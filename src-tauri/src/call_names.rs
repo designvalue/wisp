@@ -314,7 +314,7 @@ mod platform {
     pub const SUPPORTED: bool = false;
 
     #[derive(Default)]
-    pub struct Scanner;
+    pub struct Scanner(());
 
     impl Scanner {
         pub fn sample(&mut self) -> Option<(String, Vec<Seen>)> {
