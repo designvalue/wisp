@@ -54,7 +54,7 @@ export function LockedScreen({ status }: { status: LockStatus }) {
               spellCheck={false}
               className="mt-1.5 w-full rounded-lg border border-line bg-panel px-3 py-2 font-mono text-[12.5px] outline-none focus:border-accent"
             />
-            <p className="mt-1.5 text-[12px] text-ink-3">The key you saved from Settings → Privacy → Show recovery key.</p>
+            <p className="mt-1.5 text-[12px] text-ink-3">The key you saved from Settings → Privacy → Encryption and recovery key.</p>
             {error && <p className="mt-2 text-[13px] text-rec">{error}</p>}
             <button
               type="submit"

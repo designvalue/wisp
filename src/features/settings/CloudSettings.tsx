@@ -49,11 +49,11 @@ export function CloudSettings() {
   return (
     <div id="settings-cloud" className="space-y-10">
       <Section
-        title="Cloud AI (optional)"
-        description="Use your own API key with Claude, OpenAI, Gemini or a compatible server for some tasks. Off by default. Only text is sent, never audio, and Wisp asks before each meeting goes to a provider for the first time."
+        title="Online AI (optional)"
+        description="Off unless you turn it on. Connect your own Claude, OpenAI or Gemini account for some tasks. Only text is sent, never audio, and Wisp asks before sending each meeting."
       >
-        <SettingRow title="Allow external connections" hint="When off, everything runs on this computer.">
-          <Switch checked={s.enabled} onChange={(v) => save({ ...s, enabled: v })} label="Allow external connections" />
+        <SettingRow title="Use online AI" hint="Off: everything runs on this computer.">
+          <Switch checked={s.enabled} onChange={(v) => save({ ...s, enabled: v })} label="Use online AI" />
         </SettingRow>
         {s.enabled && (
           <>
@@ -368,8 +368,8 @@ function McpSection({ info, onChange }: { info: McpInfo; onChange: (i: McpInfo) 
 
   return (
     <Section
-      title="Let AI apps use your meetings (MCP)"
-      description="AI apps you run on this computer, like Claude Desktop or Claude Code, can read meetings you share with them. Off by default; audio is never available."
+      title="AI apps on this computer"
+      description="Let apps like Claude Desktop read the meetings you share with them. Off unless you turn it on; audio is never shared."
     >
       <SettingRow title="Allow AI apps" hint="Each use is listed in Settings → Privacy.">
         <Switch checked={s.enabled} onChange={(v) => save({ ...s, enabled: v })} label="Allow AI apps" />

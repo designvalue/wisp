@@ -172,7 +172,7 @@ export function AskView({ meetingId, initial }: { meetingId?: string; initial?: 
   );
 }
 
-function AnswerCard({ result, where = "on this computer" }: { result: AskResult; where?: string }) {
+export function AnswerCard({ result, where = "on this computer" }: { result: AskResult; where?: string }) {
   const { navigate } = useApp();
   const open = (s: AskSource) => {
     if (s.kind === "line") navigate({ name: "meetings", meetingId: s.meetingId, lineId: s.refId });

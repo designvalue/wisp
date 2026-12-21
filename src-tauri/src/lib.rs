@@ -16,6 +16,7 @@ mod detection;
 mod error;
 mod export;
 mod handoff;
+mod import;
 mod intelligence;
 mod models;
 mod notify;
@@ -299,6 +300,10 @@ pub fn run() {
             commands::detection_status,
             commands::answer_detection,
             commands::detection_preview,
+            commands::remembered_voices,
+            commands::forget_voice,
+            commands::import_transcript,
+            commands::set_audio_choice,
             commands::detection_apps,
             commands::translate_meeting,
             commands::cancel_translation,

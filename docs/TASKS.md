@@ -128,6 +128,11 @@
 - [ ] CI: Windows "Rust tests" step has failed since a7502c7 (blocks every automatic release). Fixed the likely cause: free-space check never matched `\\?\C:\` paths (now `dunce::canonicalize`). CI now reports failing tests as public annotations; confirm Windows is green on the next push
 - [ ] Calendars: register the Google Cloud and Microsoft Entra apps and add `WISP_GOOGLE_CLIENT_ID`, `WISP_GOOGLE_CLIENT_SECRET`, `WISP_MICROSOFT_CLIENT_ID` secrets; Google verification for the `calendar.readonly` scope; first real sign-in with each; Windows/Linux system calendars
 - [x] User profile: name/role/team/email/picture in onboarding, Settings and the sidebar card; name labels your own lines (transcript, exports, Wisp AI owners); role/team steer local Wisp AI only; "Recorded by" in export footers
+- [x] Speakers (ADR 0014): merge the same voice, fold 1–3-line fragments into the closest voice; remember named voices and recognise them later (Settings → Privacy → Voices)
+- [x] Meeting page redesign: wider column, pill tabs, slim player, "…" menu; Ask anything floats at the bottom with quick questions
+- [x] Settings in plain words, grouped as Meetings / Your data; technical choices under More options
+- [x] Import a transcript (paste, .txt/.vtt/.srt) → meeting + summary and to-do list
+- [x] Keep or delete a recording once its transcript is ready (`meetings.audio_choice`, schema v13)
 
 ## Next — later
 

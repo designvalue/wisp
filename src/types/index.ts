@@ -45,6 +45,10 @@ export interface Meeting {
   openActions: number;
   /** AI suggestions waiting for review on the meeting. */
   suggestedActions: number;
+  /** Work Wisp is doing on it now or has queued (indexing doesn't count). */
+  working: "transcribe" | "summarize" | "translate" | null;
+  /** The user's choice for the recording once the transcript was ready; null until asked. */
+  audioChoice: "keep" | "delete" | null;
 }
 
 export interface Recording {
@@ -237,6 +241,19 @@ export interface Speaker {
   displayName: string | null;
   channel: "microphone" | "system" | "combined";
   position: number;
+  /** The name came from a voice the user named before (ADR 0014), not typed. */
+  recognized: boolean;
+  /** Speaker detection made a voiceprint, so naming them remembers the voice. */
+  hasVoice: boolean;
+}
+
+/** A voice Wisp remembers to name people in later meetings (Settings → Privacy). */
+export interface RememberedVoice {
+  id: string;
+  name: string;
+  /** How many times it was named. */
+  samples: number;
+  updatedAt: string;
 }
 
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";

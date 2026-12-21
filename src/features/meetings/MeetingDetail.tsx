@@ -1,6 +1,21 @@
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { Archive, ArchiveRestore, ArrowLeft, AudioLines, Bot, ClipboardList, Share, Star, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  AudioLines,
+  Bot,
+  ChevronLeft,
+  ClipboardList,
+  ListChecks,
+  MoreHorizontal,
+  PenLine,
+  Quote,
+  Share,
+  Sparkles,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { MoveToSpace } from "../spaces/MoveToSpace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState, IconButton, StatusBadge } from "../../components/ui";
@@ -12,17 +27,18 @@ import { ActionRow, AddAction } from "../actions/ActionList";
 import { ExportDialog } from "./ExportDialog";
 import { MeetingAudio } from "./MeetingAudio";
 import { SummaryView } from "./SummaryView";
-import { AskView } from "../ask/AskView";
+import { AskDock } from "../ask/AskDock";
 import { TranscriptView } from "./TranscriptView";
 
 type Tab = "summary" | "notes" | "transcript" | "actions" | "ask";
+// "ask" (from older links) opens the summary; asking happens in the dock.
 
 export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string; tab?: Tab; lineId?: string }) {
   const { navigate, toast } = useApp();
   const liveTick = useApp((s) => s.liveTick);
   const [detail, setDetail] = useState<MeetingDetail | null>(null);
   const [missing, setMissing] = useState(false);
-  const [tab, setTab] = useState<Tab>(lineId ? "transcript" : (initialTab ?? "summary"));
+  const [tab, setTab] = useState<Tab>(lineId ? "transcript" : initialTab && initialTab !== "ask" ? initialTab : "summary");
   /** A transcript line to show (and play, for a summary's evidence). */
   const [focus, setFocus] = useState<{ id: string; n: number; play?: boolean } | null>(lineId ? { id: lineId, n: 1, play: false } : null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -90,139 +106,271 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
     }
   };
 
-  const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "summary", label: "Summary", count: actions.filter((a) => a.origin === "ai" && !a.confirmed).length },
-    { id: "notes", label: "Notes" },
-    { id: "transcript", label: "Transcript" },
+
+  const pills: { id: Tab; label: string; icon: React.ReactNode; count?: number }[] = [
+    { id: "summary", label: "Summary", icon: <Sparkles size={14} /> },
+    { id: "notes", label: "Notes", icon: <PenLine size={14} /> },
+    { id: "transcript", label: "Transcript", icon: <Quote size={14} /> },
     {
       id: "actions",
       label: "Actions",
+      icon: <ListChecks size={14} />,
       count: actions.filter((a) => a.confirmed && a.status !== "completed" && a.status !== "cancelled").length,
     },
-    ...(detail.transcript.length > 0 && !isLive ? [{ id: "ask" as Tab, label: "Ask" }] : []),
   ];
+  const canAsk = detail.transcript.length > 0 && !isLive;
+  const date = new Date(meeting.startedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col px-8 pt-6">
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate({ name: "meetings" })}
-          className="-ml-2 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
-        >
-          <ArrowLeft size={15} /> Meetings
-        </button>
-        <div className="flex items-center gap-0.5">
-          <IconButton
-            label="Prepare for the next meeting like this"
-            onClick={() => navigate({ name: "prepare", meetingId: meeting.id, subject: meeting.title })}
-            disabled={isLive}
-          >
-            <ClipboardList size={16} />
-          </IconButton>
-          <IconButton label={isLive ? "Export (stop the recording first)" : "Export"} onClick={() => setExporting(true)} disabled={isLive}>
-            <Share size={16} />
-          </IconButton>
-          {mcp?.settings.enabled && mcp.settings.scope === "shared" && (
-            <IconButton
-              label={mcp.shared.includes(id) ? "Stop sharing with AI apps" : "Share with AI apps (MCP)"}
-              onClick={() =>
-                ipc
-                  .setMeetingShared(id, !mcp.shared.includes(id))
-                  .then(setMcp)
-                  .catch((e) => toast(errorMessage(e)))
-              }
-            >
-              <Bot size={16} className={clsx(mcp.shared.includes(id) && "text-accent")} />
-            </IconButton>
-          )}
+    <div className="relative flex h-full flex-col">
+      <div className="flex items-center justify-between px-5 pt-4">
+        <IconButton label="Back to meetings" onClick={() => navigate({ name: "meetings" })}>
+          <ChevronLeft size={17} />
+        </IconButton>
+        <div className="flex items-center gap-1">
           <MoveToSpace meeting={meeting} />
-          <IconButton label={meeting.favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => patch({ favorite: !meeting.favorite })}>
-            <Star size={16} className={clsx(meeting.favorite && "fill-accent text-accent")} />
-          </IconButton>
-          <IconButton label={meeting.archived ? "Unarchive" : "Archive"} onClick={() => patch({ archived: !meeting.archived })}>
-            {meeting.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-          </IconButton>
-          <IconButton label="Delete meeting" onClick={remove} disabled={isLive}>
-            <Trash2 size={16} />
-          </IconButton>
+          <MoreMenu
+            items={[
+              {
+                label: meeting.favorite ? "Remove from favorites" : "Add to favorites",
+                icon: <Star size={14} className={clsx(meeting.favorite && "fill-accent text-accent")} />,
+                onClick: () => patch({ favorite: !meeting.favorite }),
+              },
+              {
+                label: "Prepare for the next one",
+                icon: <ClipboardList size={14} />,
+                onClick: () => navigate({ name: "prepare", meetingId: meeting.id, subject: meeting.title }),
+                disabled: isLive,
+              },
+              ...(mcp?.settings.enabled && mcp.settings.scope === "shared"
+                ? [
+                    {
+                      label: mcp.shared.includes(id) ? "Stop sharing with AI apps" : "Share with AI apps (MCP)",
+                      icon: <Bot size={14} />,
+                      onClick: () =>
+                        ipc
+                          .setMeetingShared(id, !mcp.shared.includes(id))
+                          .then(setMcp)
+                          .catch((e) => toast(errorMessage(e))),
+                    },
+                  ]
+                : []),
+              {
+                label: meeting.archived ? "Unarchive" : "Archive",
+                icon: meeting.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />,
+                onClick: () => patch({ archived: !meeting.archived }),
+              },
+              { label: "Delete meeting", icon: <Trash2 size={14} />, onClick: remove, disabled: isLive, danger: true },
+            ]}
+          />
+          <button
+            onClick={() => setExporting(true)}
+            disabled={isLive}
+            title={isLive ? "Stop the recording first" : "Export or share a copy"}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-[13px] font-medium hover:bg-sunken disabled:opacity-50"
+          >
+            <Share size={13} /> Export
+          </button>
         </div>
       </div>
 
-      <input
-        key={meeting.title}
-        defaultValue={meeting.title}
-        aria-label="Meeting title"
-        onBlur={(e) => e.target.value.trim() && e.target.value !== meeting.title && patch({ title: e.target.value })}
-        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className="mt-3 w-full bg-transparent text-[26px] font-semibold tracking-tight focus:outline-none"
-      />
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
-        <span>
-          {new Date(meeting.startedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} ·{" "}
-          {timeLabel(meeting.startedAt)}
-        </span>
-        {meeting.durationMs > 0 && <span>{formatDuration(meeting.durationMs)}</span>}
-        <StatusBadge status={meeting.status} />
-        {meeting.status === "recovered" && <span>Recovered after Wisp closed unexpectedly</span>}
-      </div>
-
-      {exporting && <ExportDialog meetingId={id} onClose={closeExport} />}
-      {!isLive && <MeetingAudio recordings={recordings} masterRef={audioRef} />}
-
-      <div className="mt-6 flex gap-5 border-b border-line" role="tablist">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={clsx(
-              "-mb-px border-b-2 pb-2.5 text-[13.5px] transition-colors",
-              tab === t.id ? "border-ink font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink",
-            )}
-          >
-            {t.label}
-            {!!t.count && <span className="ml-1.5 text-[11.5px] text-ink-3">{t.count}</span>}
-          </button>
-        ))}
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto pb-10 pt-5">
-        {tab === "summary" && (
-          <SummaryView
-            detail={detail}
-            onChanged={load}
-            onEvidence={(segId) => {
-              setFocus((f) => ({ id: segId, n: (f?.n ?? 0) + 1 }));
-              setTab("transcript");
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-[880px] px-10 pb-40 pt-6">
+          {meeting.favorite && <Star size={14} className="mb-2 fill-accent text-accent" aria-label="Favorite" />}
+          <textarea
+            key={meeting.title}
+            defaultValue={meeting.title}
+            aria-label="Meeting title"
+            rows={1}
+            onBlur={(e) => {
+              const t = e.target.value.replace(/\s+/g, " ").trim();
+              if (t && t !== meeting.title) patch({ title: t });
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                (e.target as HTMLTextAreaElement).blur();
+              }
+            }}
+            className="w-full resize-none bg-transparent font-display text-[32px] leading-[1.15] tracking-tight focus:outline-none"
+            style={{ fieldSizing: "content" } as React.CSSProperties}
           />
-        )}
-        {tab === "notes" && <NotesEditor meetingId={id} initial={detail.notes.bodyMd} />}
-        {tab === "transcript" && <TranscriptView detail={detail} audio={audioRef} live={isLive} focus={focus} />}
-        {tab === "ask" && <AskView meetingId={id} />}
-        {tab === "actions" && (
-          <div>
-            <AddAction meetingId={id} onAdded={load} />
-            {actions.some((a) => !a.confirmed) && (
-              <p className="mt-4 text-[12.5px] text-ink-3">
-                Wisp AI suggested {actions.filter((a) => !a.confirmed).length} more — review them on the{" "}
-                <button className="text-accent hover:underline" onClick={() => setTab("summary")}>
-                  Summary
-                </button>{" "}
-                tab.
-              </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-3">
+            <span>
+              {date}, {timeLabel(meeting.startedAt)}
+              {meeting.durationMs > 0 && ` · ${formatDuration(meeting.durationMs)}`}
+            </span>
+            {meeting.status !== "completed" && <StatusBadge status={meeting.status} />}
+            {meeting.status === "recovered" && <span>Recovered after Wisp closed unexpectedly</span>}
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-1.5" role="tablist">
+            {pills.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={clsx(
+                  "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors",
+                  tab === t.id ? "bg-sunken font-medium text-ink" : "text-ink-2 hover:bg-sunken/60 hover:text-ink",
+                )}
+              >
+                {t.icon}
+                {t.label}
+                {!!t.count && <span className="text-[11.5px] text-ink-3">{t.count}</span>}
+              </button>
+            ))}
+          </div>
+
+          {!isLive &&
+            meeting.source !== "import" &&
+            meeting.audioChoice === null &&
+            recordings.some((r) => r.retained) &&
+            detail.transcript.some((s) => !s.modelRevision?.startsWith("live:")) && (
+              <AudioChoice meetingId={id} onDone={load} />
             )}
-            {actions.some((a) => a.confirmed) && (
-              <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
-                {actions.filter((a) => a.confirmed).map((a) => (
-                  <ActionRow key={`${a.id}-${a.updatedAt}`} action={a} onChanged={load} />
-                ))}
-              </ul>
+          {exporting && <ExportDialog meetingId={id} onClose={closeExport} />}
+          {/* Mounted on every tab so playback and the transcript's links keep working. */}
+          {!isLive && (
+            <div className={clsx(tab !== "transcript" && "hidden")}>
+              <MeetingAudio recordings={recordings} masterRef={audioRef} />
+            </div>
+          )}
+
+          <div className="pt-6">
+            {tab === "summary" && (
+              <SummaryView
+                detail={detail}
+                onChanged={load}
+                onEvidence={(segId) => {
+                  setFocus((f) => ({ id: segId, n: (f?.n ?? 0) + 1 }));
+                  setTab("transcript");
+                }}
+              />
+            )}
+            {tab === "notes" && <NotesEditor meetingId={id} initial={detail.notes.bodyMd} />}
+            {tab === "transcript" && <TranscriptView detail={detail} audio={audioRef} live={isLive} focus={focus} />}
+            {tab === "actions" && (
+              <div>
+                <AddAction meetingId={id} onAdded={load} />
+                {actions.some((a) => !a.confirmed) && (
+                  <p className="mt-4 text-[12.5px] text-ink-3">
+                    Wisp AI suggested {actions.filter((a) => !a.confirmed).length} more. Review them in the{" "}
+                    <button className="text-accent hover:underline" onClick={() => setTab("summary")}>
+                      Summary
+                    </button>
+                    .
+                  </p>
+                )}
+                {actions.some((a) => a.confirmed) && (
+                  <ul className="mt-4 divide-y divide-line">
+                    {actions.filter((a) => a.confirmed).map((a) => (
+                      <ActionRow key={`${a.id}-${a.updatedAt}`} action={a} onChanged={load} />
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
       </div>
+
+      {canAsk && <AskDock key={id} meetingId={id} />}
+    </div>
+  );
+}
+
+/** Once the transcript is ready: keep the recording, or delete it now. */
+function AudioChoice({ meetingId, onDone }: { meetingId: string; onDone: () => void }) {
+  const toast = useApp((s) => s.toast);
+  const [busy, setBusy] = useState(false);
+  const choose = async (keep: boolean) => {
+    if (!keep) {
+      const ok = await ask(
+        "Delete this meeting’s recording now? The transcript, summary and notes stay, but the audio can’t be played or transcribed again.",
+        { title: "Delete recording", kind: "warning", okLabel: "Delete recording" },
+      );
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      await ipc.setAudioChoice(meetingId, keep);
+      toast(keep ? "Recording kept" : "Recording deleted", "info");
+      onDone();
+    } catch (e) {
+      toast(errorMessage(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-sunken/60 py-2 pl-4 pr-2 text-[13.5px]">
+      <AudioLines size={15} className="text-ink-3" />
+      <span className="flex-1">The transcript is ready. Keep the recording?</span>
+      <button
+        disabled={busy}
+        onClick={() => choose(false)}
+        className="h-8 rounded-full px-3 text-[13px] text-ink-2 hover:bg-canvas hover:text-rec disabled:opacity-50"
+      >
+        Delete recording
+      </button>
+      <button
+        disabled={busy}
+        onClick={() => choose(true)}
+        className="h-8 rounded-full bg-ink px-3.5 text-[13px] font-medium text-canvas hover:opacity-90 disabled:opacity-50"
+      >
+        Keep
+      </button>
+    </div>
+  );
+}
+
+type MenuItem = { label: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean };
+
+/** The "…" menu: everything you do to a meeting now and then. */
+function MoreMenu({ items }: { items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <IconButton label="More" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
+        <MoreHorizontal size={17} />
+      </IconButton>
+      {open && (
+        <div role="menu" className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-line bg-canvas p-1 shadow-lg">
+          {items.map((it) => (
+            <button
+              key={it.label}
+              role="menuitem"
+              disabled={it.disabled}
+              onClick={() => {
+                setOpen(false);
+                it.onClick();
+              }}
+              className={clsx(
+                "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-sunken disabled:opacity-40",
+                it.danger ? "text-rec" : "text-ink",
+              )}
+            >
+              <span className={clsx(!it.danger && "text-ink-3")}>{it.icon}</span>
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

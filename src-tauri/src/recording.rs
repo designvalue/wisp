@@ -511,17 +511,27 @@ pub fn delete_audio_if_not_kept(app: &AppHandle, meeting_id: &str) {
     if keep {
         return;
     }
-    let Ok(recordings) = db.recordings_for(meeting_id) else { return };
-    for r in recordings.iter().filter(|r| r.retained) {
+    if let Err(e) = delete_audio(&db, meeting_id, "audio_deleted_after_transcript") {
+        tracing::warn!(error = %e, "could not delete audio after transcript");
+    }
+}
+
+/// Deletes a meeting's audio files; the transcript, notes and actions stay.
+/// Returns how many files were deleted.
+pub fn delete_audio(db: &wisp_storage::Db, meeting_id: &str, event: &str) -> AppResult<usize> {
+    let mut n = 0;
+    for r in db.recordings_for(meeting_id)?.iter().filter(|r| r.retained) {
         match std::fs::remove_file(&r.path) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => {
-                tracing::warn!(path = %r.path, error = %e, "could not delete audio after transcript");
+                tracing::warn!(path = %r.path, error = %e, "could not delete audio");
                 continue;
             }
         }
-        let _ = db.mark_audio_deleted(&r.id);
-        let _ = db.log_privacy_event("audio_deleted_after_transcript", Some(meeting_id), Some(&r.channel));
+        db.mark_audio_deleted(&r.id)?;
+        db.log_privacy_event(event, Some(meeting_id), Some(&r.channel))?;
+        n += 1;
     }
+    Ok(n)
 }

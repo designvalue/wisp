@@ -13,6 +13,9 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 ## [Unreleased]
 
 ### Added
+- **Import a transcript from another app.** On Meetings, choose **Import transcript**, then paste the text or choose a .txt, .vtt or .srt file from Zoom, Teams, Google Meet, Otter or anywhere else. Wisp makes a meeting from it and writes the summary and to-do list. Names in the text, like “Priya:”, become the speakers.
+- **Keep or delete a recording right away.** When a meeting's transcript is ready, the meeting asks whether to keep its recording. Delete it there and the transcript, summary and notes stay.
+- **Wisp recognises people you’ve named.** Name a speaker once in a transcript and Wisp remembers their voice, on this computer only, and names them in later meetings. Recognised names are marked so you can correct them. See or forget remembered voices, or turn this off, in Settings → Privacy → Voices.
 
 - **Your profile.** Add your name, role, team, email and a picture during setup, in Settings → Profile, or from your name at the bottom of the sidebar. It stays on this computer, encrypted with your meetings.
 - Your name replaces “You” on your own lines in transcripts and exports, and Wisp AI can now name you as the owner of the action items you took on.
@@ -30,6 +33,8 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Changed
+- **Simpler Settings.** Pages are grouped as Meetings (Recording, Transcripts, AI notes, Online AI) and Your data (Privacy, Storage, About), in plain words. Each page shows the everyday choices first; downloads, speed and technical details are under **More options**.
+- **A cleaner meeting page.** A large title, small pill tabs, and the summary as plain reading text with simple headings. Favorites, archive, prepare and delete are in the **…** menu next to **Export**, the player sits on the Transcript tab, and **Ask anything** floats at the bottom of every meeting: answers open in a panel above it, with quick questions, and fold away when you click outside.
 - The **“Record this call?”** window now looks like a Mac notification: a rounded glass card with Wisp’s icon, the meeting’s name, and **Record** and **Options** buttons (Options: always record or never record that app). Hover it to close it. **Show a sample** in Settings → Recording → Meeting detection shows what it looks like.
 - **Settings** has its own layout: a sidebar with your profile, pages grouped as Preferences, Profile, Calendars, Recording, Transcription, Wisp AI, Cloud AI and apps, Privacy and security, Storage and About Wisp, and each page’s options in tidy cards. The back button returns you to where you were.
 - **Settings → Preferences → Shortcuts** lists every keyboard shortcut in Wisp.
@@ -46,6 +51,9 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.
 
 ### Fixed
+- The Meetings list shows **Transcribing…**, **Summarizing…** or **Translating…** while Wisp is still working on a meeting, instead of looking finished.
+- **Fewer made-up speakers.** A long call could show dozens of speakers for a few people, because short replies and crosstalk became speakers of their own. Wisp now compares voices after detecting speakers, merges the ones that are the same person, and folds speakers with only a few lines into the closest voice. Use **Redo** on a meeting’s transcript to apply it to an older meeting.
+- Long meetings no longer fail with “The summary could not be made” when Wisp AI runs out of room for its answer: it keeps every complete item it wrote, each still checked against the transcript.
 - A recording you started yourself during a call (Record button, ⌥R, the menu bar or Coming up) now **stops when the call ends**, like one Wisp started. Recordings with no call, like an in-person meeting, keep going until you stop them.
 
 - The number next to **Actions** in the sidebar now counts only actions on your Actions list. Wisp AI’s unconfirmed suggestions show as “suggested” on the meeting instead, and the Actions page links to the meetings where they wait for review.

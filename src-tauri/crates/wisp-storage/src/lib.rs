@@ -16,6 +16,7 @@ mod memory;
 pub mod encryption;
 mod semantic;
 mod spaces;
+pub mod voices;
 pub use calendar::CalendarEvent;
 pub use spaces::{Space, MY_SPACE};
 pub use memory::{MemoryEntry, MemoryPatch, MemorySource, MemorySuggestion, NewMemory, MEMORY_KINDS};
@@ -75,6 +76,12 @@ pub struct Meeting {
     pub open_actions: i64,
     /// Open AI suggestions waiting for the user's review on the meeting.
     pub suggested_actions: i64,
+    /// Work Wisp is doing on it now or has queued: "transcribe", "summarize"
+    /// or "translate" (the running one first). Background indexing doesn't count.
+    pub working: Option<String>,
+    /// What the user chose for the recording once the transcript was ready:
+    /// "keep" or "delete"; `None` until asked.
+    pub audio_choice: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -201,6 +208,10 @@ pub struct Speaker {
     pub display_name: Option<String>,
     pub channel: String,
     pub position: i64,
+    /// The name was set by Wisp from a remembered voice (ADR 0014), not typed.
+    pub recognized: bool,
+    /// Speaker detection made a voiceprint for it, so its name can be remembered.
+    pub has_voice: bool,
 }
 
 /// A speaker found by diarization, referenced from `NewSegment::speaker`.
@@ -209,6 +220,9 @@ pub struct Speaker {
 pub struct NewSpeaker {
     pub key: String,
     pub channel: String,
+    /// Voiceprint from speaker detection (ADR 0014).
+    #[serde(default)]
+    pub voice: Option<Vec<f32>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -407,7 +421,10 @@ const MEETING_COLUMNS: &str = "m.id, m.title, m.status, m.source, m.started_at, 
      (SELECT COUNT(*) FROM action_items a WHERE a.meeting_id = m.id \
         AND a.confirmed = 1 AND a.status NOT IN ('completed', 'cancelled')) AS open_actions, m.space_id, \
      (SELECT COUNT(*) FROM action_items a WHERE a.meeting_id = m.id \
-        AND a.confirmed = 0 AND a.status NOT IN ('completed', 'cancelled')) AS suggested_actions";
+        AND a.confirmed = 0 AND a.status NOT IN ('completed', 'cancelled')) AS suggested_actions, \
+     (SELECT j.kind FROM processing_jobs j WHERE j.meeting_id = m.id AND j.status IN ('queued', 'running') \
+        AND j.kind IN ('transcribe', 'summarize', 'translate') \
+      ORDER BY j.status = 'running' DESC, j.created_at LIMIT 1) AS working, m.audio_choice";
 
 const ACTION_COLUMNS: &str = "a.id, a.meeting_id, m.title, a.title, a.owner, a.due_date, a.status, \
      a.origin, a.confirmed, a.source_segment_ids, a.created_at, a.updated_at";
@@ -429,6 +446,8 @@ fn meeting_from_row(r: &Row<'_>) -> rusqlite::Result<Meeting> {
         open_actions: r.get(12)?,
         space_id: r.get(13)?,
         suggested_actions: r.get(14)?,
+        working: r.get(15)?,
+        audio_choice: r.get(16)?,
     })
 }
 
@@ -594,6 +613,13 @@ impl Db {
         if n == 0 {
             return Err(StorageError::NotFound(format!("meeting {id}")));
         }
+        Ok(())
+    }
+
+    /// Records the user's keep/delete choice for a meeting's recording.
+    pub fn set_audio_choice(&self, id: &str, choice: &str) -> Result<()> {
+        check_status(choice, &["keep", "delete"])?;
+        self.conn.execute("UPDATE meetings SET audio_choice = ?2 WHERE id = ?1", params![id, choice])?;
         Ok(())
     }
 
@@ -1053,8 +1079,8 @@ impl Db {
             let sp = speakers.iter().find(|s| s.key == *key).expect("speaker exists");
             let id = new_id();
             tx.execute(
-                "INSERT INTO speakers (id, meeting_id, label, channel, position) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![id, meeting_id, format!("Speaker {}", pos + 1), sp.channel, pos as i64],
+                "INSERT INTO speakers (id, meeting_id, label, channel, position, voice) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![id, meeting_id, format!("Speaker {}", pos + 1), sp.channel, pos as i64, sp.voice.as_deref().map(voices::to_blob)],
             )?;
             ids.insert(*key, id);
         }
@@ -1380,7 +1406,7 @@ impl Db {
 
     pub fn speakers(&self, meeting_id: &str) -> Result<Vec<Speaker>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, meeting_id, label, display_name, channel, position FROM speakers
+            "SELECT id, meeting_id, label, display_name, channel, position, recognized, voice IS NOT NULL FROM speakers
              WHERE meeting_id = ?1 ORDER BY position, rowid",
         )?;
         let rows = stmt
@@ -1392,6 +1418,8 @@ impl Db {
                     display_name: r.get(3)?,
                     channel: r.get(4)?,
                     position: r.get(5)?,
+                    recognized: r.get(6)?,
+                    has_voice: r.get(7)?,
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -1402,7 +1430,8 @@ impl Db {
     pub fn rename_speaker(&self, speaker_id: &str, name: &str) -> Result<()> {
         let name = name.trim();
         let value = if name.is_empty() { None } else { Some(name) };
-        let n = self.conn.execute("UPDATE speakers SET display_name = ?2 WHERE id = ?1", params![speaker_id, value])?;
+        // A name the user typed (or confirmed) is theirs, not a recognition.
+        let n = self.conn.execute("UPDATE speakers SET display_name = ?2, recognized = 0 WHERE id = ?1", params![speaker_id, value])?;
         if n == 0 {
             return Err(StorageError::NotFound(format!("speaker {speaker_id}")));
         }
@@ -1425,6 +1454,7 @@ impl Db {
         let tx = self.conn.unchecked_transaction()?;
         // Counts as the user's change, so a re-run asks before undoing it.
         tx.execute("UPDATE transcript_segments SET speaker_id = ?2, edited = 1 WHERE speaker_id = ?1", params![from, into])?;
+        tx.execute("UPDATE speakers SET voice = COALESCE(voice, (SELECT voice FROM speakers WHERE id = ?1)) WHERE id = ?2", params![from, into])?;
         tx.execute("DELETE FROM speakers WHERE id = ?1", [from])?;
         tx.commit()?;
         Ok(())
@@ -1434,7 +1464,7 @@ impl Db {
     pub fn transcript_has_user_changes(&self, meeting_id: &str) -> Result<bool> {
         Ok(self.conn.query_row(
             "SELECT EXISTS (SELECT 1 FROM transcript_segments WHERE meeting_id = ?1 AND edited = 1)
-                 OR EXISTS (SELECT 1 FROM speakers WHERE meeting_id = ?1 AND display_name IS NOT NULL)",
+                 OR EXISTS (SELECT 1 FROM speakers WHERE meeting_id = ?1 AND display_name IS NOT NULL AND recognized = 0)",
             [meeting_id],
             |r| r.get(0),
         )?)

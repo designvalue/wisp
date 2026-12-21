@@ -29,7 +29,7 @@ fn main() {
             let embedding = std::env::var_os("WISP_EMBEDDING").map(PathBuf::from).unwrap_or_else(|| d.join("3dspeaker-campplus-voxceleb-16k.onnx"));
             let diarizer = Diarizer::load(&d.join("pyannote-segmentation-3.0.onnx"), &embedding, None)
                 .expect("speaker models");
-            let turns = diarizer.run(&samples, |_| {}).expect("diarize");
+            let turns = diarizer.run(&samples, |_| {}).expect("diarize").turns;
             let n = turns.iter().map(|t| t.speaker).collect::<std::collections::HashSet<_>>().len();
             println!("diarized in {:?}: {} turns, {} speakers", t2.elapsed(), turns.len(), n);
             if std::env::var_os("WISP_SHOW_TURNS").is_some() {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Section, SettingRow, Switch } from "../../components/ui";
+import { MoreOptions, Section, SettingRow, Switch } from "../../components/ui";
 import { LANGUAGE_HINTS } from "../../lib/transcript";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
@@ -42,23 +42,26 @@ export function TranscriptionSettings({
   const addonsReady = ctl.addons.length > 0 && ctl.addons.every((m) => m.state.state === "installed");
 
   return (
-    <Section
-      plain
-      title="Speech model"
-      description="Wisp turns speech into text on this computer. Pick a model once; downloading it is the only time Wisp goes online, and only when you ask."
-    >
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
-        {ctl.speech.map((m) => (
-          <ModelRow key={m.id} m={m} ctl={ctl} emphasize={m.recommended && installed.length === 0} />
-        ))}
-        <AddonRow ctl={ctl} />
-      </ul>
-
-      <div className="settings-card mt-4 rounded-2xl border border-line bg-panel px-5 py-2">
+    <div className="space-y-10">
+      <Section title="Transcripts" description="Wisp writes down what was said, on this computer.">
+        <SettingRow
+          htmlFor="tx-auto"
+          title="Transcribe automatically"
+          hint="As soon as a recording stops. Otherwise use Transcribe on a meeting."
+        >
+          <Switch
+            id="tx-auto"
+            checked={auto}
+            onChange={(v) => {
+              setAuto(v);
+              save("transcription.auto", v);
+            }}
+          />
+        </SettingRow>
         <SettingRow
           htmlFor="tx-language"
           title="Spoken language"
-          hint="Automatic works for mixed-language meetings. Pick one if detection guesses wrong."
+          hint="Automatic works for most meetings, even mixed languages."
         >
           <select
             id="tx-language"
@@ -77,40 +80,12 @@ export function TranscriptionSettings({
           </select>
         </SettingRow>
         <SettingRow
-          htmlFor="tx-live"
-          title="Live transcript while recording"
-          hint="Shows a draft every few seconds during the meeting; a full, more accurate pass runs after you stop. Uses more memory and battery."
-        >
-          <Switch
-            id="tx-live"
-            checked={live}
-            onChange={(v) => {
-              setLive(v);
-              save("transcription.live", v);
-            }}
-          />
-        </SettingRow>
-        <SettingRow
-          htmlFor="tx-auto"
-          title="Transcribe automatically"
-          hint="Start as soon as a recording stops. Otherwise use the Transcribe button on a meeting."
-        >
-          <Switch
-            id="tx-auto"
-            checked={auto}
-            onChange={(v) => {
-              setAuto(v);
-              save("transcription.auto", v);
-            }}
-          />
-        </SettingRow>
-        <SettingRow
           htmlFor="tx-speakers"
-          title="Label speakers"
+          title="Show who said what"
           hint={
             addonsReady
-              ? "Tell voices apart as Speaker 1, Speaker 2… Labels are estimates; you can fix and name them."
-              : "Needs the voice detection & speaker labels download above."
+              ? "Tells voices apart as Speaker 1, Speaker 2… You can name them."
+              : "Needs a one-time download under More options."
           }
         >
           <Switch
@@ -123,7 +98,38 @@ export function TranscriptionSettings({
             }}
           />
         </SettingRow>
-      </div>
-    </Section>
+      </Section>
+      <MoreOptions open={ctl.speech.length > 0 && (installed.length === 0 || !addonsReady)}>
+        <Section
+          plain
+          title="Speech recognition"
+          description="Download once; it runs on this computer. Larger is more accurate but slower."
+        >
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
+            {ctl.speech.map((m) => (
+              <ModelRow key={m.id} m={m} ctl={ctl} emphasize={m.recommended && installed.length === 0} />
+            ))}
+            <AddonRow ctl={ctl} />
+          </ul>
+
+        </Section>
+        <Section title="While recording">
+        <SettingRow
+          htmlFor="tx-live"
+          title="Show the transcript during the meeting"
+          hint="A rough draft while you talk; the final transcript is made when you stop. Uses more battery."
+        >
+          <Switch
+            id="tx-live"
+            checked={live}
+            onChange={(v) => {
+              setLive(v);
+              save("transcription.live", v);
+            }}
+          />
+        </SettingRow>
+        </Section>
+      </MoreOptions>
+    </div>
   );
 }

@@ -145,8 +145,8 @@ export function Sidebar() {
       <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">
         <nav className="space-y-px" aria-label="Main">
           <NavItem icon={<Home size={16} />} label="Home" active={is("home")} onClick={() => navigate({ name: "home" })} />
-          <NavItem icon={<Library size={16} />} label="Meetings" active={is("meetings")} onClick={() => navigate({ name: "meetings" })} />
           <NavItem icon={<MessageCircle size={16} />} label="Ask Wisp AI" active={is("ask")} onClick={() => navigate({ name: "ask" })} />
+          <NavItem icon={<Library size={16} />} label="Meetings" active={is("meetings")} onClick={() => navigate({ name: "meetings" })} />
           <NavItem icon={<CheckSquare size={16} />} label="Actions" badge={openActions} active={is("actions")} onClick={() => navigate({ name: "actions" })} />
           <NavItem icon={<ClipboardList size={16} />} label="Prepare" active={is("prepare")} onClick={() => navigate({ name: "prepare" })} />
           <NavItem icon={<Brain size={16} />} label="Memory" badge={memorySuggestions} active={is("memory")} onClick={() => navigate({ name: "memory" })} />

@@ -173,6 +173,46 @@ pub fn parse_draft(text: &str) -> Option<Draft> {
     serde_json::from_str(&text[start..=end]).ok()
 }
 
+/// Reads an answer that was cut off because the model ran out of answer
+/// space (a long meeting with many items): keeps everything up to the last
+/// complete item and closes the JSON. A half-written item is dropped, and
+/// what is kept is checked against the transcript like any other answer.
+pub fn salvage_draft(text: &str) -> Option<Draft> {
+    let body = &text[text.find('{')?..];
+    let mut open: Vec<u8> = Vec::new();
+    // Places just after a closed object or list, with what is still open there.
+    let mut cuts: Vec<(usize, Vec<u8>)> = Vec::new();
+    let (mut in_string, mut escaped) = (false, false);
+    for (i, b) in body.bytes().enumerate() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if b == b'\\' {
+                escaped = true;
+            } else if b == b'"' {
+                in_string = false;
+            }
+            continue;
+        }
+        match b {
+            b'"' => in_string = true,
+            b'{' | b'[' => open.push(b),
+            b'}' | b']' => {
+                if open.pop().is_none() || open.is_empty() {
+                    break;
+                }
+                cuts.push((i + 1, open.clone()));
+            }
+            _ => {}
+        }
+    }
+    cuts.iter().rev().take(64).find_map(|(end, still_open)| {
+        let mut s = body[..*end].to_string();
+        s.extend(still_open.iter().rev().map(|o| if *o == b'{' { '}' } else { ']' }));
+        serde_json::from_str::<Draft>(&s).ok()
+    })
+}
+
 /// "S12" → 0-based index 11, if it names a line in `allowed`.
 fn ref_index(r: &str, lines: usize, allowed: &dyn Fn(usize) -> bool) -> Option<usize> {
     let n: usize = r.trim().trim_start_matches(['S', 's']).parse().ok()?;
@@ -429,6 +469,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_cut_off_answer_keeps_its_complete_items() {
+        let full = r#"{"title":"Sync","summary":"Plans.","topics":[{"title":"Launch","description":"d","refs":["S1"]},{"title":"Budget","description":"e","refs":["S2"]}],"decisions":[{"description":"Ship","status":"agreed","refs":["S3"]}],"action_items":[{"title":"Send report","owner":null,"due":null,"refs":["S4"]}]}"#;
+        // Cut in the middle of the action item: it is dropped, the rest kept.
+        let cut = &full[..full.find("Send rep").unwrap()];
+        assert!(parse_draft(cut).is_none());
+        let d = salvage_draft(cut).unwrap();
+        assert_eq!(d.summary, "Plans.");
+        assert_eq!(d.topics.len(), 2);
+        assert_eq!(d.decisions.len(), 1);
+        assert!(d.action_items.is_empty());
+        // Cut inside a quoted brace: strings are not mistaken for structure.
+        let tricky = r#"{"title":"T","summary":"S","topics":[{"title":"a } b","description":"x ] y","refs":["S1"]},{"title":"c"#;
+        assert_eq!(salvage_draft(tricky).unwrap().topics[0].title, "a } b");
+        // Cut before anything complete: nothing to keep.
+        assert!(salvage_draft(r#"{"title":"Sync","summary":"Pla"#).is_none());
     }
 
     #[test]

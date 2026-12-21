@@ -40,6 +40,9 @@ pub const SETTING_LANGUAGE: &str = "transcription.language";
 pub const SETTING_AUTO: &str = "transcription.auto";
 pub const SETTING_LIVE: &str = "transcription.live";
 pub const SETTING_SPEAKERS: &str = "transcription.speakers";
+/// Remember the voices of people the user names and recognise them in later
+/// meetings (ADR 0014). On unless turned off in Settings → Privacy.
+pub const SETTING_RECOGNIZE_VOICES: &str = "speakers.recognizeVoices";
 
 /// Shown when the transcript was corrected while a run that was not allowed
 /// to replace corrections was working.
@@ -537,7 +540,7 @@ fn transcribe_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>) -> AppRes
             languages.push(l.clone());
         }
 
-        let turns = match &models.diarization {
+        let diarization = match &models.diarization {
             Some((seg, emb)) if !transcript.segments.is_empty() => {
                 let base = speech_share + i * 25 / n;
                 let p = emit_progress.clone();
@@ -552,20 +555,22 @@ fn transcribe_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>) -> AppRes
                             worker = Worker::spawn()?;
                             track_worker(app, &worker, &cancel)?;
                         }
-                        vec![]
+                        Default::default()
                     }
                     Err(e) => return Err(e),
                 }
             }
-            _ => vec![],
+            _ => Default::default(),
         };
+        let wisp_transcription::diarize::Diarization { turns, voices } = diarization;
         if cancel.load(Ordering::Relaxed) {
             return Err(AppError::msg("cancelled"));
         }
         for t in &turns {
             let key = format!("{channel}-{}", t.speaker);
             if !speakers.iter().any(|s| s.key == key) {
-                speakers.push(NewSpeaker { key, channel: channel.clone() });
+                let voice = voices.iter().find(|v| v.speaker == t.speaker).map(|v| v.embedding.clone());
+                speakers.push(NewSpeaker { key, channel: channel.clone(), voice });
             }
         }
         for s in &transcript.segments {
@@ -596,22 +601,26 @@ fn transcribe_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>) -> AppRes
     }
     let echoes = before - segments.len();
     segments.sort_by_key(|s| s.start_ms);
+    let folded = fold_small_speakers(&mut speakers, &mut segments);
 
     emit("saving", 98, None);
     let revision = format!("{}@{}", models.speech.id, &models.speech.revision[..12]);
+    let recognize = bool_setting(&state, SETTING_RECOGNIZE_VOICES, true);
     let db = state.db()?;
     // Corrections made while this run was working are never silently lost.
     if !job.replace_edits && db.transcript_has_user_changes(&job.meeting_id)? {
         return Err(AppError::msg(KEPT_EDITS));
     }
     let saved = db.replace_transcript(&job.meeting_id, &speakers, &segments, &revision)?;
+    // Name the speakers whose voices the user named before (ADR 0014).
+    let recognized = if recognize { db.recognize_speakers(&job.meeting_id)? } else { 0 };
     let speaker_count = db.speakers(&job.meeting_id)?.len();
     languages.dedup();
     db.log_privacy_event(
         "transcribed_locally",
         Some(&job.meeting_id),
         Some(&format!(
-            "{saved} segments, {speaker_count} speakers, {echoes} echo lines removed, {} channel(s), with {} in {:.1}s; language {}",
+            "{saved} segments, {speaker_count} speakers ({recognized} recognised by voice, {folded} small ones folded in), {echoes} echo lines removed, {} channel(s), with {} in {:.1}s; language {}",
             recordings.len(),
             models.speech.name,
             started.elapsed().as_secs_f32(),
@@ -778,9 +787,103 @@ pub fn live_commit(segments: &[wisp_transcription::Segment], from: i64, end: i64
     (vec![], from)
 }
 
+/// A speaker with this many lines or fewer is folded into a main voice.
+const SMALL_SPEAKER_LINES: usize = 3;
+
+/// Folds speakers with only a few lines into the closest main voice on the
+/// same channel: the most similar voiceprint, or else the speaker of the
+/// nearest line. Such speakers are mostly fragments (a cough, a short
+/// reply, crosstalk) that speaker detection couldn't place; the user can
+/// still split them off by renaming or merging. Returns how many were folded.
+fn fold_small_speakers(speakers: &mut Vec<NewSpeaker>, segments: &mut [NewSegment]) -> usize {
+    let lines = |key: &str, segments: &[NewSegment]| segments.iter().filter(|s| s.speaker.as_deref() == Some(key)).count();
+    let counts: Vec<usize> = speakers.iter().map(|sp| lines(&sp.key, segments)).collect();
+    let mut moves: Vec<(String, String)> = Vec::new();
+    for (i, small) in speakers.iter().enumerate() {
+        if counts[i] == 0 || counts[i] > SMALL_SPEAKER_LINES {
+            continue;
+        }
+        let main: Vec<&NewSpeaker> = speakers
+            .iter()
+            .enumerate()
+            .filter(|(j, sp)| sp.channel == small.channel && counts[*j] > SMALL_SPEAKER_LINES)
+            .map(|(_, sp)| sp)
+            .collect();
+        let by_voice = small.voice.as_ref().and_then(|v| {
+            main.iter()
+                .filter_map(|m| m.voice.as_ref().map(|w| (m, v.iter().zip(w).map(|(a, b)| a * b).sum::<f32>())))
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(m, _)| m.key.clone())
+        });
+        let by_time = || {
+            let mine: Vec<&NewSegment> = segments.iter().filter(|s| s.speaker.as_deref() == Some(small.key.as_str())).collect();
+            segments
+                .iter()
+                .filter(|s| s.channel == small.channel)
+                .filter_map(|s| {
+                    let key = s.speaker.as_deref()?;
+                    main.iter().any(|m| m.key == key).then_some(s)
+                })
+                .min_by_key(|s| mine.iter().map(|m| (m.start_ms - s.start_ms).abs()).min().unwrap_or(i64::MAX))
+                .and_then(|s| s.speaker.clone())
+        };
+        if let Some(into) = by_voice.or_else(by_time) {
+            moves.push((small.key.clone(), into));
+        }
+    }
+    for s in segments.iter_mut() {
+        if let Some((_, into)) = moves.iter().find(|(from, _)| s.speaker.as_deref() == Some(from.as_str())) {
+            s.speaker = Some(into.clone());
+        }
+    }
+    speakers.retain(|sp| !moves.iter().any(|(from, _)| *from == sp.key));
+    moves.len()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn line(start_ms: i64, channel: &str, speaker: &str) -> NewSegment {
+        NewSegment {
+            channel: channel.into(),
+            start_ms,
+            end_ms: start_ms + 1000,
+            language: None,
+            text: "x".into(),
+            confidence: None,
+            speaker: Some(speaker.into()),
+            overlap: false,
+        }
+    }
+
+    fn voice(key: &str, channel: &str, v: Option<[f32; 2]>) -> NewSpeaker {
+        NewSpeaker { key: key.into(), channel: channel.into(), voice: v.map(|v| v.to_vec()) }
+    }
+
+    #[test]
+    fn small_speakers_join_the_closest_main_voice_on_their_channel() {
+        let mut speakers = vec![
+            voice("system-0", "system", Some([1.0, 0.0])),
+            voice("system-1", "system", Some([0.0, 1.0])),
+            voice("system-2", "system", Some([0.2, 0.98])), // a fragment that sounds like system-1
+            voice("system-3", "system", None),               // a fragment with no voiceprint
+            voice("microphone-0", "microphone", Some([0.0, 1.0])),
+        ];
+        let mut segments: Vec<NewSegment> = (0..4).map(|i| line(i * 1000, "system", "system-0")).collect();
+        segments.extend((0..4).map(|i| line(10_000 + i * 1000, "system", "system-1")));
+        segments.push(line(2_500, "system", "system-2"));
+        segments.push(line(13_500, "system", "system-3"));
+        segments.push(line(20_000, "microphone", "microphone-0"));
+        segments.sort_by_key(|s| s.start_ms);
+
+        assert_eq!(fold_small_speakers(&mut speakers, &mut segments), 2);
+        let who = |t: i64| segments.iter().find(|s| s.start_ms == t).unwrap().speaker.clone().unwrap();
+        assert_eq!(who(2_500), "system-1", "by voice, even though system-0 spoke closer in time");
+        assert_eq!(who(13_500), "system-1", "no voiceprint: the nearest line's speaker");
+        assert_eq!(who(20_000), "microphone-0", "a channel's only speaker is never folded away");
+        assert_eq!(speakers.iter().map(|s| s.key.as_str()).collect::<Vec<_>>(), ["system-0", "system-1", "microphone-0"]);
+    }
 
     fn s(start_ms: i64, end_ms: i64) -> wisp_transcription::Segment {
         wisp_transcription::Segment { start_ms, end_ms, text: "x".into(), confidence: 0.9 }

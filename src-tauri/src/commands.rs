@@ -233,9 +233,69 @@ pub fn set_segment_speaker(app: AppHandle, state: State<'_, AppState>, segment_i
 
 #[tauri::command]
 pub fn rename_speaker(app: AppHandle, state: State<'_, AppState>, speaker_id: String, name: String) -> AppResult<()> {
-    state.db()?.rename_speaker(&speaker_id, &name)?;
+    let remember = voices_on(&state);
+    let db = state.db()?;
+    db.rename_speaker(&speaker_id, &name)?;
+    // ADR 0014: the voice of someone the user names is remembered on this
+    // computer, to name them in later meetings.
+    if remember && !name.trim().is_empty() {
+        db.remember_voice(&speaker_id)?;
+    }
+    drop(db);
     reindex(&app, &state, "speaker", &speaker_id);
     let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+fn voices_on(state: &AppState) -> bool {
+    state
+        .db()
+        .ok()
+        .and_then(|db| db.get_setting(crate::transcription::SETTING_RECOGNIZE_VOICES).ok().flatten())
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
+/// A transcript from another app, pasted or read from a file, becomes a
+/// meeting; its summary is queued. Returns the new meeting's id.
+#[tauri::command]
+pub async fn import_transcript(app: AppHandle, title: String, text: String) -> AppResult<String> {
+    tauri::async_runtime::spawn_blocking(move || crate::import::import(&app, &title, &text))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))?
+}
+
+/// The user's choice for a meeting's recording once its transcript is ready:
+/// keep it, or delete the audio now (the transcript and notes stay).
+#[tauri::command]
+pub fn set_audio_choice(app: AppHandle, state: State<'_, AppState>, meeting_id: String, keep: bool) -> AppResult<()> {
+    let db = state.db()?;
+    if !keep {
+        crate::recording::delete_audio(&db, &meeting_id, "audio_deleted_by_user")?;
+    }
+    db.set_audio_choice(&meeting_id, if keep { "keep" } else { "delete" })?;
+    drop(db);
+    let _ = app.emit(crate::recording::EVENT_MEETINGS_CHANGED, ());
+    Ok(())
+}
+
+/// Voices Wisp remembers (Settings → Privacy), names only.
+#[tauri::command]
+pub fn remembered_voices(state: State<'_, AppState>) -> AppResult<Vec<wisp_storage::voices::RememberedVoice>> {
+    Ok(state.db()?.remembered_voices()?)
+}
+
+/// Forgets one remembered voice, or all of them when `id` is empty.
+#[tauri::command]
+pub fn forget_voice(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    let db = state.db()?;
+    if id.is_empty() {
+        db.forget_all_voices()?;
+        db.log_privacy_event("voices_forgotten", None, Some("all"))?;
+    } else {
+        db.forget_voice(&id)?;
+        db.log_privacy_event("voices_forgotten", None, Some("one"))?;
+    }
     Ok(())
 }
 

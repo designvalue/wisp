@@ -28,6 +28,8 @@ const speaker = (id: string, label: string, displayName: string | null = null): 
   displayName,
   channel: "system",
   position: 0,
+  recognized: false,
+  hasVoice: false,
 });
 
 describe("transcript helpers", () => {

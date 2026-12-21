@@ -1,19 +1,14 @@
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
-  AlertTriangle,
   ArrowLeftRight,
   Check,
-  CircleHelp,
   Copy,
-  CornerDownRight,
-  Gavel,
-  Hash,
-  ListChecks,
   Loader2,
   RotateCcw,
   Sparkles,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -164,15 +159,15 @@ export function SummaryView({
   }
 
   const controls = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {info && (
         <select
           aria-label="Meeting type"
           value={chosenTemplate}
           onChange={(e) => setTemplate(e.target.value)}
           disabled={busy}
-          className="h-7 rounded-lg border border-line bg-canvas px-2 text-[13px] text-ink-2"
-          title={info.templates.find((t) => t.id === chosenTemplate)?.focus}
+          className="h-8 cursor-pointer rounded-full bg-sunken/60 px-3 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
+          title={`Meeting type: ${info.templates.find((t) => t.id === chosenTemplate)?.focus ?? ""}`}
         >
           {info.templates
             .filter((t) => t.id !== "custom")
@@ -189,7 +184,7 @@ export function SummaryView({
           value={runsOn}
           onChange={(e) => setEngine(e.target.value)}
           disabled={busy}
-          className="h-7 rounded-lg border border-line bg-canvas px-2 text-[13px] text-ink-2"
+          className="h-8 cursor-pointer rounded-full bg-sunken/60 px-3 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
         >
           <option value="local">On this computer</option>
           {cloud.usable.map((p) => (
@@ -208,10 +203,13 @@ export function SummaryView({
         <Button size="sm" variant="ghost" onClick={cancel}>
           <X size={14} /> Cancel
         </Button>
+      ) : summary ? (
+        <IconButton label="Redo summary" onClick={() => run()} disabled={!transcriptReady}>
+          <RotateCcw size={15} />
+        </IconButton>
       ) : (
-        <Button size="sm" variant={summary ? "secondary" : "primary"} onClick={() => run()} disabled={!transcriptReady}>
-          {summary ? <RotateCcw size={13} /> : <Sparkles size={13} />}
-          {summary ? "Redo" : "Summarize"}
+        <Button size="sm" variant="primary" onClick={() => run()} disabled={!transcriptReady}>
+          <Sparkles size={13} /> Summarize
         </Button>
       )}
       {!busy && transcriptReady && (
@@ -239,12 +237,7 @@ export function SummaryView({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-[12.5px] text-ink-3">
-          {payload ? (
-            <>
-              {modelName} · {info?.templates.find((t) => t.id === usedTemplate)?.name ?? usedTemplate} ·{" "}
-              {new Date(summary!.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-            </>
-          ) : transcriptReady ? (
+          {payload ? null : transcriptReady ? (
             runsOn === "local" ? "Summaries are made on this computer. Nothing leaves it." : `Summaries are made by ${PROVIDER_NAMES[runsOn] ?? runsOn} after you approve sending this meeting.`
           ) : (
             "Transcribe this meeting first; the summary is made from the transcript."
@@ -254,7 +247,7 @@ export function SummaryView({
       </div>
 
       {busy && (
-        <div className="mt-4 rounded-xl border border-line bg-panel px-4 py-3" aria-live="polite">
+        <div className="mt-4 rounded-2xl bg-sunken/60 px-4 py-3" aria-live="polite">
           <div className="flex items-center gap-2 text-[13px]">
             <Loader2 size={14} className="animate-spin text-ink-3" />
             {summaryStageLabel(progress, view?.waiting ?? null, job?.status === "queued")}
@@ -307,20 +300,18 @@ export function SummaryView({
       )}
 
       {payload && (
-        <div className="mt-5 space-y-7">
-          <p className="text-[15px] leading-7">{tx("summary", payload.summary)}</p>
+        <div className="mt-6 space-y-8">
+          <p className="text-[15.5px] leading-[1.75]">{tx("summary", payload.summary)}</p>
 
-          <Block icon={<Gavel size={14} />} title="Decisions" empty="No decisions were made." count={view!.decisions.length}>
+          <Block title="Decisions" count={view!.decisions.length}>
             {view!.decisions.map((d) => (
               <DecisionRow key={d.id} d={d} text={tx(`decision.${d.id}`, d.description)} segById={segById} onEvidence={onEvidence} onChanged={load} />
             ))}
           </Block>
 
           <Block
-            icon={<ListChecks size={14} />}
             title="Action items"
-            hint="Suggested by Wisp AI. Confirm the ones that are real; only confirmed actions go to your Actions list."
-            empty="No tasks were assigned."
+            hint="Suggested by Wisp AI. Confirm the real ones to add them to your Actions."
             count={suggestions.length}
           >
             {suggestions.map((a) => (
@@ -335,7 +326,7 @@ export function SummaryView({
             ))}
           </Block>
 
-          <Block icon={<Hash size={14} />} title="Topics" count={payload.topics.length}>
+          <Block title="Topics" count={payload.topics.length}>
             {payload.topics.map((t, i) => (
               <Item key={i} ids={t.source_segment_ids} segById={segById} onEvidence={onEvidence}>
                 <span className="font-medium">{tx(`topic.${i}.title`, t.title)}</span>
@@ -344,7 +335,7 @@ export function SummaryView({
             ))}
           </Block>
 
-          <Block icon={<AlertTriangle size={14} />} title="Blockers" count={payload.blockers.length}>
+          <Block title="Blockers" count={payload.blockers.length}>
             {payload.blockers.map((n, i) => (
               <Item key={i} ids={n.source_segment_ids} segById={segById} onEvidence={onEvidence}>
                 {tx(`blocker.${i}`, n.description)}
@@ -352,7 +343,7 @@ export function SummaryView({
             ))}
           </Block>
 
-          <Block icon={<CircleHelp size={14} />} title="Open questions" count={payload.open_questions.length}>
+          <Block title="Open questions" count={payload.open_questions.length}>
             {payload.open_questions.map((n, i) => (
               <Item key={i} ids={n.source_segment_ids} segById={segById} onEvidence={onEvidence}>
                 {tx(`question.${i}`, n.description)}
@@ -360,7 +351,7 @@ export function SummaryView({
             ))}
           </Block>
 
-          <Block icon={<CornerDownRight size={14} />} title="Follow-ups" count={payload.follow_ups.length}>
+          <Block title="Follow-ups" count={payload.follow_ups.length}>
             {payload.follow_ups.map((n, i) => (
               <Item key={i} ids={n.source_segment_ids} segById={segById} onEvidence={onEvidence}>
                 {tx(`followup.${i}`, n.description)}
@@ -368,11 +359,11 @@ export function SummaryView({
             ))}
           </Block>
 
-          <p className="border-t border-line pt-3 text-[12px] leading-relaxed text-ink-3">
-            Made on this computer in {Math.max(1, Math.round(payload.model_metadata.millis / 1000))} s
-            {payload.model_metadata.chunks > 1 && ` from ${payload.model_metadata.chunks} parts`}. Every item links to
-            what was said; owners and deadlines appear only when someone said them. Wisp AI can still misread a
-            meeting — check before relying on it. Your notes are never changed.
+          <p className="border-t border-line pt-4 text-[12px] leading-relaxed text-ink-3">
+            {modelName} · {info?.templates.find((t) => t.id === usedTemplate)?.name ?? usedTemplate} ·{" "}
+            {new Date(summary!.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}. Every
+            item links to what was said; owners and deadlines appear only when someone said them. Wisp AI can misread a
+            meeting, so check before relying on it.
           </p>
         </div>
       )}
@@ -380,31 +371,13 @@ export function SummaryView({
   );
 }
 
-function Block({
-  icon,
-  title,
-  hint,
-  empty,
-  count,
-  children,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  hint?: string;
-  empty?: string;
-  count: number;
-  children: React.ReactNode;
-}) {
-  if (count === 0 && !empty) return null;
+function Block({ title, hint, count, children }: { title: string; hint?: string; count: number; children: React.ReactNode }) {
+  if (count === 0) return null;
   return (
     <section>
-      <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
-        {icon}
-        {title}
-        {count > 0 && <span className="font-normal text-ink-3">{count}</span>}
-      </h3>
-      {hint && count > 0 && <p className="mt-0.5 text-[12px] text-ink-3">{hint}</p>}
-      {count === 0 ? <p className="mt-1.5 text-[13px] text-ink-3">{empty}</p> : <ul className="mt-2 space-y-2">{children}</ul>}
+      <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
+      {hint && <p className="mt-0.5 text-[12.5px] text-ink-3">{hint}</p>}
+      <ul className="mt-2.5 space-y-2">{children}</ul>
     </section>
   );
 }
@@ -431,7 +404,7 @@ function Evidence({
           onClick={() => onEvidence(s.id)}
           title={`“${s.text}”`}
           aria-label={`Show what was said at ${formatClock(s.startMs)}`}
-          className="rounded-md bg-sunken px-1.5 py-px text-[11.5px] tabular-nums text-ink-2 hover:bg-accent/10 hover:text-accent"
+          className="rounded px-1 text-[11.5px] tabular-nums text-ink-3 hover:bg-accent/10 hover:text-accent"
         >
           {formatClock(s.startMs)}
         </button>
@@ -452,8 +425,11 @@ function Item({
   children: React.ReactNode;
 }) {
   return (
-    <li className="text-[14px] leading-6">
-      {children} <Evidence ids={ids} segById={segById} onEvidence={onEvidence} />
+    <li className="flex gap-3 text-[14.5px] leading-[1.65]">
+      <span className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-ink-3" aria-hidden />
+      <span className="min-w-0">
+        {children} <Evidence ids={ids} segById={segById} onEvidence={onEvidence} />
+      </span>
     </li>
   );
 }
@@ -483,20 +459,20 @@ function DecisionRow({
     }
   };
   return (
-    <li className="group flex items-start gap-2 text-[14px] leading-6">
-      <button
-        onClick={() => act(() => ipc.setDecisionStatus(d.id, agreed ? "suggested" : "confirmed"))}
-        title={agreed ? "Agreed in the meeting. Click to mark as only proposed." : "Proposed, not agreed. Click to mark as agreed."}
-        className={clsx(
-          "mt-0.5 shrink-0 rounded-full px-2 py-px text-[11px] font-medium",
-          agreed ? "bg-ok/10 text-ok" : "bg-sunken text-ink-3",
-        )}
-      >
-        {agreed ? "Agreed" : "Proposed"}
-      </button>
+    <li className="group flex items-start gap-3 text-[14.5px] leading-[1.65]">
+      <span className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full bg-ink-3" aria-hidden />
       <div className="min-w-0 flex-1">
-        {text} <Evidence ids={d.sourceSegmentIds} segById={segById} onEvidence={onEvidence} />
+        {text}{" "}
+        {!agreed && <span className="text-[12px] text-ink-3">(proposed)</span>}{" "}
+        <Evidence ids={d.sourceSegmentIds} segById={segById} onEvidence={onEvidence} />
       </div>
+      <IconButton
+        label={agreed ? "Mark as only proposed" : "Mark as agreed"}
+        className="h-6 w-6 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+        onClick={() => act(() => ipc.setDecisionStatus(d.id, agreed ? "suggested" : "confirmed"))}
+      >
+        {agreed ? <Undo2 size={13} /> : <Check size={13} />}
+      </IconButton>
       <IconButton
         label="Remove decision"
         className="h-6 w-6 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
@@ -533,18 +509,30 @@ function SuggestionRow({
   };
   const spokenDue = a.dueDate && !isIsoDate(a.dueDate) ? a.dueDate : null;
   return (
-    <li className={clsx("rounded-xl border px-3 py-2.5", a.confirmed ? "border-line" : "border-dashed border-line bg-panel/60")}>
-      <div className="flex items-start gap-2">
+    <li className="group">
+      <div className="flex items-start gap-3">
+        <button
+          onClick={() => !a.confirmed && act(() => ipc.updateAction(a.id, { confirmed: true }))}
+          disabled={a.confirmed}
+          aria-label={a.confirmed ? "In your actions" : "Confirm: add to your actions"}
+          title={a.confirmed ? "In your actions" : "Confirm: add to your actions"}
+          className={clsx(
+            "mt-[3px] inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors",
+            a.confirmed ? "border-ok bg-ok text-canvas" : "border-ink-3/60 text-transparent hover:border-ok hover:text-ok",
+          )}
+        >
+          <Check size={11} strokeWidth={3} />
+        </button>
         <div className="min-w-0 flex-1">
           <input
             defaultValue={a.title}
             aria-label="Action title"
             onBlur={(e) => e.target.value.trim() && e.target.value !== a.title && act(() => ipc.updateAction(a.id, { title: e.target.value }))}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-            className={clsx("w-full bg-transparent text-[14px] focus:outline-none", a.status === "completed" && "text-ink-3 line-through")}
+            className={clsx("w-full bg-transparent text-[14.5px] leading-[1.65] focus:outline-none", a.status === "completed" && "text-ink-3 line-through")}
           />
           {translated && <div className="text-[13px] text-ink-2">{translated}</div>}
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-3">
             <label className="flex items-center gap-1">
               Owner
               <input
@@ -570,19 +558,14 @@ function SuggestionRow({
             <Evidence ids={a.sourceSegmentIds} segById={segById} onEvidence={onEvidence} />
           </div>
         </div>
-        {a.confirmed ? (
-          <span className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[12px] text-ok">
-            <Check size={13} /> In your actions
-          </span>
-        ) : (
-          <div className="flex shrink-0 items-center gap-1">
-            <Button size="sm" onClick={() => act(() => ipc.updateAction(a.id, { confirmed: true }))}>
-              <Check size={13} /> Confirm
-            </Button>
-            <IconButton label="Dismiss suggestion" onClick={() => act(() => ipc.deleteAction(a.id))}>
-              <X size={15} />
-            </IconButton>
-          </div>
+        {!a.confirmed && (
+          <IconButton
+            label="Dismiss suggestion"
+            className="h-6 w-6 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+            onClick={() => act(() => ipc.deleteAction(a.id))}
+          >
+            <X size={14} />
+          </IconButton>
         )}
       </div>
     </li>

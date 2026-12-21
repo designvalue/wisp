@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remembered-voices"
+description = "Enables the remembered_voices command without any pre-configured scope."
+commands.allow = ["remembered_voices"]
+
+[[permission]]
+identifier = "deny-remembered-voices"
+description = "Denies the remembered_voices command without any pre-configured scope."
+commands.deny = ["remembered_voices"]

@@ -118,7 +118,7 @@ function MeetingRow({ meeting: m, live }: { meeting: Meeting; live: boolean }) {
             )}
           </span>
         </span>
-        <span className="shrink-0 text-[12.5px] tabular-nums text-ink-3">{timeLabel(m.startedAt)}</span>
+        <span className="shrink-0 whitespace-nowrap text-[12.5px] tabular-nums text-ink-3">{timeLabel(m.startedAt)}</span>
       </button>
     </li>
   );

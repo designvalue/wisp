@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { meterLevel } from "../lib/format";
 import { useApp } from "../stores/app";
 import type { MeetingStatus } from "../types";
@@ -259,6 +260,30 @@ export function SettingRow({
         {hint && <div className="mt-0.5 text-[12.5px] leading-snug text-ink-3">{hint}</div>}
       </label>
       <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * "More options": advanced settings stay folded away so each page shows the
+ * few choices most people need. Opens by itself when it holds a required step.
+ */
+export function MoreOptions({ children, open: startOpen = false, label = "More options" }: { children: ReactNode; open?: boolean; label?: string }) {
+  const [open, setOpen] = useState(startOpen);
+  useEffect(() => {
+    if (startOpen) setOpen(true);
+  }, [startOpen]);
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 text-[13px] text-ink-2 hover:text-ink"
+      >
+        <ChevronRight size={14} className={clsx("transition-transform", open && "rotate-90")} />
+        {open ? "Fewer options" : label}
+      </button>
+      {open && <div className="mt-4 space-y-10">{children}</div>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, Download, Loader2, ShieldCheck, Trash2, Users, X } from "lucide-react";
+import { Check, Download, Loader2, Trash2, Users, X } from "lucide-react";
 import { Button } from "../../components/ui";
 import { formatBytes } from "../../lib/format";
 import type { ModelInfo } from "../../types";
@@ -112,15 +112,11 @@ export function AddonRow({ ctl }: { ctl: Models }) {
   );
 }
 
-function Meta({ size, license, extra, verified }: { size: number; license: string; extra: string; verified: boolean }) {
+/** Size and languages; licenses are listed under About Wisp. Files are checked before use. */
+function Meta({ size, license, extra }: { size: number; license: string; extra: string; verified: boolean }) {
   return (
-    <div className="mt-1 text-[11.5px] text-ink-3">
-      {formatBytes(size)} · {license} license · {extra}
-      {verified && (
-        <span className="ml-1 inline-flex items-center gap-0.5">
-          · <ShieldCheck size={11} className="ml-0.5" /> verified
-        </span>
-      )}
+    <div className="mt-1 text-[11.5px] text-ink-3" title={`${license} license. Checked against a known fingerprint before use.`}>
+      {formatBytes(size)} · {extra === "Multilingual" || extra === "Works with every language" ? "All languages" : extra}
     </div>
   );
 }

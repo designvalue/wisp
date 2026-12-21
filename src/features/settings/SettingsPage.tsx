@@ -10,7 +10,7 @@ import {
   Scale,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Keys, Section, Segmented, SettingRow, ShortcutKeys, Switch } from "../../components/ui";
+import { Keys, MoreOptions, Section, Segmented, SettingRow, ShortcutKeys, Switch } from "../../components/ui";
 import { formatBytes } from "../../lib/format";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp, type Theme } from "../../stores/app";
@@ -27,6 +27,7 @@ import { DataLocationSettings } from "./DataLocationSettings";
 import { SETTINGS_NAV, useSettingsSection } from "./SettingsLayout";
 import { DetectionSettings } from "./DetectionSettings";
 import { TranscriptionSettings } from "./TranscriptionSettings";
+import { VoiceSettings } from "./VoiceSettings";
 
 const RETENTION: { label: string; value: number | null }[] = [
   { label: "Forever", value: null },
@@ -96,7 +97,7 @@ export function SettingsPage() {
                 htmlFor="launch-login"
                 icon={<Power size={17} />}
                 title="Open Wisp when you log in"
-                hint="Starts quietly in the menu bar, ready to record. It records a call on its own only if you choose that under Recording → Meeting detection."
+                hint="Waits quietly in the menu bar, ready to record."
               >
                 <Switch id="launch-login" checked={!!launchAtLogin} disabled={launchAtLogin === null} onChange={changeLaunch} />
               </SettingRow>
@@ -104,7 +105,7 @@ export function SettingsPage() {
                 htmlFor="notifications"
                 icon={<Bell size={17} />}
                 title="Notifications"
-                hint="When Wisp is in the background: recording started or saved, transcript ready, low disk space. Never includes what was said."
+                hint="For example when a recording is saved or notes are ready. Never shows what was said."
               >
                 <Switch
                   id="notifications"
@@ -118,7 +119,7 @@ export function SettingsPage() {
             </Section>
 
             <Section title="Appearance">
-              <SettingRow icon={<Palette size={17} />} title="Theme" hint="Choose how Wisp looks.">
+              <SettingRow icon={<Palette size={17} />} title="Theme">
                 <Segmented<Theme>
                   label="Theme"
                   value={theme}
@@ -141,7 +142,7 @@ export function SettingsPage() {
                       <ShortcutKeys />
                     </td>
                   </tr>
-                  {SHORTCUTS.map(({ keys, what }) => (
+                  {SHORTCUTS.slice(0, 2).map(({ keys, what }) => (
                     <tr key={what}>
                       <td className="py-2.5 pr-4">{what}</td>
                       <td className="py-2.5 text-right">
@@ -151,6 +152,22 @@ export function SettingsPage() {
                   ))}
                 </tbody>
               </table>
+              <div className="border-t border-dashed border-line py-3">
+                <MoreOptions label="All shortcuts">
+                  <table className="-mt-6 w-full text-[13.5px]">
+                    <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-dashed [&>tr+tr]:border-line">
+                      {SHORTCUTS.slice(2).map(({ keys, what }) => (
+                        <tr key={what}>
+                          <td className="py-2.5 pr-4">{what}</td>
+                          <td className="py-2.5 text-right">
+                            {keys.length ? <Keys keys={keys} /> : <span className="text-[12.5px] text-ink-3">Double-click</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </MoreOptions>
+              </div>
             </Section>
           </>
         )}
@@ -170,23 +187,23 @@ export function SettingsPage() {
             <Section
               plain
               title="Audio"
-              description="Wisp records only while you are recording a meeting. Audio is written to this device and nowhere else."
+              description="Wisp records only when you record a meeting, and keeps the audio on this computer."
             >
               <AudioSetup />
             </Section>
             <DetectionSettings settings={settings} />
             <Section
-              title="Audio retention"
-              description="How long to keep recordings. Notes, actions and meeting history are kept either way. Deleted audio cannot be played or downloaded."
+              title="Keeping recordings"
+              description="Notes and transcripts are always kept. Deleted audio can't be played again."
             >
               <SettingRow icon={<Clock size={17} />} title="Keep recordings for">
-                <Segmented label="Audio retention" value={retention} options={RETENTION} onChange={chooseRetention} />
+                <Segmented label="Keep recordings for" value={retention} options={RETENTION} onChange={chooseRetention} />
               </SettingRow>
               <SettingRow
                 htmlFor="keep-audio"
                 icon={<AudioLines size={17} />}
-                title="Keep audio after the transcript is ready"
-                hint="Turn off to delete each recording as soon as its transcript is saved. You won’t be able to play it back or re-transcribe it."
+                title="Keep audio after the transcript is made"
+                hint="On: each meeting asks whether to keep its recording once the transcript is ready. Off: recordings are deleted then."
               >
                 <Switch
                   id="keep-audio"
@@ -215,18 +232,7 @@ export function SettingsPage() {
 
         {section === "privacy" && (
           <>
-            <Section title="Sign-in">
-              <SignInSetting />
-            </Section>
-            {encryption && (
-              <Section title="Encryption">
-                <EncryptionNote status={encryption} />
-              </Section>
-            )}
-            <Section
-              title="How Wisp handles your data"
-              description="Wisp has no account, no telemetry and no cloud processing. It goes online only for model downloads you start, cloud AI you set up, and the daily update check (which you can turn off under About Wisp)."
-            >
+            <Section title="Your meetings stay on this computer">
               <ul className="space-y-2 py-3 text-[13px] leading-snug text-ink-2">
                 {PRIVACY_POINTS.map((t) => (
                   <li key={t} className="flex gap-2.5">
@@ -236,6 +242,17 @@ export function SettingsPage() {
                 ))}
               </ul>
             </Section>
+            <Section title="Lock Wisp">
+              <SignInSetting />
+            </Section>
+            <VoiceSettings />
+            {encryption && (
+              <MoreOptions label="Encryption and recovery key">
+                <Section title="Encryption">
+                  <EncryptionNote status={encryption} />
+                </Section>
+              </MoreOptions>
+            )}
           </>
         )}
 
@@ -244,12 +261,13 @@ export function SettingsPage() {
             <Section
               plain
               title="Data folder"
-              description="Where Wisp keeps your meetings, recordings and models. The default is fine for most people; pick another folder to use a bigger disk or an external drive."
+              description="Where Wisp keeps your meetings. The default suits most people; choose another folder to use a bigger or external drive."
             >
               <DataLocationSettings />
             </Section>
             {system && (
-              <Section title="This computer" description="Used to recommend speech and AI models that run well here.">
+              <MoreOptions label="About this computer">
+              <Section title="This computer" description="Used to recommend downloads that run well here.">
                 <dl className="grid grid-cols-[140px_1fr] gap-y-2 py-4 text-[13px]">
                   <dt className="text-ink-3">System</dt>
                   <dd>
@@ -267,6 +285,7 @@ export function SettingsPage() {
                   <dd className="break-all font-mono text-[12px]">{system.dataDir}</dd>
                 </dl>
               </Section>
+              </MoreOptions>
             )}
           </>
         )}
@@ -288,6 +307,7 @@ export function SettingsPage() {
               </button>
               <UpdateSettings />
             </Section>
+            <MoreOptions label="Credits and licenses">
             <Section title="Credits">
               <p className="py-4 text-[12.5px] leading-relaxed text-ink-3">
                 Wisp Speech is built on OpenAI Whisper model weights and the whisper.cpp engine, both under the MIT license.
@@ -307,6 +327,7 @@ export function SettingsPage() {
                 <ChevronRight size={16} className="text-ink-3" />
               </button>
             </Section>
+            </MoreOptions>
           </>
         )}
       </div>
@@ -334,13 +355,10 @@ const SHORTCUTS: { keys: string[]; what: string }[] = [
 ];
 
 const PRIVACY_POINTS = [
-  "Recording, transcription, speaker labels, summaries, translation, storage and notes stay on this device",
-  "Spoken words are treated as data: nothing said in a meeting can make Wisp take an action",
-  "Meeting detection only checks which app is using the microphone; it never joins or reads the call",
-  "Exports (PDF, Word, Excel, ZIP and more) are made on this device and saved only where you choose",
-  "Models come from a pinned source and are checked against a known SHA-256 before use",
-  "Closing the window keeps Wisp in the menu bar; the tray always shows when it is recording",
-  "Bot-free is not undisclosed: tell participants when you record and follow local law and your organization’s policy",
+  "Recordings, transcripts and notes are made and kept on this computer, encrypted",
+  "No account, no tracking. Wisp goes online only for downloads you start, Online AI you turn on, and update checks",
+  "Wisp never joins your calls; it only notices when a call app uses the microphone",
+  "Tell people when you record, and follow local law and your organization’s rules",
 ];
 
 function EncryptionNote({ status }: { status: EncryptionStatus }) {

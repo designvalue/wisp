@@ -20,14 +20,15 @@ Forward-only, tracked in `PRAGMA user_version`
 (`crates/wisp-storage/src/migrations.rs`). Append a new SQL string to
 `MIGRATIONS`; never edit one that has shipped. Each runs in a transaction.
 
-## Entities (schema v11)
+## Entities (schema v13)
 
 | Table | Purpose |
 |---|---|
 | `meetings` | Title, status, `source` (`manual`, `auto` = started by meeting detection, or `import`), timing, favorite/archived/folder, `translation_language` (v5), `space_id` (v11, NULL = My Space) |
 | `spaces` | Groups of meetings (v11): `name` (unique, ignoring case, up to 60 chars), `position`. `my-space` is built in and can't be deleted; deleting another space sets its meetings' `space_id` to NULL |
 | `recordings` | Audio file per channel; `retained = 0` once audio is deleted |
-| `speakers` | Per meeting and channel: `label` "Speaker N" (first appearance), user `display_name`, `channel`, `position` (v2) |
+| `speakers` | Per meeting and channel: `label` "Speaker N" (first appearance), user `display_name`, `channel`, `position` (v2), `voice` (voiceprint, little-endian f32s) and `recognized` (name set from a remembered voice) (v12) |
+| `voices` | Voices the user named, to recognise them in later meetings (ADR 0014): `name` (unique, case-insensitive), `embedding`, `samples` (times named), timestamps (v12) |
 | `transcript_segments` | Timestamped speech per channel with language, confidence, `overlap`, model revision (`live:<model>` for live drafts), `edited` (v2, user corrections) and `translated_text` (machine translation into `meetings.translation_language`; cleared when the line is edited). Replaced atomically with speakers on re-transcription |
 | `notes` | One Markdown body per meeting, user-authored |
 | `summaries` | `MeetingIntel` schema 1.0 JSON payload + provider, model id, prompt version; newest five kept per meeting |
@@ -67,7 +68,11 @@ connection opens (`semantic::register_vec`). v9 (`migration_009.sql`) adds
 `memory_entries` and `memory_sources` with the invalidation trigger. v10 (`migration_010.sql`) adds
 `calendar_events`, and `meetings.calendar_event` / `meetings.calendar_attendees` (the event a recording
 started during and its attendees, used only as speaker-name suggestions). Deleting a meeting removes its
-keyword rows, passages and vectors; deleting Wisp Search clears all vectors.
+keyword rows, passages and vectors; deleting Wisp Search clears all vectors. v12 (`migration_012.sql`)
+adds `speakers.voice`, `speakers.recognized` and `voices`. A recognised name doesn't count as the user's change
+when deciding whether re-transcribing would lose edits; typing a name clears `recognized`. v13
+(`migration_013.sql`) adds `meetings.audio_choice` ('keep' / 'delete', NULL until the user answers the
+"keep the recording?" question shown once a transcript is ready).
 
 ## Rules
 
@@ -97,6 +102,7 @@ keyword rows, passages and vectors; deleting Wisp Search clears all vectors.
 | `transcription.auto` | transcribe on stop (default `true`) |
 | `transcription.live` | live drafts while recording (default: ≥ 15 GiB RAM) |
 | `transcription.speakers` | label speakers when the add-on is installed (default `true`) |
+| `speakers.recognizeVoices` | remember the voices the user names and recognise them in later meetings (default `true`, ADR 0014) |
 | `ai.modelId` | chosen Wisp AI model id |
 | `ai.auto` | summarize after each transcript (default `true`) |
 | `ai.profile` | `efficient`, `balanced` (default) or `maximum` |

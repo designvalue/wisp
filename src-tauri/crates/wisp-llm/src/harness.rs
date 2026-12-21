@@ -171,7 +171,9 @@ fn attempt(
 ) -> Result<Option<Draft>> {
     for (temperature, seed) in [(0.2f32, 17u32), (0.6, 4242)] {
         let g = backend.generate(system, user, &DRAFT_OUTPUT, max_tokens, temperature, seed, progress).map_err(HarnessError::Engine)?;
-        if let Some(d) = intel::parse_draft(&g.text) {
+        // An answer cut off at the answer limit keeps its complete items
+        // instead of failing the whole meeting.
+        if let Some(d) = intel::parse_draft(&g.text).or_else(|| intel::salvage_draft(&g.text)) {
             return Ok(Some(check(d)));
         }
     }
@@ -381,6 +383,16 @@ mod tests {
         assert!(summarize(&mut b, &meeting(3), &opts(8192), &mut |_, _| {}).is_ok());
         let mut b = Fake { answers: vec!["no".into(), "still no".into()], prompts: vec![] };
         assert!(matches!(summarize(&mut b, &meeting(3), &opts(8192), &mut |_, _| {}), Err(HarnessError::Invalid)));
+    }
+
+    #[test]
+    fn an_answer_cut_off_at_the_limit_still_makes_a_summary() {
+        let cut = &ANSWER[..ANSWER.find("Send report").unwrap()];
+        let mut b = Fake { answers: vec![cut.into()], prompts: vec![] };
+        let r = summarize(&mut b, &meeting(4), &opts(8192), &mut |_, _| {}).unwrap();
+        assert_eq!(b.prompts.len(), 1, "no second try needed");
+        assert_eq!(r.decisions.len(), 1);
+        assert!(r.action_items.is_empty(), "the half-written action is dropped");
     }
 
     #[test]

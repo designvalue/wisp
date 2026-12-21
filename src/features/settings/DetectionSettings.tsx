@@ -119,8 +119,8 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
 
   return (
     <Section
-      title="Meeting detection"
-      description="Wisp notices a call when Zoom, Teams, Slack, a browser or another call app starts using the microphone. Opening an app alone never starts a recording, and Wisp never joins the call."
+      title="Calls"
+      description="Wisp notices when Zoom, Teams, Slack or a browser call starts. It never joins the call."
     >
       <div>
         <SettingRow htmlFor="detect-policy" title="When a call starts" hint={POLICIES.find((p) => p.value === policy)?.hint}>
@@ -145,7 +145,7 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
           <SettingRow
             htmlFor="detect-end"
             title="Stop when the call has been quiet for"
-            hint="When the call app lets go of the microphone for this long, the recording of that call stops, even if you started it yourself. Shorter gaps, like rejoining, keep the same recording. Recordings with no call, like an in-person meeting, keep going."
+            hint="Recording stops on its own after the call ends. In-person meetings keep recording until you stop."
           >
             <select
               id="detect-end"

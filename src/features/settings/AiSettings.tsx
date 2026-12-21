@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Section, Segmented, SettingRow, Switch } from "../../components/ui";
+import { MoreOptions, Section, Segmented, SettingRow, Switch } from "../../components/ui";
 import { LANGUAGE_HINTS } from "../../lib/transcript";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
@@ -58,10 +58,66 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
   return (
     <div id="settings-ai" className="space-y-10">
       <Section
-        plain
-        title="Summary model"
-        description="Writes summaries, decisions and action items from your transcripts, on this computer. Every item links to what was said, and suggested actions wait for your confirmation. Nothing is sent anywhere."
+        title="After each meeting"
+        description="Wisp AI writes a summary, the decisions and a to-do list from the transcript, on this computer. Nothing is sent anywhere."
       >
+          <SettingRow
+            htmlFor="ai-auto"
+            title="Write notes automatically"
+            hint="As soon as the transcript is ready. Otherwise use Summarize on a meeting."
+          >
+            <Switch
+              id="ai-auto"
+              checked={auto}
+              onChange={(v) => {
+                setAuto(v);
+                save("ai.auto", v);
+              }}
+            />
+          </SettingRow>
+          <SettingRow htmlFor="ai-language" title="Language of the notes" hint="Same as the meeting, or always one language.">
+            <select
+              id="ai-language"
+              value={language}
+              onChange={(e) => {
+                setLanguage(e.target.value);
+                save("ai.language", e.target.value);
+              }}
+              className="h-9 rounded-lg border border-line bg-canvas px-2.5 text-sm"
+            >
+              {LANGUAGE_HINTS.map((l) => (
+                <option key={l.code} value={l.code === "auto" ? "auto" : l.label}>
+                  {l.code === "auto" ? "Same as the meeting" : l.label}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+          <SettingRow htmlFor="ai-template" title="Usual kind of meeting" hint="What the notes focus on. You can change it on each meeting.">
+            <select
+              id="ai-template"
+              value={template}
+              onChange={(e) => {
+                setTemplate(e.target.value);
+                save("ai.template", e.target.value);
+              }}
+              className="h-9 rounded-lg border border-line bg-canvas px-2.5 text-sm"
+            >
+              {(info?.templates ?? [])
+                .filter((t) => t.id !== "custom")
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+            </select>
+          </SettingRow>
+      </Section>
+      <MoreOptions open={ctl.llm.length > 0 && installed.length === 0}>
+        <Section
+          plain
+          title="AI model"
+          description="Download one once. Larger models write better notes but are slower and need more memory."
+        >
         {info && !info.engineAvailable && (
           <p className="mb-3 rounded-lg bg-rec/5 px-3 py-2 text-[13px] text-rec">
             The AI engine is missing from this copy of Wisp. Reinstall Wisp to restore it.
@@ -74,21 +130,8 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
         </ul>
         {info?.planError && <p className="mt-2 text-[12.5px] text-rec">{info.planError}</p>}
 
-        <div className="settings-card mt-4 rounded-2xl border border-line bg-panel px-5 py-2">
-          <SettingRow
-            htmlFor="ai-auto"
-            title="Summarize automatically"
-            hint="Right after each transcript is ready. Otherwise use Summarize on a meeting."
-          >
-            <Switch
-              id="ai-auto"
-              checked={auto}
-              onChange={(v) => {
-                setAuto(v);
-                save("ai.auto", v);
-              }}
-            />
-          </SettingRow>
+        </Section>
+        <Section title="Speed and battery">
           <div className="py-2 text-[13.5px]">
             <div className="flex items-center justify-between gap-6">
               <span>Performance</span>
@@ -108,8 +151,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
             </div>
             <p className="mt-1 text-[12px] text-ink-3">
               {PROFILE_HINT[profile]}
-              {info?.contextTokens &&
-                ` Working space with this model: ${info.contextTokens.toLocaleString()} tokens; longer meetings are summarized in parts.`}
+              
             </p>
           </div>
           <SettingRow
@@ -138,7 +180,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
               />
             </SettingRow>
           )}
-          <SettingRow htmlFor="ai-threads" title="Processor threads" hint="Automatic follows the performance profile.">
+          <SettingRow htmlFor="ai-threads" title="Processor cores to use" hint="Automatic follows Performance.">
             <select
               id="ai-threads"
               value={threads}
@@ -156,45 +198,9 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
               ))}
             </select>
           </SettingRow>
-          <SettingRow htmlFor="ai-language" title="Summary language" hint="Automatic writes in the main language of the meeting.">
-            <select
-              id="ai-language"
-              value={language}
-              onChange={(e) => {
-                setLanguage(e.target.value);
-                save("ai.language", e.target.value);
-              }}
-              className="h-9 rounded-lg border border-line bg-canvas px-2.5 text-sm"
-            >
-              {LANGUAGE_HINTS.map((l) => (
-                <option key={l.code} value={l.code === "auto" ? "auto" : l.label}>
-                  {l.code === "auto" ? "Same as the meeting" : l.label}
-                </option>
-              ))}
-            </select>
-          </SettingRow>
-          <SettingRow htmlFor="ai-template" title="Default meeting type" hint="Sets what the summary focuses on. You can change it per meeting.">
-            <select
-              id="ai-template"
-              value={template}
-              onChange={(e) => {
-                setTemplate(e.target.value);
-                save("ai.template", e.target.value);
-              }}
-              className="h-9 rounded-lg border border-line bg-canvas px-2.5 text-sm"
-            >
-              {(info?.templates ?? [])
-                .filter((t) => t.id !== "custom")
-                .map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-            </select>
-          </SettingRow>
-        </div>
-      </Section>
-      <SearchModelSection ctl={ctl} />
+        </Section>
+        <SearchModelSection ctl={ctl} />
+      </MoreOptions>
     </div>
   );
 }
@@ -217,8 +223,8 @@ function SearchModelSection({ ctl }: { ctl: ReturnType<typeof useModels> }) {
   return (
     <Section
       plain
-      title="Wisp Search"
-      description="Finds meetings by meaning, not only exact words, in any language, and lets you ask Wisp AI questions about your meetings with answers that point to what was said. Indexing runs on this computer."
+      title="Smart search"
+      description="Finds meetings by what was meant, not only exact words, and lets you ask Wisp AI about your meetings."
     >
       <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
         {ctl.search.map((m) => (
@@ -228,8 +234,8 @@ function SearchModelSection({ ctl }: { ctl: ReturnType<typeof useModels> }) {
       {status?.model && (
         <p className="mt-2 text-[12.5px] text-ink-3" aria-live="polite">
           {status.pending > 0
-            ? `Indexing: ${status.indexedMeetings} meeting${status.indexedMeetings === 1 ? "" : "s"} ready, ${status.pending} to go.`
-            : `${status.indexedMeetings} meeting${status.indexedMeetings === 1 ? "" : "s"} indexed (${status.passages.toLocaleString()} passages).`}
+            ? `Preparing search: ${status.indexedMeetings} meeting${status.indexedMeetings === 1 ? "" : "s"} ready, ${status.pending} to go.`
+            : `${status.indexedMeetings} meeting${status.indexedMeetings === 1 ? "" : "s"} ready to search.`}
         </p>
       )}
     </Section>

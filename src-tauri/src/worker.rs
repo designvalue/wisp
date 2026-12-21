@@ -16,7 +16,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
-use wisp_transcription::diarize::{Diarizer, Turn};
+use wisp_transcription::diarize::{Diarization, Diarizer};
 use wisp_transcription::{Options, Transcriber, Transcript};
 
 use crate::error::{AppError, AppResult};
@@ -51,7 +51,7 @@ impl std::fmt::Debug for SecretHex {
 pub enum Response {
     Progress { percent: i32 },
     Transcript { transcript: Transcript },
-    Turns { turns: Vec<Turn> },
+    Turns { diarization: Diarization },
     Unlocked,
     Error { message: String },
 }
@@ -137,8 +137,8 @@ pub fn worker_main() -> i32 {
             Ok(Request::Diarize { segmentation, embedding, audio, num_speakers }) => (|| {
                 let samples = wisp_transcription::load_audio_16k(&audio)?;
                 let d = Diarizer::load(&segmentation, &embedding, num_speakers)?;
-                let turns = d.run(&samples, |percent| send(&Response::Progress { percent }))?;
-                Ok::<_, wisp_transcription::TranscriptionError>(Response::Turns { turns })
+                let diarization = d.run(&samples, |percent| send(&Response::Progress { percent }))?;
+                Ok::<_, wisp_transcription::TranscriptionError>(Response::Turns { diarization })
             })()
             .unwrap_or_else(|e| Response::Error { message: e.to_string() }),
         };
@@ -236,9 +236,9 @@ impl Worker {
         audio: PathBuf,
         num_speakers: Option<i32>,
         progress: impl FnMut(i32),
-    ) -> AppResult<Vec<Turn>> {
+    ) -> AppResult<Diarization> {
         match self.call(&Request::Diarize { segmentation, embedding, audio, num_speakers }, progress)? {
-            Response::Turns { turns } => Ok(turns),
+            Response::Turns { diarization } => Ok(diarization),
             _ => Err(AppError::msg("unexpected reply from the speech engine")),
         }
     }

@@ -36,7 +36,7 @@ fn plaintext_database_is_encrypted_in_place_with_search_intact() {
 
     assert!(matches!(Db::open(&path, &[8; 32]), Err(StorageError::WrongKey)));
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 11);
+    assert_eq!(d.schema_version().unwrap(), 13);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Budget review");
     let q = SearchQuery { text: "marketing".into(), ..Default::default() };
     assert_eq!(d.search(&q).unwrap().len(), 1, "keyword index survived");
@@ -60,7 +60,7 @@ fn encrypted_database_needs_its_key() {
 
 #[test]
 fn migrates_to_latest() {
-    assert_eq!(db().schema_version().unwrap(), 11);
+    assert_eq!(db().schema_version().unwrap(), 13);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn reopening_file_db_is_idempotent() {
         d.create_meeting("Standup", "manual", "completed").unwrap().id
     };
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 11);
+    assert_eq!(d.schema_version().unwrap(), 13);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Standup");
 }
 
@@ -317,7 +317,7 @@ fn jobs_queue_claim_and_recover() {
 fn speakers_are_numbered_by_first_appearance_and_editable() {
     let d = db();
     let m = d.create_meeting("Group call", "manual", "completed").unwrap();
-    let sp = |k: &str, ch: &str| NewSpeaker { key: k.into(), channel: ch.into() };
+    let sp = |k: &str, ch: &str| NewSpeaker { key: k.into(), channel: ch.into(), voice: None };
     let with = |start: i64, text: &str, speaker: &str| NewSegment { speaker: Some(speaker.into()), ..seg(start, text) };
     d.replace_transcript(
         &m.id,
@@ -393,7 +393,7 @@ fn v1_database_upgrades_in_place() {
     // As at start-up: encrypt the old plaintext file, then migrate.
     assert!(crate::encryption::encrypt_in_place(&path, &KEY).unwrap());
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 11);
+    assert_eq!(d.schema_version().unwrap(), 13);
     let t = d.transcript("m").unwrap();
     assert_eq!(t[0].text, "old line");
     assert!(!t[0].edited);
@@ -415,7 +415,7 @@ fn confirming_replacement_is_remembered_on_the_queued_job() {
 fn merging_speakers_counts_as_a_user_change() {
     let d = db();
     let m = d.create_meeting("M", "manual", "completed").unwrap();
-    let sp = |k: &str| NewSpeaker { key: k.into(), channel: "system".into() };
+    let sp = |k: &str| NewSpeaker { key: k.into(), channel: "system".into(), voice: None };
     let with = |start: i64, speaker: &str| NewSegment { speaker: Some(speaker.into()), ..seg(start, "x") };
     d.replace_transcript(&m.id, &[sp("a"), sp("b")], &[with(0, "a"), with(1000, "b")], "r").unwrap();
     let s = d.speakers(&m.id).unwrap();
@@ -961,4 +961,70 @@ fn recordings_follow_a_moved_data_folder() {
     assert_eq!(d.get_recording(&gone.id).unwrap().path, "/old/place/recordings/missing.wav.enc", "never points at a file that isn't there");
     assert_eq!(d.relocate_recordings(&new_dir).unwrap(), 0);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_named_voice_is_recognised_in_a_later_meeting() {
+    let d = db();
+    let sp = |k: &str, v: [f32; 3]| NewSpeaker { key: k.into(), channel: "system".into(), voice: Some(v.to_vec()) };
+    let with = |start: i64, text: &str, speaker: &str| NewSegment { speaker: Some(speaker.into()), ..seg(start, text) };
+
+    let a = d.create_meeting("Monday", "manual", "completed").unwrap();
+    d.replace_transcript(&a.id, &[sp("s0", [1.0, 0.0, 0.0]), sp("s1", [0.0, 1.0, 0.0])], &[with(0, "hi", "s0"), with(1000, "hello", "s1")], "r")
+        .unwrap();
+    let first = d.speakers(&a.id).unwrap();
+    assert!(first.iter().all(|s| s.has_voice && !s.recognized));
+    assert_eq!(d.recognize_speakers(&a.id).unwrap(), 0, "nothing remembered yet");
+    d.rename_speaker(&first[0].id, "Priya").unwrap();
+    assert!(d.remember_voice(&first[0].id).unwrap());
+    assert!(!d.remember_voice(&first[1].id).unwrap(), "no name, nothing to remember");
+    assert_eq!(d.remembered_voices().unwrap().len(), 1);
+
+    // A later meeting: Priya's voice is a little different, the other is new.
+    let b = d.create_meeting("Tuesday", "manual", "completed").unwrap();
+    d.replace_transcript(&b.id, &[sp("s0", [0.0, 0.0, 1.0]), sp("s1", [0.95, 0.1, 0.0])], &[with(0, "hey", "s0"), with(1000, "morning", "s1")], "r")
+        .unwrap();
+    assert_eq!(d.recognize_speakers(&b.id).unwrap(), 1);
+    let second = d.speakers(&b.id).unwrap();
+    assert_eq!(second[0].display_name, None, "an unknown voice stays Speaker 1");
+    assert_eq!(second[1].display_name.as_deref(), Some("Priya"));
+    assert!(second[1].recognized);
+    assert!(!d.transcript_has_user_changes(&b.id).unwrap(), "a recognised name is not the user's change");
+
+    // Confirming or correcting the name makes it the user's.
+    d.rename_speaker(&second[1].id, "Priya").unwrap();
+    assert!(!d.speakers(&b.id).unwrap()[1].recognized);
+    assert!(d.remember_voice(&second[1].id).unwrap());
+    assert_eq!(d.remembered_voices().unwrap()[0].samples, 2, "blended into the same voice");
+
+    // Forgetting voices stops recognition.
+    d.forget_all_voices().unwrap();
+    let c = d.create_meeting("Wednesday", "manual", "completed").unwrap();
+    d.replace_transcript(&c.id, &[sp("s0", [1.0, 0.0, 0.0])], &[with(0, "hi", "s0")], "r").unwrap();
+    assert_eq!(d.recognize_speakers(&c.id).unwrap(), 0);
+}
+
+#[test]
+fn the_list_shows_work_in_progress() {
+    let d = db();
+    let m = d.create_meeting("Sync", "manual", "completed").unwrap();
+    let working = |d: &Db| d.list_meetings(&MeetingQuery::default()).unwrap()[0].working.clone();
+    assert_eq!(working(&d), None);
+    d.enqueue_job(&m.id, "index", false).unwrap();
+    assert_eq!(working(&d), None, "background indexing doesn't count");
+    let t = d.enqueue_job(&m.id, "transcribe", false).unwrap();
+    d.enqueue_job(&m.id, "summarize", false).unwrap();
+    assert_eq!(working(&d).as_deref(), Some("transcribe"));
+    d.set_job_status(&t.id, "succeeded", None).unwrap();
+    assert_eq!(working(&d).as_deref(), Some("summarize"));
+}
+
+#[test]
+fn a_meeting_remembers_the_recording_choice() {
+    let d = db();
+    let m = d.create_meeting("Sync", "manual", "completed").unwrap();
+    assert_eq!(d.get_meeting(&m.id).unwrap().audio_choice, None);
+    d.set_audio_choice(&m.id, "keep").unwrap();
+    assert_eq!(d.get_meeting(&m.id).unwrap().audio_choice.as_deref(), Some("keep"));
+    assert!(d.set_audio_choice(&m.id, "maybe").is_err());
 }

@@ -1,21 +1,6 @@
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
-import {
-  AlertTriangle,
-  AudioLines,
-  ChevronDown,
-  Copy,
-  Download,
-  Headphones,
-  Loader2,
-  Mic,
-  Pencil,
-  Radio,
-  RotateCcw,
-  Search,
-  Users,
-  X,
-} from "lucide-react";
+import { AlertTriangle, AudioLines, ChevronDown, Copy, Download, Headphones, Loader2, Mic, Pencil, Radio, RotateCcw, Search, Users, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, EmptyState } from "../../components/ui";
 import { FORMAT_LABEL, suggestedName } from "../../lib/exports";
@@ -209,7 +194,7 @@ export function TranscriptView({
   if (busy) {
     const pct = progress && progress.stage !== "loading" ? progress.percent : null;
     return (
-      <div className="rounded-xl border border-line bg-panel px-5 py-4" aria-live="polite">
+      <div className="rounded-2xl bg-sunken/60 px-5 py-4" aria-live="polite">
         <div className="flex items-center gap-3">
           <Loader2 size={16} className="animate-spin text-accent" />
           <div className="flex-1 text-[13.5px]">
@@ -241,7 +226,7 @@ export function TranscriptView({
     if (live) {
       return (
         <EmptyState icon={<Radio size={28} />} title="Listening…">
-          If live transcript is on (Settings → Transcription), lines appear here every few seconds. A full transcript is
+          If “Show the transcript during the meeting” is on (Settings → Transcripts), lines appear here every few seconds. A full transcript is
           made when you stop.
         </EmptyState>
       );
@@ -634,7 +619,8 @@ function SpeakersPanel({
     <div className="mb-4 rounded-xl border border-line bg-panel p-3">
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
         <div className="text-[12.5px] text-ink-2">
-          Speakers are estimated from voices. Name them, or merge two that are the same person.
+          Speakers are estimated from voices. Name them, or merge two that are the same person. Wisp remembers the
+          voices you name, on this computer only, and names them in later meetings.
         </div>
         <button aria-label="Close speakers" onClick={onDone} className="text-ink-3 hover:text-ink">
           <X size={14} />
@@ -662,6 +648,14 @@ function SpeakersPanel({
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
               className="h-8 min-w-0 flex-1 rounded-md border border-line bg-canvas px-2 text-[13px] placeholder:text-ink-3 focus:border-accent focus:outline-none"
             />
+            {sp.recognized && (
+              <span
+                title="Wisp recognised this voice from a meeting where you named them. Type another name to correct it."
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[11.5px] text-accent"
+              >
+                <AudioLines size={12} /> Recognised
+              </span>
+            )}
             <span className="w-28 shrink-0 text-[12px] text-ink-3">
               {channelLabel(sp.channel, me)} · {counts.get(sp.id) ?? 0} lines
             </span>

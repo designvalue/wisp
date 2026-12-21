@@ -29,24 +29,24 @@ type NavItem = { id: SettingsSection; label: string; icon: LucideIcon };
 export const SETTINGS_NAV: { group?: string; items: NavItem[] }[] = [
   {
     items: [
-      { id: "general", label: "Preferences", icon: SlidersHorizontal },
+      { id: "general", label: "General", icon: SlidersHorizontal },
       { id: "profile", label: "Profile", icon: UserRound },
       { id: "calendars", label: "Calendars", icon: CalendarDays },
     ],
   },
   {
-    group: "Recording and AI",
+    group: "Meetings",
     items: [
       { id: "recording", label: "Recording", icon: Mic },
-      { id: "transcription", label: "Transcription", icon: AudioLines },
-      { id: "ai", label: "Wisp AI", icon: Sparkles },
-      { id: "cloud", label: "Cloud AI and apps", icon: Cloud },
+      { id: "transcription", label: "Transcripts", icon: AudioLines },
+      { id: "ai", label: "AI notes", icon: Sparkles },
+      { id: "cloud", label: "Online AI", icon: Cloud },
     ],
   },
   {
-    group: "Data",
+    group: "Your data",
     items: [
-      { id: "privacy", label: "Privacy and security", icon: ShieldCheck },
+      { id: "privacy", label: "Privacy", icon: ShieldCheck },
       { id: "storage", label: "Storage", icon: HardDrive },
       { id: "about", label: "About Wisp", icon: Info },
     ],
