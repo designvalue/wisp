@@ -1,4 +1,4 @@
-import { Headphones, Mic, Pause, Play, RefreshCw, Square, Trash2 } from "lucide-react";
+import { Headphones, Mic, MicOff, Pause, Play, RefreshCw, Square, Trash2 } from "lucide-react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { IconButton, LevelMeter } from "../../components/ui";
 import { formatClock } from "../../lib/format";
@@ -6,8 +6,18 @@ import { useApp } from "../../stores/app";
 
 /** Persistent recording indicator and controls (FR-05.06, FR-05.07). */
 export function RecordingBar() {
-  const { recording, level, systemLevel, reconnecting, meetings, navigate, stopRecording, togglePause, cancelRecording } =
-    useApp();
+  const {
+    recording,
+    level,
+    systemLevel,
+    reconnecting,
+    meetings,
+    navigate,
+    stopRecording,
+    togglePause,
+    toggleMicMuted,
+    cancelRecording,
+  } = useApp();
   if (!recording.active) return null;
   const meeting = meetings.find((m) => m.id === recording.meetingId);
 
@@ -40,11 +50,19 @@ export function RecordingBar() {
         </button>
         <div className="flex items-center gap-3">
           <Channel
-            icon={<Mic size={13} />}
-            label="You"
-            title={recording.deviceName ? `Microphone: ${recording.deviceName}` : "Microphone"}
+            icon={recording.micMuted ? <MicOff size={13} /> : <Mic size={13} />}
+            label={recording.mutedInApp ? `You · muted in ${recording.mutedInApp}` : recording.micMuted ? "You · muted" : "You"}
+            title={
+              recording.mutedInApp
+                ? `You're muted in ${recording.mutedInApp}, so your side is recorded as silence`
+                : recording.micMuted
+                ? "Your side is muted: it's recorded as silence"
+                : recording.deviceName
+                  ? `Microphone: ${recording.deviceName}`
+                  : "Microphone"
+            }
             rms={level}
-            muted={recording.paused || !!micProblem}
+            muted={recording.paused || recording.micMuted || !!micProblem}
           />
           {systemLevel !== null && (
             <Channel
@@ -57,6 +75,9 @@ export function RecordingBar() {
           )}
         </div>
         <div className="flex items-center gap-1">
+          <IconButton label={recording.micMuted ? "Unmute my side" : "Mute my side"} onClick={toggleMicMuted}>
+            {recording.micMuted ? <MicOff size={16} className="text-rec" /> : <Mic size={16} />}
+          </IconButton>
           <IconButton label={recording.paused ? "Resume" : "Pause"} onClick={togglePause}>
             {recording.paused ? <Play size={16} /> : <Pause size={16} />}
           </IconButton>

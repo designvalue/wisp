@@ -41,10 +41,8 @@ export interface Meeting {
   spaceId: string | null;
   createdAt: string;
   updatedAt: string;
-  /** Open actions the user has (their own and confirmed); matches the Actions page. */
+  /** Open to-dos from this meeting (yours and Wisp AI's); matches the Actions page. */
   openActions: number;
-  /** AI suggestions waiting for review on the meeting. */
-  suggestedActions: number;
   /** Work Wisp is doing on it now or has queued (indexing doesn't count). */
   working: "transcribe" | "summarize" | "translate" | null;
   /** The user's choice for the recording once the transcript was ready; null until asked. */
@@ -137,6 +135,10 @@ export interface RecordingStatus {
   active: boolean;
   meetingId: string | null;
   paused: boolean;
+  /** Your microphone is muted: your side is recorded as silence. */
+  micMuted: boolean;
+  /** The call app you're muted in, when Wisp follows its mute. */
+  mutedInApp: string | null;
   recordedMs: number;
   deviceName: string | null;
   /** Unrecovered microphone problem; Wisp keeps retrying. */
@@ -186,6 +188,8 @@ export interface InputDevice {
   id: string;
   name: string;
   isDefault: boolean;
+  /** Made by an app rather than hardware (e.g. Krisp); may not carry your voice. */
+  isVirtual: boolean;
 }
 
 export interface StreamInfo {
@@ -243,6 +247,8 @@ export interface Speaker {
   position: number;
   /** The name came from a voice the user named before (ADR 0014), not typed. */
   recognized: boolean;
+  /** Where a name Wisp set came from: a remembered voice or the call app. */
+  nameSource: "voice" | "call" | null;
   /** Speaker detection made a voiceprint, so naming them remembers the voice. */
   hasVoice: boolean;
 }
@@ -605,7 +611,7 @@ export interface SearchQuery {
 
 // ---- memory (FR-17) and preparation (FR-18) -----------------------------------
 
-export type MemoryKind = "person" | "project" | "topic" | "term" | "preference";
+export type MemoryKind = "person" | "organization" | "project" | "topic" | "term" | "preference";
 export type MemoryStatus = "suggested" | "active" | "disabled" | "dismissed";
 
 export interface MemorySource {
@@ -875,6 +881,48 @@ export interface DataLocation {
   lastError: string | null;
   /** The last restart moved the data. */
   justMoved: boolean;
+  /** The last restart restored a backup. */
+  justImported: boolean;
+  /** Why the last restore didn't happen. */
+  importError: string | null;
+}
+
+/** Settings → Storage → Move to a new computer. */
+export interface BackupOverview {
+  meetings: number;
+  /** Database and recordings. */
+  dataBytes: number;
+  modelBytes: number;
+}
+
+export interface BackupExportResult {
+  path: string | null;
+  cancelled: boolean;
+}
+
+export interface BackupProgress {
+  step: "export" | "import";
+  done: number;
+  total: number;
+}
+
+/** A backup file picked to import. */
+export interface BackupFile {
+  fileName: string;
+  createdAt: string;
+  appVersion: string;
+  /** "macos", "windows" or "linux". */
+  platform: string;
+  recordings: number;
+  includesModels: boolean;
+  sizeBytes: number;
+}
+
+/** The password opened the backup. */
+export interface BackupUnlocked {
+  meetings: number;
+  /** Meetings on this computer now, which the backup replaces. */
+  currentMeetings: number;
 }
 
 /** A folder picked for the data, checked and waiting for confirmation. */
@@ -885,4 +933,10 @@ export interface MovePlan {
   neededBytes: number;
   freeBytes: number | null;
   sameDisk: boolean;
+}
+
+/** Following call apps' mute buttons (macOS Accessibility). */
+export interface CallMuteAccess {
+  supported: boolean;
+  allowed: boolean;
 }

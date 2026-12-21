@@ -162,10 +162,9 @@ export function PreparePage({ subject: initial, meetingId }: { subject?: string;
               {brief.actions.map((a) => (
                 <Row
                   key={a.id}
-                  onClick={() => (a.meetingId ? navigate({ name: "meetings", meetingId: a.meetingId, tab: a.confirmed ? "actions" : "summary" }) : navigate({ name: "actions" }))}
+                  onClick={() => (a.meetingId ? navigate({ name: "meetings", meetingId: a.meetingId, tab: "actions" }) : navigate({ name: "actions" }))}
                   title={a.title}
                   meta={[a.owner ?? "No owner given", a.dueDate ? `due ${a.dueDate}` : null, a.meetingTitle].filter(Boolean).join(" · ")}
-                  tag={a.confirmed ? undefined : "Suggested, not confirmed"}
                 />
               ))}
             </Part>

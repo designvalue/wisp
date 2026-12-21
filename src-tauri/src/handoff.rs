@@ -1,7 +1,7 @@
 //! Manual handoff (PRD §27): copy a meeting's summary prompt to use in any AI
 //! tool the user trusts, then paste the JSON answer back. Wisp never sends
 //! anything itself here; the pasted answer goes through the same parsing and
-//! evidence checks as Wisp AI's own, and is saved as suggestions.
+//! evidence checks as Wisp AI's own, and is saved the same way.
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -121,8 +121,8 @@ pub fn import(app: &AppHandle, meeting_id: &str, template: Option<String>, langu
             "handoff_imported",
             Some(meeting_id),
             Some(&format!(
-                "Summary pasted from another AI tool and checked against the transcript: {} suggested action(s), {} decision(s)",
-                saved.suggested_actions,
+                "Summary pasted from another AI tool and checked against the transcript: {} action item(s) added to the to-do list, {} decision(s)",
+                saved.added_actions,
                 intel.decisions.len()
             )),
         )?;
@@ -132,7 +132,7 @@ pub fn import(app: &AppHandle, meeting_id: &str, template: Option<String>, langu
     crate::translation::after_summary(app, meeting_id);
     crate::memory::after_summary(app, meeting_id);
     crate::knowledge::touch(app, meeting_id);
-    Ok(saved.suggested_actions)
+    Ok(saved.added_actions)
 }
 
 #[cfg(test)]

@@ -39,7 +39,7 @@ export function Onboarding() {
       try {
         setLock(await ipc.appLockSet(protect));
       } catch (e) {
-        toast(`${errorMessage(e)} You can turn sign-in on later in Settings → Privacy.`);
+        toast(`${errorMessage(e)} You can turn sign-in on later in Settings → General.`);
         setProtect(lock.enabled);
       } finally {
         setBusy(false);

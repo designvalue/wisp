@@ -615,13 +615,18 @@ fn transcribe_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>) -> AppRes
     let saved = db.replace_transcript(&job.meeting_id, &speakers, &segments, &revision)?;
     // Name the speakers whose voices the user named before (ADR 0014).
     let recognized = if recognize { db.recognize_speakers(&job.meeting_id)? } else { 0 };
+    // Then the call's speakers the call app showed talking.
+    let from_call = db.name_speakers_from_call(&job.meeting_id).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "naming speakers from the call app failed");
+        0
+    });
     let speaker_count = db.speakers(&job.meeting_id)?.len();
     languages.dedup();
     db.log_privacy_event(
         "transcribed_locally",
         Some(&job.meeting_id),
         Some(&format!(
-            "{saved} segments, {speaker_count} speakers ({recognized} recognised by voice, {folded} small ones folded in), {echoes} echo lines removed, {} channel(s), with {} in {:.1}s; language {}",
+            "{saved} segments, {speaker_count} speakers ({recognized} recognised by voice, {from_call} named from the call app, {folded} small ones folded in), {echoes} echo lines removed, {} channel(s), with {} in {:.1}s; language {}",
             recordings.len(),
             models.speech.name,
             started.elapsed().as_secs_f32(),

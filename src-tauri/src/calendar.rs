@@ -575,12 +575,22 @@ pub fn event_for_recording(state: &AppState, title: Option<&str>) -> Option<Cale
     }
 }
 
-/// Names from the meeting's calendar event, for naming speakers: never
-/// yourself (by profile name or email), each once.
+/// Names for naming speakers: people the call app showed, then the calendar
+/// event's attendees; never yourself (by profile name or email), each once.
 pub fn attendee_hints(state: &AppState, meeting_id: &str) -> AppResult<Vec<String>> {
-    let json = state.db()?.meeting_calendar_attendees(meeting_id)?;
+    let db = state.db()?;
+    let json = db.meeting_calendar_attendees(meeting_id)?;
+    // People the call app showed come first: they were really there.
+    let shown = db.call_people(meeting_id)?;
+    drop(db);
     let me = crate::profile::get(state);
-    Ok(hints(&parse_attendees(&json), &me.name, &me.email))
+    let mut out: Vec<String> = Vec::new();
+    for n in shown.into_iter().chain(hints(&parse_attendees(&json), &me.name, &me.email)) {
+        if !out.iter().any(|o| o.eq_ignore_ascii_case(&n)) {
+            out.push(n);
+        }
+    }
+    Ok(out)
 }
 
 fn hints(attendees: &[Attendee], my_name: &str, my_email: &str) -> Vec<String> {

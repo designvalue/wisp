@@ -10,6 +10,7 @@ import type { MemoryEntry, MemoryKind, MemoryOverview } from "../../types";
 
 const KINDS: { id: MemoryKind; label: string; plural: string; hint: string }[] = [
   { id: "person", label: "Person", plural: "People", hint: "Who people are: role, team, what they look after" },
+  { id: "organization", label: "Organisation", plural: "Organisations", hint: "Companies, banks, clients and partners: who they are to you" },
   { id: "project", label: "Project", plural: "Projects", hint: "Projects and how far along they are" },
   { id: "topic", label: "Topic", plural: "Topics and blockers", hint: "Recurring topics and where they stand" },
   { id: "term", label: "Term", plural: "Terms", hint: "Acronyms, code names and tickets" },
@@ -70,7 +71,7 @@ export function MemoryPage() {
       <label className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-line px-4 py-3">
         <span>
           <span className="block text-[13.5px] font-medium">Suggest memories after each summary</span>
-          <span className="block text-[12px] text-ink-3">Wisp AI looks for people, projects, topics and terms worth remembering.</span>
+          <span className="block text-[12px] text-ink-3">Wisp AI looks for people, organisations, projects, topics and terms worth remembering.</span>
         </span>
         <Switch checked={data.suggest} label="Suggest memories" onChange={(v) => run(ipc.setSetting("memory.suggest", v))} />
       </label>

@@ -168,3 +168,50 @@ pub fn encrypt_in_place(path: &Path, key: &[u8; 32]) -> Result<bool> {
     }
     result.map(|()| true)
 }
+
+/// What a copied database holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyInfo {
+    pub schema_version: i64,
+    pub meetings: i64,
+}
+
+/// Copies the encrypted database at `src` (opened with `src_key`) into a new
+/// file `dst` encrypted with `dst_key`. The copy is one consistent snapshot,
+/// even while Wisp is writing to `src`, and it is checked (schema version,
+/// every table's row count, integrity) before this returns. Used for backups
+/// and to restore a backup with this computer's key. A failed copy is removed.
+pub fn copy_database(src: &Path, src_key: &[u8; 32], dst: &Path, dst_key: &[u8; 32]) -> Result<CopyInfo> {
+    crate::semantic::register_vec();
+    remove_db_files(dst)?;
+    let result = (|| -> Result<CopyInfo> {
+        let (version, counts) = {
+            let conn = open_keyed(src, src_key)?;
+            conn.execute(
+                "ATTACH DATABASE ?1 AS bak KEY ?2",
+                [dst.to_string_lossy().into_owned(), format!("x'{}'", hex(dst_key))],
+            )?;
+            // One read transaction: the counts and the copy see the same data.
+            conn.execute_batch("BEGIN")?;
+            let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+            let counts = table_counts(&conn)?;
+            conn.query_row("SELECT sqlcipher_export('bak')", [], |_| Ok(()))?;
+            conn.execute_batch(&format!("PRAGMA bak.user_version = {version}; COMMIT; DETACH DATABASE bak;"))?;
+            conn.close().map_err(|(_, e)| e)?;
+            (version, counts)
+        };
+        let copy = open_keyed(dst, dst_key)?;
+        let v: i64 = copy.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        let check: String = copy.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+        if v != version || check != "ok" || table_counts(&copy)? != counts {
+            return Err(StorageError::Invalid("the copy didn't match the database".into()));
+        }
+        copy.close().map_err(|(_, e)| e)?;
+        let meetings = counts.iter().find(|(n, _)| n == "meetings").map(|(_, c)| *c).unwrap_or(0);
+        Ok(CopyInfo { schema_version: version, meetings })
+    })();
+    if result.is_err() {
+        let _ = remove_db_files(dst);
+    }
+    result
+}

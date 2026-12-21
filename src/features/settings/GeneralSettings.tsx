@@ -6,10 +6,11 @@ import { errorMessage, ipc } from "../../services/ipc";
 import { useApp, type Theme } from "../../stores/app";
 import type { UserProfile } from "../../types";
 import { Avatar, EMPTY_PROFILE, resizePicture } from "../profile/ProfileForm";
+import { SignInSetting } from "../signin/SignInSetting";
 
 /**
  * Settings → General: you (name, role, team, email, picture), how Wisp
- * starts and tells you things, how it looks, and its shortcuts.
+ * starts (and whether it asks you to sign in) and tells you things, how it looks, and its shortcuts.
  */
 export function GeneralSettings() {
   const { toast } = useApp();
@@ -40,6 +41,7 @@ export function GeneralSettings() {
         <SettingRow htmlFor="launch-login" icon={<Power size={17} />} title="Open Wisp when you log in" hint="Waits quietly in the menu bar, ready to record.">
           <Switch id="launch-login" checked={!!launchAtLogin} disabled={launchAtLogin === null} onChange={changeLaunch} />
         </SettingRow>
+        <SignInSetting />
         <SettingRow
           htmlFor="notifications"
           icon={<Bell size={17} />}

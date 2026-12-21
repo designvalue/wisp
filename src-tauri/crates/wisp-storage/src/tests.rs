@@ -36,7 +36,7 @@ fn plaintext_database_is_encrypted_in_place_with_search_intact() {
 
     assert!(matches!(Db::open(&path, &[8; 32]), Err(StorageError::WrongKey)));
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 14);
+    assert_eq!(d.schema_version().unwrap(), 17);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Budget review");
     let q = SearchQuery { text: "marketing".into(), ..Default::default() };
     assert_eq!(d.search(&q).unwrap().len(), 1, "keyword index survived");
@@ -59,8 +59,40 @@ fn encrypted_database_needs_its_key() {
 }
 
 #[test]
+fn database_copies_to_another_key_while_open() {
+    use crate::encryption::copy_database;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("wisp.db");
+    let live = Db::open(&path, &KEY).unwrap();
+    let m = live.create_meeting("Quarterly plan", "manual", "completed").unwrap();
+    live.replace_transcript(&m.id, &[], &[seg(0, "the marketing budget doubles")], "t").unwrap();
+    live.create_meeting("Standup", "manual", "completed").unwrap();
+
+    // Backup: same key, while the app still has it open.
+    let backup = dir.path().join("backup.db");
+    let info = copy_database(&path, &KEY, &backup, &KEY).unwrap();
+    assert_eq!(info.meetings, 2);
+    assert_eq!(info.schema_version, 17);
+
+    // Restore on another computer: its own key.
+    let other = [9u8; 32];
+    let restored = dir.path().join("restored.db");
+    copy_database(&backup, &KEY, &restored, &other).unwrap();
+    assert!(matches!(Db::open(&restored, &KEY), Err(StorageError::WrongKey)));
+    let d = Db::open(&restored, &other).unwrap();
+    assert_eq!(d.get_meeting(&m.id).unwrap().title, "Quarterly plan");
+    let q = SearchQuery { text: "marketing".into(), ..Default::default() };
+    assert_eq!(d.search(&q).unwrap().len(), 1, "keyword index came along");
+
+    // The wrong key leaves nothing behind.
+    let bad = dir.path().join("bad.db");
+    assert!(copy_database(&backup, &[1; 32], &bad, &other).is_err());
+    assert!(!bad.exists());
+}
+
+#[test]
 fn migrates_to_latest() {
-    assert_eq!(db().schema_version().unwrap(), 14);
+    assert_eq!(db().schema_version().unwrap(), 17);
 }
 
 #[test]
@@ -72,7 +104,7 @@ fn reopening_file_db_is_idempotent() {
         d.create_meeting("Standup", "manual", "completed").unwrap().id
     };
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 14);
+    assert_eq!(d.schema_version().unwrap(), 17);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Standup");
 }
 
@@ -393,7 +425,7 @@ fn v1_database_upgrades_in_place() {
     // As at start-up: encrypt the old plaintext file, then migrate.
     assert!(crate::encryption::encrypt_in_place(&path, &KEY).unwrap());
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 14);
+    assert_eq!(d.schema_version().unwrap(), 17);
     let t = d.transcript("m").unwrap();
     assert_eq!(t[0].text, "old line");
     assert!(!t[0].edited);
@@ -425,7 +457,7 @@ fn merging_speakers_counts_as_a_user_change() {
 }
 
 #[test]
-fn ai_results_keep_confirmed_actions_and_replace_suggestions() {
+fn ai_action_items_go_straight_to_the_list() {
     let mut d = db();
     let m = d.create_meeting("Meeting — Thu 18 Dec, 10:00", "manual", "completed").unwrap();
     let payload = serde_json::json!({"schema_version": "1.0", "title": "Beta launch"});
@@ -434,31 +466,28 @@ fn ai_results_keep_confirmed_actions_and_replace_suggestions() {
     let r = d
         .save_intelligence(&m.id, &payload, "local", "qwen", "1.0", std::slice::from_ref(&dec), &[act("Fix the Windows crash"), act("Update FAQ")], Some("Beta launch"))
         .unwrap();
-    assert_eq!((r.suggested_actions, r.title_updated), (2, true));
+    assert_eq!((r.added_actions, r.title_updated), (2, true));
     assert_eq!(d.get_meeting(&m.id).unwrap().title, "Beta launch");
-    // Suggestions are not in the global Actions list until confirmed, and
-    // are counted apart from open actions.
-    assert!(d.list_actions(None).unwrap().is_empty());
-    let counts = d.get_meeting(&m.id).unwrap();
-    assert_eq!((counts.open_actions, counts.suggested_actions), (0, 2));
+    // Both are to-dos right away, in the global list too.
+    assert_eq!(d.list_actions(None).unwrap().len(), 2);
+    assert_eq!(d.get_meeting(&m.id).unwrap().open_actions, 2);
     let mine = d.list_actions(Some(&m.id)).unwrap();
-    assert_eq!(mine.len(), 2);
-    assert!(mine.iter().all(|a| !a.confirmed && a.origin == "ai" && a.source_segment_ids == vec!["s1"]));
+    assert!(mine.iter().all(|a| a.confirmed && a.origin == "ai" && a.source_segment_ids == vec!["s1"]));
+    // The user removes one and edits the other.
+    let faq = mine.iter().find(|a| a.title.contains("FAQ")).unwrap();
+    d.delete_action(&faq.id).unwrap();
     let fix = mine.iter().find(|a| a.title.contains("Windows")).unwrap();
-    d.update_action(&fix.id, &ActionPatch { confirmed: Some(true), ..Default::default() }).unwrap();
-    assert_eq!(d.list_actions(None).unwrap().len(), 1);
-    let counts = d.get_meeting(&m.id).unwrap();
-    assert_eq!((counts.open_actions, counts.suggested_actions), (1, 1));
+    d.update_action(&fix.id, &ActionPatch { title: Some("Fix the Windows crash on start".into()), ..Default::default() }).unwrap();
 
-    // Regenerate: the confirmed one stays, its duplicate is skipped, the
-    // unconfirmed suggestion is replaced, decisions are replaced.
+    // Make it again: the edited to-do stays, its repeat is skipped, the
+    // removed one doesn't come back, a new one is added; decisions are replaced.
     let r = d
-        .save_intelligence(&m.id, &payload, "local", "qwen", "1.0", &[dec], &[act("Fix Windows crash"), act("Email legal")], None)
+        .save_intelligence(&m.id, &payload, "local", "qwen", "1.0", &[dec], &[act("Fix Windows crash on start"), act("Update the FAQ"), act("Email legal")], None)
         .unwrap();
-    assert_eq!((r.suggested_actions, r.skipped_duplicates, r.title_updated), (1, 1, false));
+    assert_eq!((r.added_actions, r.skipped_duplicates, r.title_updated), (1, 2, false));
     let titles: Vec<String> = d.list_actions(Some(&m.id)).unwrap().into_iter().map(|a| a.title).collect();
-    assert!(titles.contains(&"Fix the Windows crash".to_string()) && titles.contains(&"Email legal".to_string()));
-    assert!(!titles.contains(&"Update FAQ".to_string()));
+    assert_eq!(titles.len(), 2);
+    assert!(titles.contains(&"Fix the Windows crash on start".to_string()) && titles.contains(&"Email legal".to_string()));
     assert_eq!(d.decisions(&m.id).unwrap().len(), 1);
     assert_eq!(d.latest_summary(&m.id).unwrap().unwrap().payload["title"], "Beta launch");
     let dec_id = d.decisions(&m.id).unwrap()[0].id.clone();
@@ -661,7 +690,7 @@ fn passages_cover_transcript_summary_decisions_actions_and_notes() {
     let summary = p.iter().find(|p| p.kind == "summary").unwrap();
     assert!(summary.text.contains("Topic: Launch — Dates"));
     let action = p.iter().find(|p| p.kind == "action").unwrap();
-    assert!(action.text.contains("owner: not given") && action.text.contains("not confirmed"), "{}", action.text);
+    assert!(action.text.contains("owner: not given") && action.text.contains("status: open"), "{}", action.text);
     // The signature changes with the content.
     let before = Db::passages_signature(&p);
     d.save_notes(&m.id, "Changed").unwrap();
@@ -764,6 +793,33 @@ fn hybrid_merge_joins_words_and_meaning() {
     // Meaning-only results still mark the query words they contain.
     let only = merge_hits(vec![], &semantic[..1], "budget", 10);
     assert_eq!(only[0].highlights.len(), 1);
+}
+
+#[test]
+fn memory_rebuild_keeps_entries_and_sources_and_allows_organisations() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("wisp.db");
+    let (m, id) = {
+        let mut d = Db::open(&path, &KEY).unwrap();
+        let m = d.create_meeting("Bank call", "manual", "completed").unwrap();
+        let s = MemorySuggestion { kind: "term".into(), subject: "SIB".into(), detail: "The bank we're onboarding.".into(), segment_ids: vec!["seg-1".into()] };
+        d.save_memory_suggestions(&m.id, &[s]).unwrap();
+        let id = d.list_memory().unwrap()[0].id.clone();
+        d.conn.pragma_update(None, "user_version", 16).unwrap();
+        (m.id, id)
+    };
+    // Reopening runs v17 again over the data: nothing is lost.
+    let d = Db::open(&path, &KEY).unwrap();
+    assert_eq!(d.schema_version().unwrap(), 17);
+    let e = d.get_memory(&id).unwrap();
+    assert_eq!((e.subject.as_str(), e.sources.len()), ("SIB", 1));
+    // It can now be an organisation.
+    d.update_memory(&id, &MemoryPatch { kind: Some("organization".into()), ..Default::default() }).unwrap();
+    assert_eq!(d.get_memory(&id).unwrap().kind, "organization");
+    // The source trigger still works: deleting the meeting marks an approved entry.
+    d.update_memory(&id, &MemoryPatch { status: Some("active".into()), ..Default::default() }).unwrap();
+    d.delete_meeting(&m).unwrap();
+    assert!(d.get_memory(&id).unwrap().invalidated);
 }
 
 #[test]
@@ -960,6 +1016,11 @@ fn recordings_follow_a_moved_data_folder() {
     assert_eq!(d.get_recording(&r.id).unwrap().path, new_dir.join("r1-microphone.wav.enc").to_string_lossy());
     assert_eq!(d.get_recording(&gone.id).unwrap().path, "/old/place/recordings/missing.wav.enc", "never points at a file that isn't there");
     assert_eq!(d.relocate_recordings(&new_dir).unwrap(), 0);
+    // A backup made on Windows, restored here.
+    std::fs::write(new_dir.join("r2-system.wav.enc"), b"x").unwrap();
+    let win = d.add_recording(&rec("system", r"C:\Users\me\AppData\Roaming\org.wisp.desktop\recordings\r2-system.wav.enc")).unwrap();
+    assert_eq!(d.relocate_recordings(&new_dir).unwrap(), 1);
+    assert_eq!(d.get_recording(&win.id).unwrap().path, new_dir.join("r2-system.wav.enc").to_string_lossy());
     let _ = std::fs::remove_dir_all(&root);
 }
 

@@ -137,9 +137,6 @@ impl Db {
             t.push_str(&format!(" · owner: {}", a.owner.as_deref().unwrap_or("not given")));
             t.push_str(&format!(" · due: {}", a.due_date.as_deref().unwrap_or("not given")));
             t.push_str(&format!(" · status: {}", a.status));
-            if !a.confirmed {
-                t.push_str(" · suggested by Wisp AI, not confirmed");
-            }
             out.push(Passage { kind: "action".into(), ref_id: a.id, start_ms: None, end_ms: None, text: t });
         }
         let notes = self.get_notes(meeting_id)?.body_md;

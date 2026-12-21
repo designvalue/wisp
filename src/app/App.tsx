@@ -1,10 +1,11 @@
 import { getVersion } from "@tauri-apps/api/app";
-import { X } from "lucide-react";
+import { FilePen, FileUp, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Sidebar, WindowTools } from "../components/Sidebar";
 import { ActionsPage } from "../features/actions/ActionsPage";
 import { HomePage } from "../features/home/HomePage";
 import { MeetingsPage } from "../features/meetings/MeetingsPage";
+import { ImportDialog } from "../features/meetings/ImportDialog";
 import { Onboarding, ONBOARDED_KEY } from "../features/onboarding/Onboarding";
 import { UpdateBar } from "../features/updates/UpdateBar";
 import { RecordingBar } from "../features/recording/RecordingBar";
@@ -30,6 +31,14 @@ function useBackendEvents() {
     loadShortcut();
     loadProfile();
     ipc.recordingStatus().then(setRecording).catch((e) => toast(errorMessage(e)));
+    // Right after a restart that restored a backup (Settings → Storage).
+    ipc
+      .dataLocation()
+      .then((l) => {
+        if (l.justImported) toast("Your backup was imported. Welcome to your meetings on this computer.", "info");
+        if (l.importError) toast(`The backup wasn’t imported: ${l.importError}`);
+      })
+      .catch(() => {});
     ipc
       .getSettings()
       .then((s) => setOnboarded(s[ONBOARDED_KEY] === true))
@@ -99,8 +108,20 @@ function useWhatsNew(): [Release[], () => void] {
  * sidebar is hidden. Also a window drag handle.
  */
 function TopBar() {
-  const { recording, startRecording, sidebarOpen, shortcut, route } = useApp();
+  const { recording, startRecording, sidebarOpen, shortcut, route, navigate, toast } = useApp();
+  const [importing, setImporting] = useState(false);
   const start = () => startRecording();
+  // A meeting with only your notes: no recording, nothing listening.
+  const takeNotes = async () => {
+    try {
+      const id = await ipc.createNotesMeeting();
+      navigate({ name: "meetings", meetingId: id, tab: "notes" });
+    } catch (e) {
+      toast(errorMessage(e));
+    }
+  };
+  const quiet =
+    "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] text-ink-2 transition-colors hover:bg-sunken hover:text-ink";
   // Only where meetings live; the shortcut and the menu bar work everywhere.
   const showRecord = route.name === "home" || (route.name === "meetings" && !route.meetingId);
   return (
@@ -110,6 +131,17 @@ function TopBar() {
       <div id="topbar-start" className="flex items-center" />
       <div data-tauri-drag-region className="flex-1 self-stretch" />
       <div id="topbar-end" className="flex items-center gap-1" />
+      {showRecord && (
+        <>
+          <button onClick={takeNotes} title="Write notes for a meeting without recording it" className={quiet}>
+            <FilePen size={14} /> Notes
+          </button>
+          <button onClick={() => setImporting(true)} title="Bring in a transcript from Zoom, Teams, Meet or another app" className={quiet}>
+            <FileUp size={14} /> Upload
+          </button>
+        </>
+      )}
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {showRecord && !recording.active && (
         <button
           onClick={start}

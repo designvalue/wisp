@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { ArrowUp, CheckSquare, FileText, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowUp, CheckSquare, FileText, UserRound, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { ComingUp } from "../calendar/ComingUp";
 import { ProfileForm, skipProfile } from "../profile/ProfileForm";
@@ -110,11 +110,6 @@ function MeetingRow({ meeting: m, live }: { meeting: Meeting; live: boolean }) {
             {m.openActions > 0 && (
               <span className="inline-flex items-center gap-1">
                 <CheckSquare size={12} /> {m.openActions} open
-              </span>
-            )}
-            {m.suggestedActions > 0 && (
-              <span className="inline-flex items-center gap-1" title="Suggested by Wisp AI. Confirm them on the meeting's Actions tab.">
-                <Sparkles size={12} /> {m.suggestedActions} suggested
               </span>
             )}
           </span>

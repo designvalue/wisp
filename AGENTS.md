@@ -10,6 +10,12 @@ permitted microphone and system audio **without joining calls as a bot**,
 transcribes and summarizes **on the device**, and keeps everything local by
 default. Full spec: [docs/PRD.md](docs/PRD.md) (from the v1.3 .docx in `docs/`).
 
+Wisp is designed and built by **Design Value** ([designvalue.co](https://designvalue.co)).
+Keep that credit in Settings → About Wisp, the README, `NOTICE`, the package
+metadata (`package.json`, `Cargo.toml`, `tauri.conf.json` publisher and
+copyright) and the MCP server info. Don't add it to everyday screens, and the
+link opens only when the user clicks it (no network calls of Wisp's own).
+
 ## Non-negotiables (from the PRD)
 
 - **Local by default, no hidden cloud.** No telemetry, accounts, or network
@@ -18,7 +24,9 @@ default. Full spec: [docs/PRD.md](docs/PRD.md) (from the v1.3 .docx in `docs/`).
 - **Capture never depends on UI or inference.** The audio thread must not block;
   inference failures never interrupt recording.
 - **Never invent evidence.** Missing owners, deadlines and speaker names stay
-  `null` / "Speaker N". AI actions are suggestions until the user confirms.
+  `null` / "Speaker N". AI action items go straight to the to-do list, each
+  backed by transcript evidence; the user edits or removes them, and a removed
+  one is not added back (ADR 0015).
 - **Never overwrite user-authored notes** with generated content without approval.
 - **Never fabricate audio.** If audio was not retained, say so.
 - **Permissive licenses only** (MIT, Apache-2.0, BSD, public domain) for code and
@@ -51,6 +59,8 @@ src-tauri/                Tauri 2 shell (Rust)
   src/updates.rs          daily update check, "Update available", optional automatic install (never while recording)
   src/applock.rs          sign in with the system password (Touch ID / Mac password); IPC gate while locked
   src/location.rs         data folder location: pointer file, move at startup, Settings → Storage (ADR 0012)
+  src/widget.rs           floating recording widget (window "widget") while recording with the main window minimised
+  src/backup.rs           move to a new computer: password-protected .wispbackup export, import re-keyed, swap at next start (ADR 0016)
   src/calendar.rs         calendars: sources (setting + keychain), 10-min sync, upcoming, current event, speaker hints
   src/profile.rs          your profile (name, role, team, email, picture) in settings `user.profile`; names your own lines
   src/mcp.rs              MCP server (`wisp --mcp`, rmcp stdio): shared meetings, read tools, optional summary write

@@ -11,11 +11,11 @@ use crate::harness::{chunk, format_line, Backend, MeetingInput};
 use crate::intel::looks_like_injection;
 use crate::protocol::defuse;
 
-pub const MEMORY_PROMPT_VERSION: &str = "1.0";
+pub const MEMORY_PROMPT_VERSION: &str = "1.1";
 
 pub const MEMORY_GRAMMAR: &str = r#"root ::= "{" ws "\"items\":" ws "[" ws ( item ( "," ws item ){0,11} )? ws "]" ws "}"
 item ::= "{" ws "\"kind\":" ws kind "," ws "\"subject\":" ws string "," ws "\"detail\":" ws string "," ws "\"refs\":" ws "[" ws ref ( "," ws ref ){0,5} ws "]" ws "}"
-kind ::= "\"person\"" | "\"project\"" | "\"topic\"" | "\"term\""
+kind ::= "\"person\"" | "\"organization\"" | "\"project\"" | "\"topic\"" | "\"term\""
 ref ::= "\"S" [1-9] [0-9]{0,4} "\""
 string ::= "\"" ( [^"\\\x00-\x1f] | "\\" ( ["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] ) )* "\""
 ws ::= [ \t\n]{0,2}
@@ -23,7 +23,7 @@ ws ::= [ \t\n]{0,2}
 
 pub const MEMORY_SCHEMA: &str = r#"{"type":"object","additionalProperties":false,"required":["items"],
 "properties":{"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["kind","subject","detail","refs"],
-  "properties":{"kind":{"type":"string","enum":["person","project","topic","term"]},"subject":{"type":"string"},
+  "properties":{"kind":{"type":"string","enum":["person","organization","project","topic","term"]},"subject":{"type":"string"},
   "detail":{"type":"string"},"refs":{"type":"array","items":{"type":"string"}}}}}}}"#;
 
 pub const MEMORY_OUTPUT: crate::harness::Output =
@@ -47,6 +47,9 @@ pub fn system_prompt() -> String {
     "You keep a careful long-term memory of the user's meetings. From the transcript, list lasting facts \
 that will help in future meetings:\n\
 - person: a person named in the meeting and their role, team or responsibility, as stated.\n\
+- organization: a company, bank, client, partner, vendor or other organisation (often a short name or \
+acronym, like \"SIB\" for a bank) and what it is to the user, as stated. A name that is a company is an \
+organization, never a person or a term.\n\
 - project: a named project, product, release or initiative and its current status or progress.\n\
 - topic: a recurring topic or blocker and where it stands.\n\
 - term: an acronym, code name, ticket or term and what it means here.\n\

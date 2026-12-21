@@ -4,6 +4,9 @@
   "version": "0.8.0",
   "type": "module",
   "license": "Apache-2.0",
+  "author": "Design Value (https://designvalue.co)",
+  "homepage": "https://designvalue.co",
+  "repository": "github:designvalue/wisp",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

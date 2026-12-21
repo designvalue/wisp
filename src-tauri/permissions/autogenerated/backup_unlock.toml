@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-backup-unlock"
+description = "Enables the backup_unlock command without any pre-configured scope."
+commands.allow = ["backup_unlock"]
+
+[[permission]]
+identifier = "deny-backup-unlock"
+description = "Denies the backup_unlock command without any pre-configured scope."
+commands.deny = ["backup_unlock"]

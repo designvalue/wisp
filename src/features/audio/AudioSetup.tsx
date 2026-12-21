@@ -100,6 +100,9 @@ export function AudioSetup() {
   };
 
   const defaultName = devices.find((d) => d.isDefault)?.name;
+  // An older choice may be a device that's no longer offered (a call app's
+  // sound-sharing device): recording uses the default then, so show that.
+  const chosen = devices.find((d) => d.id === deviceId) ?? null;
   const busy = recording.active;
 
   return (
@@ -112,7 +115,7 @@ export function AudioSetup() {
         </div>
         <div className="mt-3 flex items-center gap-2">
           <select
-            value={deviceId ?? ""}
+            value={chosen?.id ?? ""}
             onChange={(e) => chooseDevice(e.target.value || null)}
             aria-label="Microphone"
             className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-canvas px-2.5 text-sm"
@@ -120,7 +123,7 @@ export function AudioSetup() {
             <option value="">System default{defaultName ? ` (${defaultName})` : ""}</option>
             {devices.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.name}
+                {d.isVirtual ? `${d.name} (virtual)` : d.name}
               </option>
             ))}
           </select>
@@ -132,6 +135,12 @@ export function AudioSetup() {
             idleLabel="Test"
           />
         </div>
+        {chosen?.isVirtual && (
+          <p className="mt-2 text-[12.5px] leading-relaxed text-ink-2">
+            “{chosen.name}” is made by another app, not a microphone. Wisp hears your voice only if that app passes it
+            on. Use Test to check, or choose your Mac’s microphone.
+          </p>
+        )}
         {test?.source === "microphone" && (
           <TestReadout
             level={level}
@@ -214,8 +223,8 @@ export function AudioSetup() {
                 <Problem message={failure.message} pane="systemAudio" onRetry={() => startTest("system")} />
               )}
               <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
-                No headphones? Your microphone also hears the call. Wisp keeps the clean copy and drops the echo from your
-                track.
+                No headphones? Your microphone also hears the call. When the recording stops, Wisp removes that echo from
+                your track, so the meeting doesn’t play back twice.
               </p>
             </>
           )

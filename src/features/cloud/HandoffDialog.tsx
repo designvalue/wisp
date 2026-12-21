@@ -45,7 +45,7 @@ export function HandoffDialog({
     setSaving(true);
     try {
       const n = await ipc.handoffImport(meetingId, template, null, answer);
-      toast(`Summary saved with ${n} suggested action${n === 1 ? "" : "s"} to review`, "info");
+      toast(`Summary saved; ${n} action item${n === 1 ? "" : "s"} added to your to-dos`, "info");
       onSaved();
       onClose();
     } catch (e) {

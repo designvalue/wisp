@@ -2,6 +2,8 @@
 
 **Your conversations. Your intelligence. Your control.**
 
+Built by [Design Value](https://designvalue.co).
+
 Wisp is an open-source, local-first AI meeting companion for macOS, Windows and
 Linux. It records your meetings without joining them as a bot, keeps the audio
 on your device, transcribes it with a local speech model, and summarizes it
@@ -69,4 +71,6 @@ follow local law and your organization’s policies.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Wisp is designed and built by [Design Value](https://designvalue.co).

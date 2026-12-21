@@ -123,6 +123,9 @@
 - [x] Sign in with the system password (ADR 0011): Touch ID / Mac password via LocalAuthentication when Wisp opens; IPC gate while locked; setup step + Settings → Privacy switch
 - [x] Spaces: My Space built in; create/rename/delete from the sidebar switcher; filter Meetings, Home and Recent; new recordings go to the current space; move a meeting from its page
 - [ ] Spaces in Search, Ask Wisp AI and Actions (they still cover every space)
+- [x] Floating recording widget: pill with Wisp mark and live level bars while recording and the main window is minimised or closed; click opens Wisp, drag moves it; Settings → Recording switch (`audio.floatingWidget`)
+- [x] Move to a new computer (ADR 0016): Settings → Storage → Export all data / Import data; one password-protected `.wispbackup` file (Argon2id-locked master key, encrypted DB snapshot, sealed recordings, optional models); restore re-keys to the new computer and swaps at next start; Mac/Windows/Linux paths
+- [ ] Try a backup restore on a real Windows and Linux computer (round trip tested on macOS and in unit tests only)
 - [x] Data location (ADR 0012): Settings → Storage; move at next start (rename or copy + check), back to default, switch to a folder with Wisp data, recordings follow the folder, missing-drive screen
 - [ ] Sign-in on Windows (Windows Hello) and Linux (polkit)
 - [ ] CI: Windows "Rust tests" step has failed since a7502c7 (blocks every automatic release). Fixed the likely cause: free-space check never matched `\\?\C:\` paths (now `dunce::canonicalize`). CI now reports failing tests as public annotations; confirm Windows is green on the next push
@@ -146,7 +149,17 @@
 - [ ] Better decision/action separation and note dedupe for small models (prompt or validation)
 - [ ] Windows/Linux GPU backends for `wisp-llm` (Vulkan/CUDA); Windows battery detection
 - [ ] Verify call audio on Windows and Linux hardware
-- [ ] Acoustic echo cancellation / noise suppression for loud rooms
+- [x] Acoustic echo cancellation: after a recording stops, the call's echo is removed from the microphone track (WebRTC AEC3 via `sonora`, call track as reference), before transcription
+- [x] Call apps' sound-sharing devices (Microsoft Teams Audio, ZoomAudioDevice) hidden from microphones; other virtual inputs marked
+- [x] Noise suppression for loud rooms (Settings → Recording → "Remove background noise", after stop)
+- [x] Mute my side (recording bar): your track recorded as silence, clock kept
+- [x] Mute with the call app: follow Teams/Zoom/Webex/Slack/… mute button via macOS Accessibility (`call_mute.rs`)
+- [ ] Mute with the call app: verify on a real Teams and Zoom call; browser calls (Meet) not covered
+- [x] Take notes (meeting without recording) and Upload transcript next to Record on Home and Meetings
+- [x] Speaker names from the call app: participant labels read while recording (`call_names.rs`), matched to the call's speakers after transcription (`wisp_storage::callnames`), shown as "From the call"; call people + calendar invitees offered when naming
+- [ ] Speaker names from the call app: confirm Teams' and Zoom's participant labels on a real call (label formats are best guesses)
+- [ ] Windows CI: `wisp-transcription` examples fail to link (LNK1169, duplicate symbols, likely whisper.cpp + sherpa-onnx)
+- [x] Action items from Wisp AI go straight to the to-do list (no "suggested" step); removed ones remembered (ADR 0015)
 - [ ] Opus compression for retained audio
 - [ ] Live speaker labels (today live drafts are unlabelled)
 - [ ] Selected-segment audio export (§26.3, P1)

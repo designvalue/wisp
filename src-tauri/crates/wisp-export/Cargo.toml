@@ -3,6 +3,8 @@ name = "wisp-export"
 version.workspace = true
 edition = "2021"
 license = "Apache-2.0"
+authors.workspace = true
+homepage.workspace = true
 description = "Offline meeting exports: Markdown, TXT, JSON, CSV, SRT/VTT, PDF (Typst), DOCX, XLSX, audio and ZIP"
 
 [dependencies]

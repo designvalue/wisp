@@ -169,7 +169,7 @@ impl Db {
         );
         for &(s, v) in &pairs {
             self.conn.execute(
-                "UPDATE speakers SET display_name = ?2, recognized = 1 WHERE id = ?1 AND display_name IS NULL",
+                "UPDATE speakers SET display_name = ?2, recognized = 1, name_source = 'voice' WHERE id = ?1 AND display_name IS NULL",
                 params![open[s].0, usable[v].0],
             )?;
         }

@@ -9,7 +9,7 @@ export function toMarkdown(b: PrepBrief): string {
   };
   list(
     "Still open",
-    b.actions.map((a) => [a.title, a.owner ? `owner: ${a.owner}` : "no owner given", a.dueDate ? `due ${a.dueDate}` : null, a.confirmed ? null : "suggested, not confirmed"].filter(Boolean).join(" · ")),
+    b.actions.map((a) => [a.title, a.owner ? `owner: ${a.owner}` : "no owner given", a.dueDate ? `due ${a.dueDate}` : null].filter(Boolean).join(" · ")),
   );
   list("Open questions and blockers", b.notes.map((n) => `${n.text} (${n.meetingTitle})`));
   list("Decisions", b.decisions.map((d) => `${d.description}${d.status === "confirmed" ? "" : " (proposed)"} (${d.meetingTitle})`));

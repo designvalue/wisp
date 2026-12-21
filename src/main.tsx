@@ -6,16 +6,17 @@ import { LockedScreen } from "./features/vault/LockedScreen";
 import { SignInScreen } from "./features/signin/SignInScreen";
 import { ipc } from "./services/ipc";
 import { DetectPrompt } from "./features/detection/DetectPrompt";
+import { RecordingWidget } from "./features/recording/RecordingWidget";
 import type { AppLockStatus, LockStatus } from "./types";
 import { SIGNED_OUT_EVENT } from "./lib/signout";
 import "./styles.css";
 
-/** The "Record this call?" window loads the same bundle; it shows only the prompt. */
-function isPromptWindow() {
+/** Small windows load the same bundle: "detect" shows only the "Record this call?" prompt, "widget" the floating recording widget. */
+function windowLabel() {
   try {
-    return getCurrentWindow().label === "detect";
+    return getCurrentWindow().label;
   } catch {
-    return false; // browser preview without Tauri
+    return "main"; // browser preview without Tauri
   }
 }
 
@@ -70,4 +71,4 @@ function showFatal(message: string) {
 window.addEventListener("error", (e) => showFatal(String(e.message)));
 window.addEventListener("unhandledrejection", (e) => showFatal(String(e.reason)));
 
-createRoot(document.getElementById("root")!).render(<StrictMode>{isPromptWindow() ? <DetectPrompt /> : <Main />}</StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode>{windowLabel() === "detect" ? <DetectPrompt /> : windowLabel() === "widget" ? <RecordingWidget /> : <Main />}</StrictMode>);

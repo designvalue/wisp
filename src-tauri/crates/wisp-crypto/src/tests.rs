@@ -137,3 +137,37 @@ fn keys_round_trip_and_derive_distinct_keys() {
     assert!(!install(key(3)));
     assert_eq!(installed(), Some(&k));
 }
+
+#[test]
+fn password_locked_key_round_trip() {
+    let k = Key::generate().unwrap();
+    let locked = lock_with_password(&k, "correct horse").unwrap();
+    assert!(locked.starts_with("wisp-key-v1$") && !locked.contains(&k.to_hex()));
+    assert_eq!(unlock_with_password(&locked, "correct horse").unwrap(), k);
+    assert_eq!(unlock_with_password(&locked, "wrong horse").unwrap_err(), PasswordError::WrongPassword);
+    assert_eq!(unlock_with_password("nonsense", "x").unwrap_err(), PasswordError::Damaged);
+    // Settings from a file can't ask for huge memory.
+    let parts: Vec<&str> = locked.split('$').collect();
+    let greedy = [parts[0], "99999999", parts[2], parts[3], parts[4], parts[5], parts[6]].join("$");
+    assert_eq!(unlock_with_password(&greedy, "correct horse").unwrap_err(), PasswordError::Damaged);
+}
+
+#[test]
+fn reseal_moves_a_recording_to_another_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = (Key::generate().unwrap(), Key::generate().unwrap());
+    let src = dir.path().join("a.wav.enc");
+    let mut w = SealedWriter::create(&src, &a, AudioFormat::mono16(16_000)).unwrap();
+    let samples: Vec<i16> = (0..100_000).map(|i| (i % 300) as i16).collect();
+    w.write_i16(&samples).unwrap();
+    w.finish().unwrap();
+    let dst = dir.path().join("b.wav.enc");
+    assert_eq!(reseal(&src, &a, &dst, &b).unwrap(), 200_000);
+    assert!(SealedReader::open(&dst, &a).is_err());
+    let mut r = SealedReader::open(&dst, &b).unwrap();
+    let mut plain = Vec::new();
+    r.read_to_end(&mut plain).unwrap();
+    let back: Vec<i16> = plain.chunks(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+    assert_eq!(back, samples);
+    assert_eq!(r.format(), AudioFormat::mono16(16_000));
+}

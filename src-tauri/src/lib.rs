@@ -6,6 +6,10 @@
 //! See docs/ARCHITECTURE.md.
 
 mod app_icons;
+#[cfg(target_os = "macos")]
+mod ax;
+mod call_mute;
+mod call_names;
 mod applock;
 mod location;
 mod audio_protocol;
@@ -36,6 +40,8 @@ mod memory;
 mod prep;
 mod translation;
 mod vault;
+mod backup;
+mod widget;
 mod worker;
 
 pub use worker::{worker_main, WORKER_ARG};
@@ -202,6 +208,7 @@ pub fn run() {
             READY.store(true, std::sync::atomic::Ordering::SeqCst);
             app.manage(models::Downloads::default());
             app.manage(export::Exported::default());
+            app.manage(backup::Restore::default());
             app.manage(knowledge::QueryEngine::default());
 
             let state = app.state::<AppState>();
@@ -252,6 +259,14 @@ pub fn run() {
             }
         })
         .invoke_handler(gated(tauri::generate_handler![
+            commands::widget_open,
+            commands::backup_overview,
+            commands::backup_export,
+            commands::backup_cancel,
+            commands::backup_choose,
+            commands::backup_unlock,
+            commands::backup_import,
+            commands::backup_discard,
             commands::list_meetings,
             commands::get_meeting,
             commands::update_meeting,
@@ -261,6 +276,10 @@ pub fn run() {
             commands::stop_recording,
             commands::pause_recording,
             commands::resume_recording,
+            commands::set_mic_muted,
+            commands::create_notes_meeting,
+            commands::call_mute_access,
+            commands::allow_call_mute,
             commands::cancel_recording,
             commands::recording_status,
             commands::list_input_devices,
@@ -294,7 +313,6 @@ pub fn run() {
             commands::cancel_summary,
             commands::set_decision_status,
             commands::delete_decision,
-            commands::set_decision_text,
             commands::edit_summary,
             commands::live_notes,
             commands::ai_info,
@@ -359,7 +377,6 @@ pub fn run() {
             commands::update_memory,
             commands::delete_memory,
             commands::clear_memory,
-            commands::suggest_memories,
             commands::known_people,
             commands::prepare_brief,
             commands::encryption_status,

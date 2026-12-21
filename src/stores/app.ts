@@ -84,6 +84,7 @@ interface AppStore {
   startRecording: (title?: string) => Promise<void>;
   stopRecording: () => Promise<void>;
   togglePause: () => Promise<void>;
+  toggleMicMuted: () => Promise<void>;
   cancelRecording: () => Promise<void>;
 
   appVersion: string | null;
@@ -116,6 +117,8 @@ const IDLE: RecordingStatus = {
   active: false,
   meetingId: null,
   paused: false,
+  micMuted: false,
+  mutedInApp: null,
   recordedMs: 0,
   deviceName: null,
   deviceError: null,
@@ -186,6 +189,13 @@ export const useApp = create<AppStore>((set, get) => ({
     try {
       const meeting = await ipc.stopRecording();
       get().toast(`Saved “${meeting.title}”`, "info");
+    } catch (e) {
+      get().toast(errorMessage(e));
+    }
+  },
+  toggleMicMuted: async () => {
+    try {
+      set({ recording: await ipc.setMicMuted(!get().recording.micMuted) });
     } catch (e) {
       get().toast(errorMessage(e));
     }

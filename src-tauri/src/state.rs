@@ -21,6 +21,10 @@ pub struct ActiveRecording {
     pub started: Instant,
     /// Why system audio is not being captured, when it was wanted.
     pub system_note: Option<String>,
+    /// You muted your side in Wisp.
+    pub muted_by_you: bool,
+    /// The call app showing you muted (its name), when following its mute.
+    pub muted_in_app: Option<String>,
 }
 
 impl ActiveRecording {

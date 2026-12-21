@@ -27,6 +27,8 @@ pub const SETTING_RETENTION_DAYS: &str = "audio.retentionDays";
 pub const SETTING_CAPTURE_SYSTEM: &str = "audio.captureSystem";
 /// FR-05.10: keep audio after a successful transcript (default) or delete it.
 pub const SETTING_KEEP_AUDIO: &str = "audio.keepAfterTranscript";
+/// Lower steady background noise in your microphone track after recording (default on).
+pub const SETTING_REDUCE_NOISE: &str = "audio.reduceNoise";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +36,10 @@ pub struct RecordingStatus {
     pub active: bool,
     pub meeting_id: Option<String>,
     pub paused: bool,
+    /// Your microphone is muted: your side is recorded as silence.
+    pub mic_muted: bool,
+    /// The call app you're muted in, when Wisp follows its mute.
+    pub muted_in_app: Option<String>,
     pub recorded_ms: u64,
     pub device_name: Option<String>,
     /// Unrecovered microphone problem (Wisp keeps retrying).
@@ -50,6 +56,8 @@ impl RecordingStatus {
             active: false,
             meeting_id: None,
             paused: false,
+            mic_muted: false,
+            muted_in_app: None,
             recorded_ms: 0,
             device_name: None,
             device_error: None,
@@ -87,6 +95,8 @@ fn status_of(active: Option<&ActiveRecording>) -> RecordingStatus {
                 active: true,
                 meeting_id: Some(a.meeting_id.clone()),
                 paused: l.paused,
+                mic_muted: a.mic().is_muted(),
+                muted_in_app: a.muted_in_app.clone(),
                 recorded_ms: l.recorded_ms,
                 device_name: Some(a.mic().current_device_name()),
                 device_error: a.mic().device_error(),
@@ -99,6 +109,15 @@ fn status_of(active: Option<&ActiveRecording>) -> RecordingStatus {
     }
 }
 
+/// Where this meeting's recording is (recorded ms, paused), while it lasts.
+pub fn position(app: &AppHandle, meeting_id: &str) -> Option<(u64, bool)> {
+    let state = app.state::<AppState>();
+    let active = state.active().ok()?;
+    let a = active.as_ref().filter(|a| a.meeting_id == meeting_id)?;
+    let l = a.mic().levels();
+    Some((l.recorded_ms, l.paused))
+}
+
 pub fn status(state: &AppState) -> AppResult<RecordingStatus> {
     Ok(status_of(state.active()?.as_ref()))
 }
@@ -106,6 +125,7 @@ pub fn status(state: &AppState) -> AppResult<RecordingStatus> {
 fn broadcast(app: &AppHandle, status: &RecordingStatus) {
     let _ = app.emit(EVENT_STATE, status);
     crate::tray::reflect_status(app, status);
+    crate::widget::recording_changed(app, status.active);
 }
 
 fn default_title() -> String {
@@ -228,7 +248,14 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
         .iter()
         .map(|t| (t.recorder.source().channel().to_string(), track_path(&state, &meeting.id, t.recorder.source())))
         .collect();
-    *active = Some(ActiveRecording { meeting_id: meeting.id.clone(), tracks, started: Instant::now(), system_note });
+    *active = Some(ActiveRecording {
+        meeting_id: meeting.id.clone(),
+        tracks,
+        started: Instant::now(),
+        system_note,
+        muted_by_you: false,
+        muted_in_app: None,
+    });
     let s = status_of(active.as_ref());
     drop(active);
     broadcast(app, &s);
@@ -239,6 +266,8 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
     if state.active().ok().and_then(|a| a.as_ref().map(|a| a.meeting_id.clone())).as_deref() != Some(meeting.id.as_str()) {
         crate::transcription::stop_live(app, &meeting.id);
     }
+    crate::call_mute::spawn(app.clone(), meeting.id.clone());
+    crate::call_names::spawn(app.clone(), meeting.id.clone());
     crate::notify::send(app, "Wisp is recording", &format!("“{}” — press ⌥R or use the menu bar to stop.", meeting.title));
     Ok(meeting)
 }
@@ -276,6 +305,65 @@ pub fn set_paused(app: &AppHandle, paused: bool) -> AppResult<RecordingStatus> {
     Ok(s)
 }
 
+/// A meeting with only your notes: nothing is recorded. Named after the
+/// calendar event on now (which also remembers who was invited), else the
+/// time, and put in the space picked in the sidebar.
+pub fn create_notes_meeting(app: &AppHandle) -> AppResult<String> {
+    let state = app.state::<AppState>();
+    let event = crate::calendar::event_for_recording(&state, None);
+    let title = event.as_ref().map(|e| e.title.clone()).unwrap_or_else(|| format!("Notes — {}", Local::now().format("%a %-d %b, %H:%M")));
+    let db = state.db()?;
+    let meeting = db.create_meeting(&title, wisp_storage::SOURCE_MANUAL, "recording")?;
+    let current = db.get_setting(crate::commands::CURRENT_SPACE).ok().flatten();
+    if let Some(space) = db.valid_space(current.as_ref().and_then(|v| v.as_str()))? {
+        db.move_meetings_to_space(std::slice::from_ref(&meeting.id), &space)?;
+    }
+    if let Some(e) = &event {
+        if let Err(err) = db.set_meeting_calendar(&meeting.id, &e.title, &e.attendees) {
+            tracing::warn!(error = %err, "calendar event not linked to the notes");
+        }
+    }
+    db.finish_meeting(&meeting.id, "completed", 0)?;
+    drop(db);
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
+    Ok(meeting.id)
+}
+
+/// Mutes or unmutes your microphone: while muted, your side is recorded as
+/// silence (the call keeps recording), so nothing you say is stored.
+pub fn set_mic_muted(app: &AppHandle, muted: bool) -> AppResult<RecordingStatus> {
+    let state = app.state::<AppState>();
+    let mut active = state.active()?;
+    let a = active.as_mut().ok_or_else(|| AppError::msg("No recording in progress"))?;
+    a.muted_by_you = muted;
+    a.mic().set_muted(a.muted_by_you || a.muted_in_app.is_some());
+    let s = status_of(active.as_ref());
+    drop(active);
+    broadcast(app, &s);
+    Ok(s)
+}
+
+/// Follows the call app's mute: `Some(app)` while it shows you muted.
+pub fn set_app_muted(app: &AppHandle, muted_in: Option<String>) -> AppResult<()> {
+    let state = app.state::<AppState>();
+    let mut active = state.active()?;
+    let a = active.as_mut().ok_or_else(|| AppError::msg("No recording in progress"))?;
+    a.muted_in_app = muted_in;
+    a.mic().set_muted(a.muted_by_you || a.muted_in_app.is_some());
+    let meeting_id = a.meeting_id.clone();
+    let what = match &a.muted_in_app {
+        Some(name) => format!("muted in {name}: your side is recorded as silence"),
+        None => "unmuted in the call app".to_string(),
+    };
+    let s = status_of(active.as_ref());
+    drop(active);
+    if let Ok(db) = state.db() {
+        let _ = db.log_privacy_event("followed_call_mute", Some(&meeting_id), Some(&what));
+    }
+    broadcast(app, &s);
+    Ok(())
+}
+
 /// Stops and keeps the recording. Returns the finished meeting.
 pub fn stop(app: &AppHandle) -> AppResult<Meeting> {
     let state = app.state::<AppState>();
@@ -284,6 +372,8 @@ pub fn stop(app: &AppHandle) -> AppResult<Meeting> {
     let started = taken.started;
     let mut duration_ms = 0i64;
     let mut mic_ok = false;
+    let mut call_ok = false;
+    let mut mic_recording = None;
     let mut details = Vec::new();
     // Stop every track first (no lock held), then record the results.
     let results: Vec<_> = taken.tracks.into_iter().map(|t| (t.recording_id, t.recorder.source(), t.recorder.stop())).collect();
@@ -305,6 +395,9 @@ pub fn stop(app: &AppHandle) -> AppResult<Meeting> {
                 duration_ms = duration_ms.max(summary.duration_ms as i64);
                 if source == Source::Microphone {
                     mic_ok = true;
+                    mic_recording = Some(recording_id.clone());
+                } else if summary.duration_ms > 0 {
+                    call_ok = true;
                 }
                 details.push(format!(
                     "{}: {} ms, {} xruns, {} reconnects, {} ms padded",
@@ -333,14 +426,92 @@ pub fn stop(app: &AppHandle) -> AppResult<Meeting> {
     } else {
         crate::notify::send(app, "Recording failed", "The microphone stopped working. Anything captured before that was kept.");
     }
-    if meeting.status == "completed" && crate::transcription::auto_enabled(&state) {
-        // Queued for the background worker; never blocks stopping.
-        if let Err(e) = crate::transcription::enqueue(app, &meeting.id, false) {
-            tracing::warn!(error = %e, "could not queue transcription");
-        }
+    if meeting.status == "completed" {
+        // Off this thread: clean the microphone track first (the call's echo
+        // when both were recorded, steady noise when that's on), then queue
+        // the transcript so it uses the clean track. Never blocks stopping.
+        let app = app.clone();
+        let meeting_id = meeting.id.clone();
+        let options = wisp_audio::echo::CleanOptions { echo: call_ok, noise: reduce_noise(&state) };
+        std::thread::spawn(move || {
+            if let Some(recording_id) = mic_recording.filter(|_| options.echo || options.noise) {
+                clean_microphone(&app, &meeting_id, &recording_id, options);
+            }
+            let state = app.state::<AppState>();
+            if crate::transcription::auto_enabled(&state) {
+                if let Err(e) = crate::transcription::enqueue(&app, &meeting_id, false) {
+                    tracing::warn!(error = %e, "could not queue transcription");
+                }
+            }
+        });
     }
     let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
     Ok(meeting)
+}
+
+pub fn reduce_noise(state: &AppState) -> bool {
+    state
+        .db()
+        .ok()
+        .and_then(|db| db.get_setting(SETTING_REDUCE_NOISE).ok().flatten())
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
+/// Cleans a meeting's microphone track: removes the call's echo using the
+/// call track as the reference (FR-03.09) and lowers steady background noise
+/// (FR-03.08). The clean track replaces the original; on any failure the
+/// original is kept as it was.
+fn clean_microphone(app: &AppHandle, meeting_id: &str, recording_id: &str, options: wisp_audio::echo::CleanOptions) {
+    let state = app.state::<AppState>();
+    let mic = track_path(&state, meeting_id, Source::Microphone);
+    let call = track_path(&state, meeting_id, Source::System);
+    let clean = mic.with_extension("clean.enc");
+    let started = Instant::now();
+    let call = options.echo.then_some(call.as_path());
+    let result = wisp_audio::echo::clean_microphone(&mic, call, &clean, wisp_crypto::installed(), options);
+    let report = match result {
+        // The recording may have been deleted meanwhile; don't bring it back.
+        Ok(r) if mic.exists() => match std::fs::rename(&clean, &mic) {
+            Ok(()) => r,
+            Err(e) => {
+                tracing::warn!(error = %e, "could not replace the microphone track; keeping the original");
+                let _ = std::fs::remove_file(&clean);
+                return;
+            }
+        },
+        Ok(_) => {
+            let _ = std::fs::remove_file(&clean);
+            return;
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "cleaning the microphone track failed; keeping the original");
+            let _ = std::fs::remove_file(&clean);
+            return;
+        }
+    };
+    let bytes = std::fs::metadata(&mic).map(|m| m.len() as i64).unwrap_or(report.bytes as i64);
+    tracing::info!(
+        meeting = %meeting_id,
+        echo = options.echo,
+        noise = options.noise,
+        echo_reduction_db = ?report.reduction_db,
+        secs = started.elapsed().as_secs_f32(),
+        "cleaned the microphone track"
+    );
+    if let Ok(db) = state.db() {
+        let _ = db.finalize_recording(recording_id, report.duration_ms as i64, bytes);
+        let mut detail = match (options.echo, options.noise) {
+            (true, true) => "call echo and background noise removed from the microphone track".to_string(),
+            (true, false) => "call echo removed from the microphone track".to_string(),
+            _ => "background noise lowered in the microphone track".to_string(),
+        };
+        if let (true, Some(db)) = (options.echo, report.reduction_db) {
+            detail.push_str(&format!("; echo reduced by {db:.0} dB"));
+        }
+        let _ = db.log_privacy_event("microphone_cleaned", Some(meeting_id), Some(&detail));
+    }
+    let _ = app.emit(EVENT_MEETINGS_CHANGED, ());
 }
 
 /// Stops and discards the recording and its meeting entirely.

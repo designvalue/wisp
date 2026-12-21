@@ -20,7 +20,8 @@
         "minWidth": 860,
         "minHeight": 560,
         "titleBarStyle": "Overlay",
-        "hiddenTitle": true
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 20, "y": 26 }
       }
     ],
     "security": {
@@ -32,7 +33,9 @@
     "targets": "all",
     "category": "Productivity",
     "shortDescription": "Local-first AI meeting intelligence",
-    "copyright": "Apache-2.0",
+    "copyright": "© Design Value (designvalue.co). Open source under the Apache-2.0 license.",
+    "publisher": "Design Value",
+    "homepage": "https://designvalue.co",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

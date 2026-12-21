@@ -30,6 +30,8 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SampleFormat, SizedSample};
 use serde::{Deserialize, Serialize};
 
+pub mod devices;
+pub mod echo;
 pub mod level;
 pub mod resample;
 
@@ -99,6 +101,9 @@ pub struct InputDevice {
     pub id: String,
     pub name: String,
     pub is_default: bool,
+    /// Made by an app rather than hardware (e.g. Krisp, Loopback); it may not
+    /// carry your voice.
+    pub is_virtual: bool,
 }
 
 fn device_name(d: &cpal::Device) -> String {
@@ -116,18 +121,21 @@ fn is_monitor(name: &str) -> bool {
 
 /// Lists microphones the OS exposes. Devices that fail to describe
 /// themselves (e.g. unplugged mid-enumeration) are skipped, and so are Linux
-/// monitor sources (those are system audio, not microphones).
+/// monitor sources (those are system audio, not microphones) and call apps'
+/// sound-sharing devices (see `devices`).
 pub fn list_input_devices() -> Result<Vec<InputDevice>> {
     let host = cpal::default_host();
     let default_id = host.default_input_device().as_ref().and_then(device_id);
+    let virtual_uids = devices::virtual_uids();
     let mut out = Vec::new();
     for dev in host.input_devices()? {
         let Some(id) = device_id(&dev) else { continue };
         let name = device_name(&dev);
-        if is_monitor(&name) {
+        if is_monitor(&name) || devices::is_share_device(&name) {
             continue;
         }
-        out.push(InputDevice { is_default: Some(&id) == default_id.as_ref(), id, name });
+        let is_virtual = devices::is_virtual(&id, &virtual_uids);
+        out.push(InputDevice { is_default: Some(&id) == default_id.as_ref(), id, name, is_virtual });
     }
     Ok(out)
 }
@@ -178,14 +186,26 @@ fn find_device(source: Source, device_id_wanted: Option<&str>) -> Result<(cpal::
     let host = cpal::default_host();
     match source {
         Source::System => system_device(),
-        Source::Microphone => match device_id_wanted {
-            None => Ok((host.default_input_device().ok_or(AudioError::NoInputDevice)?, false)),
-            Some(wanted) => host
-                .input_devices()?
-                .find(|d| device_id(d).as_deref() == Some(wanted))
-                .map(|d| (d, false))
-                .ok_or_else(|| AudioError::DeviceNotFound(wanted.to_string())),
-        },
+        Source::Microphone => {
+            let wanted = match device_id_wanted {
+                None => None,
+                Some(wanted) => Some(
+                    host.input_devices()?
+                        .find(|d| device_id(d).as_deref() == Some(wanted))
+                        .ok_or_else(|| AudioError::DeviceNotFound(wanted.to_string()))?,
+                ),
+            };
+            match wanted {
+                // A call app's sound-sharing device never hears you (an older
+                // choice from before it was hidden): use the default instead.
+                Some(d) if devices::is_share_device(&device_name(&d)) => {
+                    tracing::warn!(device = %device_name(&d), "chosen microphone is a sound-sharing device; using the default");
+                    Ok((host.default_input_device().ok_or(AudioError::NoInputDevice)?, false))
+                }
+                Some(d) => Ok((d, false)),
+                None => Ok((host.default_input_device().ok_or(AudioError::NoInputDevice)?, false)),
+            }
+        }
     }
 }
 
@@ -268,6 +288,8 @@ struct Shared {
     reconnects: AtomicU32,
     reconnecting: AtomicBool,
     paused: AtomicBool,
+    /// Muted: keeps recording time but writes silence (your side is off).
+    muted: AtomicBool,
     /// Set by the stream error callback; the capture thread re-opens.
     stream_failed: AtomicBool,
     device_error: Mutex<Option<String>>,
@@ -337,10 +359,20 @@ impl Recorder {
         self.shared.paused.store(false, Ordering::SeqCst);
     }
 
+    /// While muted the file keeps its time but holds silence, so nothing said
+    /// is stored and the tracks stay in step.
+    pub fn set_muted(&self, muted: bool) {
+        self.shared.muted.store(muted, Ordering::SeqCst);
+    }
+
+    pub fn is_muted(&self) -> bool {
+        self.shared.muted.load(Ordering::Relaxed)
+    }
+
     pub fn levels(&self) -> Levels {
         let paused = self.shared.paused.load(Ordering::Relaxed);
         let reconnecting = self.shared.reconnecting.load(Ordering::Relaxed);
-        let silent = paused || reconnecting;
+        let silent = paused || reconnecting || self.shared.muted.load(Ordering::Relaxed);
         Levels {
             rms: if silent { 0.0 } else { f32::from_bits(self.shared.rms_bits.load(Ordering::Relaxed)) },
             peak: if silent { 0.0 } else { f32::from_bits(self.shared.peak_bits.load(Ordering::Relaxed)) },
@@ -711,7 +743,10 @@ where
             if shared.paused.load(Ordering::Relaxed) {
                 return;
             }
-            let mono = level::downmix::<T>(data, channels);
+            let mut mono = level::downmix::<T>(data, channels);
+            if shared.muted.load(Ordering::Relaxed) {
+                mono.fill(0.0);
+            }
             let (rms, peak) = level::measure(&mono);
             shared.rms_bits.store(rms.to_bits(), Ordering::Relaxed);
             shared.peak_bits.store(peak.to_bits(), Ordering::Relaxed);

@@ -5,7 +5,8 @@
 //! process. They wait while a recording is in progress (capture first,
 //! FR-08.07) and, if the user wants, while on battery (FR-08.06). Results
 //! are validated by the harness (`wisp-llm`), saved atomically, and AI
-//! actions stay suggestions until the user confirms them.
+//! action items go straight to the to-do list, where the user edits or
+//! removes them.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -348,7 +349,7 @@ fn title_to_save<'a>(old_title: &str, generated: &'a str) -> Option<&'a str> {
     (!repeats).then_some(generated)
 }
 
-/// Runs one summary job. Returns the number of suggested actions.
+/// Runs one summary job. Returns the number of action items added.
 pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: &dyn Fn(Arc<dyn Fn() + Send + Sync>)) -> AppResult<usize> {
     let state = app.state::<AppState>();
     let options: SummaryOptions = serde_json::from_str(&job.options).unwrap_or_default();
@@ -424,7 +425,7 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
     };
     let result = harness::summarize(&mut proc, &input, &opts, &mut progress);
     if let crate::cloud::Engine::Cloud(c) = &proc {
-        let outcome = if result.is_ok() { "summary saved as AI suggestions" } else { "it failed; nothing was saved" };
+        let outcome = if result.is_ok() { "summary saved" } else { "it failed; nothing was saved" };
         crate::cloud::log_sent(&state, crate::cloud::Task::Summary, Some(&job.meeting_id), c, outcome);
     }
     drop(proc);
@@ -442,20 +443,20 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
             "summarized_locally",
             Some(&job.meeting_id),
             Some(&format!(
-                "{} with {} on this computer ({} part(s), {:.0}s); {} suggested action(s), {} decision(s); nothing left this device",
+                "{} with {} on this computer ({} part(s), {:.0}s); {} action item(s) added to the to-do list, {} decision(s); nothing left this device",
                 intel.model_metadata.template,
                 model_name,
                 intel.model_metadata.chunks,
                 intel.model_metadata.millis as f64 / 1000.0,
-                saved.suggested_actions,
+                saved.added_actions,
                 intel.decisions.len()
             )),
         )?;
     }
-    Ok(saved.suggested_actions)
+    Ok(saved.added_actions)
 }
 
-/// Saves a checked summary as AI suggestions (never over the user's edits).
+/// Saves a checked summary; its action items join the to-do list (never over the user's edits).
 pub(crate) fn save(
     db: &mut wisp_storage::Db,
     meeting_id: &str,

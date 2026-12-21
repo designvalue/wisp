@@ -4,6 +4,8 @@ description = "Optional cloud AI providers for Wisp (Claude, OpenAI, Gemini, Ope
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+homepage.workspace = true
 
 [dependencies]
 wisp-llm = { path = "../wisp-llm" }

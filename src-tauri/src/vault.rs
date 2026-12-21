@@ -40,6 +40,11 @@ impl Vault {
     }
 }
 
+/// The database key that belongs to a master key.
+pub fn db_key_for(master: &Key) -> Key {
+    master.derive(DB_PURPOSE)
+}
+
 /// Whether anything on disk is already encrypted (and so needs the old key).
 fn has_encrypted_data(data_dir: &Path) -> bool {
     let db = matches!(encryption::file_state(&data_dir.join("wisp.db")), Ok(FileState::Encrypted));

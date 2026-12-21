@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { AlertTriangle, AudioLines, ChevronDown, Copy, Download, Headphones, Loader2, Mic, Pencil, Radio, RotateCcw, Search, Users, X } from "lucide-react";
+import { AlertTriangle, AudioLines, ChevronDown, Copy, Download, Headphones, Loader2, Mic, Pencil, Radio, RotateCcw, Search, Users, Video, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, EmptyState } from "../../components/ui";
 import { FORMAT_LABEL, suggestedName } from "../../lib/exports";
@@ -228,6 +228,13 @@ export function TranscriptView({
         <EmptyState icon={<Radio size={28} />} title="Listening…">
           If “Show it during the meeting” is on (Settings → Transcripts), lines appear here every few seconds. A full transcript is
           made when you stop.
+        </EmptyState>
+      );
+    }
+    if (detail.recordings.length === 0) {
+      return (
+        <EmptyState icon={<AudioLines size={28} />} title="Nothing was recorded">
+          This meeting has only your notes. To get a transcript, record the next one or use Upload transcript.
         </EmptyState>
       );
     }
@@ -582,7 +589,7 @@ function SpeakersPanel({
     for (const s of transcript) if (s.speakerId) m.set(s.speakerId, (m.get(s.speakerId) ?? 0) + 1);
     return m;
   }, [transcript]);
-  // Names from the calendar event, offered as suggestions only.
+  // People the call app showed, then the calendar invite: offered when typing a name.
   const meetingId = speakers[0]?.meetingId;
   const [hints, setHints] = useState<string[]>([]);
   useEffect(() => {
@@ -619,15 +626,15 @@ function SpeakersPanel({
     <div className="mb-4 rounded-xl border border-line bg-panel p-3">
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
         <div className="text-[12.5px] text-ink-2">
-          Speakers are estimated from voices. Name them, or merge two that are the same person. Wisp remembers the
-          voices you name, on this computer only, and names them in later meetings.
+          Speakers are estimated from voices. Wisp names them from who the call app showed talking, or from voices you
+          named before. Correct any name, or merge two that are the same person.
         </div>
         <button aria-label="Close speakers" onClick={onDone} className="text-ink-3 hover:text-ink">
           <X size={14} />
         </button>
       </div>
       {unused.length > 0 && (
-        <div className="mb-2 px-1 text-[12px] text-ink-3">Invited: {unused.join(", ")}</div>
+        <div className="mb-2 px-1 text-[12px] text-ink-3">In this meeting: {unused.join(", ")}</div>
       )}
       <datalist id="speaker-hints">
         {unused.map((h) => (
@@ -648,7 +655,15 @@ function SpeakersPanel({
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
               className="h-8 min-w-0 flex-1 rounded-md border border-line bg-canvas px-2 text-[13px] placeholder:text-ink-3 focus:border-accent focus:outline-none"
             />
-            {sp.recognized && (
+            {sp.recognized && sp.nameSource === "call" && (
+              <span
+                title="The call app showed this person talking during these lines. Type another name to correct it."
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[11.5px] text-accent"
+              >
+                <Video size={12} /> From the call
+              </span>
+            )}
+            {sp.recognized && sp.nameSource !== "call" && (
               <span
                 title="Wisp recognised this voice from a meeting where you named them. Type another name to correct it."
                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[11.5px] text-accent"

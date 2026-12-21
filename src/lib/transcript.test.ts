@@ -29,6 +29,7 @@ const speaker = (id: string, label: string, displayName: string | null = null): 
   channel: "system",
   position: 0,
   recognized: false,
+  nameSource: null,
   hasVoice: false,
 });
 

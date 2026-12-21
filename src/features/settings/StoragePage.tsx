@@ -6,6 +6,7 @@ import { formatBytes } from "../../lib/format";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp, type SettingsSection } from "../../stores/app";
 import type { DataLocation, MovePlan, SystemInfo } from "../../types";
+import { MoveComputer } from "./MoveComputer";
 
 /**
  * Settings → Storage: how much Wisp uses and on what, where it keeps it
@@ -25,6 +26,8 @@ export function StoragePage() {
       .then((l) => {
         setLoc(l);
         if (l.justMoved) toast(`Your data is now in ${l.path}`, "info");
+        if (l.justImported) toast("Your backup was imported.", "info");
+        if (l.importError) toast(`The backup wasn’t imported: ${l.importError}`);
       })
       .catch((e) => toast(errorMessage(e)));
     ipc.systemInfo().then(setSystem).catch(() => {});
@@ -207,6 +210,8 @@ export function StoragePage() {
           )}
         </div>
       </section>
+
+      <MoveComputer />
 
       {system && (
         <section>

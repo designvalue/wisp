@@ -139,7 +139,9 @@ impl Db {
             if old.starts_with(recordings_dir) {
                 continue;
             }
-            let Some(name) = old.file_name() else { continue };
+            // The path may come from another system (a restored backup), so
+            // split on both kinds of separator.
+            let Some(name) = path.rsplit(['/', '\\']).next().filter(|n| !n.is_empty() && *n != "..") else { continue };
             let new = recordings_dir.join(name);
             if new.exists() {
                 tx.execute("UPDATE recordings SET path = ?2 WHERE id = ?1", params![id, new.to_string_lossy()])?;

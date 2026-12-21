@@ -1,8 +1,11 @@
 [package]
 name = "wisp"
 version = "0.8.0"
-description = "Wisp — open-source, local-first meeting intelligence"
+description = "Wisp — open-source, local-first meeting intelligence. Built by Design Value (designvalue.co)."
 license = "Apache-2.0"
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
 edition = "2021"
 rust-version = "1.94.1"
 
@@ -19,6 +22,9 @@ resolver = "2"
 version = "0.8.0"
 edition = "2021"
 license = "Apache-2.0"
+authors = ["Design Value (designvalue.co)"]
+homepage = "https://designvalue.co"
+repository = "https://github.com/designvalue/wisp"
 
 [dependencies]
 # The master key lives in the system keychain (MIT/Apache-2.0).
@@ -39,6 +45,8 @@ serde_json = "1.0.157"
 sysinfo = "0.36.1"
 tauri = { version = "2.11.6", features = ["tray-icon", "image-png", "macos-private-api"] }
 tauri-plugin-dialog = "2.7.3"
+# Backup files for moving to another computer (MIT).
+zip = { version = "9", default-features = false, features = ["deflate"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-global-shortcut = "2.3.2"
 thiserror = "2.0.21"
@@ -65,10 +73,13 @@ objc2-core-audio = { version = "0.3", default-features = false, features = ["std
 # Sign-in with the Mac's password or Touch ID (LocalAuthentication).
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSError", "NSURL", "NSData", "NSDictionary", "NSGeometry"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSError", "NSURL", "NSData", "NSDictionary", "NSGeometry", "NSArray"] }
 objc2-local-authentication = { version = "0.3", default-features = false, features = ["std", "block2", "LAContext", "LAError"] }
 # Call apps' own icons for Settings and the call prompt (already in the tree via tao).
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics", "NSRunningApplication", "libc"] }
+# Reads the call app's mute button through Accessibility, to follow its mute (only labels of mute controls are read).
+objc2-application-services = { version = "0.3.2", default-features = false, features = ["std", "libc", "HIServices", "AXUIElement", "AXError"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFString", "CFArray", "CFDictionary", "CFNumber"] }
 
 [build-dependencies]
 tauri-build = { version = "2.6.3", features = [] }

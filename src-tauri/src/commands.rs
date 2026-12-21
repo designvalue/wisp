@@ -130,6 +130,36 @@ pub fn resume_recording(app: AppHandle) -> AppResult<RecordingStatus> {
 }
 
 #[tauri::command]
+pub fn create_notes_meeting(app: AppHandle) -> AppResult<String> {
+    recording::create_notes_meeting(&app)
+}
+
+#[tauri::command]
+pub fn set_mic_muted(app: AppHandle, muted: bool) -> AppResult<RecordingStatus> {
+    recording::set_mic_muted(&app, muted)
+}
+
+/// Whether Wisp can follow call apps' mute buttons here, and may already.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CallMuteAccess {
+    pub supported: bool,
+    pub allowed: bool,
+}
+
+#[tauri::command]
+pub fn call_mute_access() -> CallMuteAccess {
+    CallMuteAccess { supported: cfg!(target_os = "macos"), allowed: crate::call_mute::trusted(false) }
+}
+
+/// Asks macOS for Accessibility access (it shows its own prompt once).
+#[tauri::command]
+pub fn allow_call_mute() -> CallMuteAccess {
+    let allowed = crate::call_mute::trusted(true);
+    CallMuteAccess { supported: cfg!(target_os = "macos"), allowed }
+}
+
+#[tauri::command]
 pub fn cancel_recording(app: AppHandle) -> AppResult<()> {
     recording::cancel(&app)
 }
@@ -168,6 +198,7 @@ pub fn open_privacy_settings(pane: String) -> AppResult<()> {
     let url = match pane.as_str() {
         "microphone" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
         "systemAudio" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+        "accessibility" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
         _ => return Err(crate::error::AppError::msg("unknown settings page")),
     };
     #[cfg(target_os = "windows")]
@@ -525,13 +556,6 @@ pub fn set_decision_status(app: AppHandle, state: State<'_, AppState>, id: Strin
     Ok(())
 }
 
-#[tauri::command]
-pub fn set_decision_text(app: AppHandle, state: State<'_, AppState>, id: String, text: String) -> AppResult<()> {
-    state.db()?.set_decision_text(&id, &text)?;
-    reindex(&app, &state, "decision", &id);
-    Ok(())
-}
-
 /// Notes Wisp AI wrote from the live transcript during the recording.
 #[tauri::command]
 pub fn live_notes(meeting_id: String) -> Option<crate::live_notes::LiveNotes> {
@@ -779,12 +803,6 @@ pub fn clear_memory(app: AppHandle, state: State<'_, AppState>) -> AppResult<usi
     drop(db);
     crate::memory::changed(&app);
     Ok(n)
-}
-
-/// Asks Wisp AI for memory suggestions from one meeting now.
-#[tauri::command]
-pub fn suggest_memories(app: AppHandle, meeting_id: String) -> AppResult<Job> {
-    crate::memory::enqueue(&app, &meeting_id, true)
 }
 
 #[tauri::command]
@@ -1263,4 +1281,47 @@ pub fn data_location_reset(app: AppHandle) -> AppResult<()> {
         return Err(AppError::msg("Wisp's data folder is available."));
     }
     crate::location::reset(&app)
+}
+
+// ---- moving to another computer ------------------------------------------
+
+#[tauri::command]
+pub fn backup_overview(app: AppHandle) -> AppResult<crate::backup::Overview> {
+    crate::backup::overview(&app)
+}
+
+#[tauri::command]
+pub async fn backup_export(app: AppHandle, password: String, include_models: bool) -> AppResult<crate::backup::ExportResult> {
+    crate::backup::export(app, password, include_models).await
+}
+
+#[tauri::command]
+pub fn backup_cancel() {
+    crate::backup::cancel()
+}
+
+#[tauri::command]
+pub async fn backup_choose(app: AppHandle) -> AppResult<Option<crate::backup::BackupFile>> {
+    crate::backup::choose(app).await
+}
+
+#[tauri::command]
+pub async fn backup_unlock(app: AppHandle, password: String) -> AppResult<crate::backup::Unlocked> {
+    crate::backup::unlock(app, password).await
+}
+
+#[tauri::command]
+pub async fn backup_import(app: AppHandle) -> AppResult<()> {
+    crate::backup::import(app).await
+}
+
+#[tauri::command]
+pub fn backup_discard(app: AppHandle) {
+    crate::backup::discard(&app)
+}
+
+/// The floating recording widget was clicked.
+#[tauri::command]
+pub fn widget_open(app: AppHandle) {
+    crate::widget::open_main(&app)
 }

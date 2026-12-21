@@ -17,7 +17,7 @@ import { blocksToMarkdown, markdownToBlocks } from "../../lib/blocks";
 import { Button, EmptyState, IconButton, Segmented } from "../../components/ui";
 import type { TranscriptMode } from "./TranslationControls";
 import { formatClock } from "../../lib/format";
-import { isIsoDate, summaryStageLabel, summaryToMarkdown } from "../../lib/summary";
+import { summaryStageLabel, summaryToMarkdown } from "../../lib/summary";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import { HandoffDialog } from "../cloud/HandoffDialog";
@@ -37,10 +37,11 @@ import type {
 } from "../../types";
 
 /**
- * Summary, decisions, suggested actions, topics, blockers, open questions and
+ * Summary, decisions, action items, topics, blockers, open questions and
  * follow-ups (FR-11), each linked to the transcript lines it comes from
- * (FR-11.08). AI actions are suggestions until confirmed (FR-12). Generated
- * content never touches the user's notes (FR-11.09).
+ * (FR-11.08). AI action items go straight to the to-do list; the user edits
+ * or removes them (ADR 0015). Generated content never touches the user's
+ * notes (FR-11.09).
  */
 export function SummaryView({
   detail,
@@ -118,7 +119,7 @@ export function SummaryView({
       : models?.find((m) => m.id === summary?.modelId)?.name ?? summary?.modelId;
   const runsOn = engine ?? cloud.route("summary");
   const segById = useMemo(() => new Map(transcript.map((s) => [s.id, s])), [transcript]);
-  const suggestions = actions.filter((a) => a.origin === "ai");
+  const aiActions = actions.filter((a) => a.origin === "ai");
   const translation = view?.translation ?? null;
   const translatedCount = translation ? Object.keys(translation.items).length : 0;
   const shown: TranscriptMode = translatedCount > 0 ? mode : "original";
@@ -366,13 +367,9 @@ export function SummaryView({
             />
           </div>
 
-          <Block
-            title="Action items"
-            hint="Suggested by Wisp AI. Confirm the real ones to add them to your Actions."
-            count={suggestions.length}
-          >
-            {suggestions.map((a) => (
-              <SuggestionRow
+          <Block title="Action items" count={aiActions.length}>
+            {aiActions.map((a) => (
+              <ActionItemRow
                 key={`${a.id}-${a.updatedAt}`}
                 a={a}
                 translated={shown !== "original" ? translation?.items[`action.${a.id}`] : undefined}
@@ -404,19 +401,16 @@ export function SummaryView({
             ))}
           </Block>
 
-          <Block
-            title="Action items"
-            hint="Suggested by Wisp AI. Confirm the real ones to add them to your Actions."
-            count={suggestions.length}
-          >
-            {suggestions.map((a) => (
-              <SuggestionRow
+          <Block title="Action items" count={aiActions.length}>
+            {aiActions.map((a) => (
+              <ActionItemRow
                 key={`${a.id}-${a.updatedAt}`}
                 a={a}
                 translated={shown !== "original" ? translation?.items[`action.${a.id}`] : undefined}
                 segById={segById}
                 onEvidence={onEvidence}
                 onChanged={onChanged}
+                showSource
               />
             ))}
           </Block>
@@ -642,8 +636,8 @@ function RedoDialog({
         )}
         <p className={clsx("mt-4 text-[13px]", edited ? "text-rec" : "text-ink-2")}>
           {edited
-            ? "Your edits to this summary are replaced by the new one. Confirmed actions and your notes are kept."
-            : "Suggestions you have not confirmed are replaced. Confirmed actions, your notes and your edits to actions are kept."}
+            ? "Your edits to this summary are replaced by the new one. Your to-dos and notes are kept."
+            : "New action items are added to your to-dos. To-dos you edited or removed stay that way, and your notes are kept."}
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
@@ -748,12 +742,15 @@ function DecisionRow({
   );
 }
 
-function SuggestionRow({
+/** An action item as a plain to-do: a tick and the task. The original view
+ * (with links to what was said) also shows where it came from. */
+function ActionItemRow({
   a,
   translated,
   segById,
   onEvidence,
   onChanged,
+  showSource,
 }: {
   a: ActionItem;
   /** Machine translation of the title, shown under it. */
@@ -761,6 +758,7 @@ function SuggestionRow({
   segById: Map<string, TranscriptSegment>;
   onEvidence: (id: string) => void;
   onChanged: () => void;
+  showSource?: boolean;
 }) {
   const toast = useApp((s) => s.toast);
   const act = async (fn: () => Promise<unknown>) => {
@@ -771,65 +769,33 @@ function SuggestionRow({
       toast(errorMessage(e));
     }
   };
-  const spokenDue = a.dueDate && !isIsoDate(a.dueDate) ? a.dueDate : null;
+  const done = a.status === "completed";
   return (
-    <li className="group">
-      <div className="flex items-start gap-3">
-        <button
-          onClick={() => !a.confirmed && act(() => ipc.updateAction(a.id, { confirmed: true }))}
-          disabled={a.confirmed}
-          aria-label={a.confirmed ? "In your actions" : "Confirm: add to your actions"}
-          title={a.confirmed ? "In your actions" : "Confirm: add to your actions"}
-          className={clsx(
-            "mt-[3px] inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors",
-            a.confirmed ? "border-ok bg-ok text-canvas" : "border-ink-3/60 text-transparent hover:border-ok hover:text-ok",
-          )}
-        >
-          <Check size={11} strokeWidth={3} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <input
-            defaultValue={a.title}
-            aria-label="Action title"
-            onBlur={(e) => e.target.value.trim() && e.target.value !== a.title && act(() => ipc.updateAction(a.id, { title: e.target.value }))}
-            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-            className={clsx("w-full bg-transparent text-[14.5px] leading-[1.65] focus:outline-none", a.status === "completed" && "text-ink-3 line-through")}
-          />
-          {translated && <div className="text-[13px] text-ink-2">{translated}</div>}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-3">
-            <label className="flex items-center gap-1">
-              Owner
-              <input
-                defaultValue={a.owner ?? ""}
-                placeholder="not said"
-                aria-label="Owner"
-                onBlur={(e) => e.target.value !== (a.owner ?? "") && act(() => ipc.updateAction(a.id, { owner: e.target.value || null }))}
-                className="w-28 bg-transparent text-ink-2 placeholder:text-ink-3 focus:outline-none"
-              />
-            </label>
-            <span>
-              Due{" "}
-              {spokenDue ? (
-                <span className="text-ink-2" title="As said in the meeting">
-                  “{spokenDue}”
-                </span>
-              ) : a.dueDate ? (
-                <span className="text-ink-2">{a.dueDate}</span>
-              ) : (
-                "not said"
-              )}
-            </span>
+    <li className="flex items-start gap-3">
+      <button
+        onClick={() => act(() => ipc.updateAction(a.id, { status: done ? "open" : "completed" }))}
+        aria-label={done ? "Mark as not done" : "Mark as done"}
+        title={done ? "Mark as not done" : "Mark as done"}
+        className={clsx(
+          "mt-[5px] inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors",
+          done ? "border-ok bg-ok text-canvas" : "border-ink-3/60 text-transparent hover:border-ok hover:text-ok",
+        )}
+      >
+        <Check size={11} strokeWidth={3} />
+      </button>
+      <div className="min-w-0 flex-1">
+        <input
+          defaultValue={a.title}
+          aria-label="To-do"
+          onBlur={(e) => e.target.value.trim() && e.target.value !== a.title && act(() => ipc.updateAction(a.id, { title: e.target.value }))}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          className={clsx("w-full bg-transparent text-[14.5px] leading-[1.75] focus:outline-none", done && "text-ink-3 line-through")}
+        />
+        {translated && <div className="text-[13px] text-ink-2">{translated}</div>}
+        {showSource && (
+          <div className="text-[12px] text-ink-3">
             <Evidence ids={a.sourceSegmentIds} segById={segById} onEvidence={onEvidence} />
           </div>
-        </div>
-        {!a.confirmed && (
-          <IconButton
-            label="Dismiss suggestion"
-            className="h-6 w-6 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-            onClick={() => act(() => ipc.deleteAction(a.id))}
-          >
-            <X size={14} />
-          </IconButton>
         )}
       </div>
     </li>

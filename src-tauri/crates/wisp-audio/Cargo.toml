@@ -3,6 +3,8 @@ name = "wisp-audio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+homepage.workspace = true
 
 [dependencies]
 cpal = "0.18.2"
@@ -11,3 +13,13 @@ wisp-crypto = { path = "../wisp-crypto" }
 serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2.0.21"
 tracing = "0.1.45"
+# WebRTC echo canceller (AEC3), pure Rust, BSD-3-Clause: removes the call's echo from the microphone track.
+sonora = { version = "0.3.0", default-features = false }
+
+# Reads each device's transport type, to tell virtual devices from microphones.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
+objc2-core-foundation = { version = "0.3.1", default-features = false, features = ["std", "CFString"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

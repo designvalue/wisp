@@ -29,6 +29,13 @@ pub const POINTER: &str = "data-location.json";
 const LOCK: &str = ".lock";
 /// The folder Wisp creates inside a chosen folder that isn't empty.
 const SUBFOLDER: &str = "Wisp";
+/// A backup being restored (see `backup.rs`): the data, already locked
+/// with this computer's key, waiting for the next start.
+pub const IMPORT_DIR: &str = ".import";
+/// The data a restored backup replaced, deleted once the new data opened.
+const REPLACED_DIR: &str = ".replaced";
+/// Scratch space while a backup is written.
+pub const BACKUP_TMP: &str = ".backup-tmp";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +59,16 @@ struct Pointer {
     /// The last move worked (shown once in Settings).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     moved: bool,
+    /// A restored backup is ready in `IMPORT_DIR`; it replaces the data at
+    /// the next start.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    import_ready: bool,
+    /// The last start restored a backup (shown once in Settings).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    imported: bool,
+    /// Why the last restore didn't happen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    import_error: Option<String>,
 }
 
 fn read_pointer(default: &Path) -> Pointer {
@@ -109,7 +126,80 @@ pub fn prepare(default: &Path) -> Result<PathBuf, String> {
             dir.display()
         ));
     }
+    if std::mem::take(&mut p.import_ready) {
+        match apply_import(&dir) {
+            Ok(()) => {
+                tracing::info!("backup restored");
+                p.imported = true;
+                p.import_error = None;
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "backup not restored");
+                p.import_error = Some(e);
+            }
+        }
+        write_pointer(default, &p).map_err(|e| format!("Wisp couldn't save where your data is ({e})."))?;
+    }
+    // Leftovers of a restore that was started but not finished, or of a backup.
+    for stale in [IMPORT_DIR, BACKUP_TMP] {
+        let _ = fs::remove_dir_all(dir.join(stale));
+    }
     Ok(dir)
+}
+
+/// The parts of the data a restored backup replaces.
+const DATA_PARTS: [&str; 4] = ["wisp.db", "wisp.db-wal", "wisp.db-shm", "recordings"];
+
+/// Swaps in a restored backup from `IMPORT_DIR`: the current data goes to
+/// `REPLACED_DIR` (deleted by `finish` once the new database opened), the
+/// restored data takes its place, and models it brought are added. If any
+/// step fails, the current data is put back.
+pub(crate) fn apply_import(dir: &Path) -> Result<(), String> {
+    let staged = dir.join(IMPORT_DIR);
+    if !staged.join("wisp.db").is_file() {
+        return Err("The backup wasn't fully restored. Import it again.".into());
+    }
+    let old = dir.join(REPLACED_DIR);
+    let _ = fs::remove_dir_all(&old);
+    fs::create_dir_all(&old).map_err(|e| format!("Wisp couldn't restore the backup ({e})."))?;
+    let mut moved_aside = Vec::new();
+    let mut moved_in = Vec::new();
+    let result = (|| -> std::io::Result<()> {
+        for name in DATA_PARTS {
+            if dir.join(name).exists() {
+                fs::rename(dir.join(name), old.join(name))?;
+                moved_aside.push(name);
+            }
+        }
+        for name in DATA_PARTS {
+            if staged.join(name).exists() {
+                fs::rename(staged.join(name), dir.join(name))?;
+                moved_in.push(name);
+            }
+        }
+        Ok(())
+    })();
+    if let Err(e) = result {
+        for name in moved_in {
+            let _ = fs::rename(dir.join(name), staged.join(name));
+        }
+        for name in moved_aside {
+            let _ = fs::rename(old.join(name), dir.join(name));
+        }
+        return Err(format!("Wisp couldn't restore the backup ({e}). Your meetings here weren't changed."));
+    }
+    // Models the backup brought, unless this computer has them already.
+    if let Ok(models) = fs::read_dir(staged.join("models")) {
+        let _ = fs::create_dir_all(dir.join("models"));
+        for e in models.flatten() {
+            let to = dir.join("models").join(e.file_name());
+            if !to.exists() {
+                let _ = fs::rename(e.path(), to);
+            }
+        }
+    }
+    let _ = fs::remove_dir_all(&staged);
+    Ok(())
 }
 
 /// After the database opened: point recordings at this folder (after a
@@ -124,6 +214,8 @@ pub fn finish(default: &Path, data_dir: &Path, db: &wisp_storage::Db) {
             return;
         }
     }
+    // A restored backup opened: the data it replaced can go.
+    let _ = fs::remove_dir_all(data_dir.join(REPLACED_DIR));
     let mut p = read_pointer(default);
     let Some(from) = p.moved_from.clone() else { return };
     for name in &p.copied {
@@ -147,7 +239,8 @@ fn entries(dir: &Path) -> std::io::Result<Vec<String>> {
     let mut names = Vec::new();
     for e in fs::read_dir(dir)? {
         let name = e?.file_name().to_string_lossy().into_owned();
-        if name != POINTER && name != LOCK && !name.starts_with(&format!("{POINTER}.")) {
+        let scratch = [IMPORT_DIR, REPLACED_DIR, BACKUP_TMP].contains(&name.as_str());
+        if name != POINTER && name != LOCK && !scratch && !name.starts_with(&format!("{POINTER}.")) {
             names.push(name);
         }
     }
@@ -283,6 +376,10 @@ pub struct DataLocation {
     pub last_error: Option<String>,
     /// The last restart moved the data (shown once).
     pub just_moved: bool,
+    /// The last restart restored a backup (shown once).
+    pub just_imported: bool,
+    /// Why the last restore didn't happen.
+    pub import_error: Option<String>,
 }
 
 /// A folder the user picked, checked and waiting for "Move" / "Use".
@@ -312,7 +409,9 @@ pub fn status(app: &AppHandle) -> AppResult<DataLocation> {
     let state = app.state::<AppState>();
     let dir = state.data_dir.clone();
     let just_moved = std::mem::take(&mut p.moved);
-    if just_moved {
+    let just_imported = std::mem::take(&mut p.imported);
+    let import_error = p.import_error.take();
+    if just_moved || just_imported || import_error.is_some() {
         let _ = write_pointer(&default, &p);
     }
     Ok(DataLocation {
@@ -326,6 +425,8 @@ pub fn status(app: &AppHandle) -> AppResult<DataLocation> {
         free_bytes: crate::storage_guard::free_bytes(&dir),
         last_error: p.last_error,
         just_moved,
+        just_imported,
+        import_error,
     })
 }
 
@@ -404,6 +505,17 @@ pub fn apply(app: &AppHandle) -> AppResult<()> {
     write_pointer(&default, &p).map_err(|e| AppError::msg(format!("Wisp couldn't save the new location ({e}).")))?;
     let _ = state.db().map(|db| db.log_privacy_event(if existing { "data_location_switched" } else { "data_location_move" }, None, None));
     tracing::info!(to = %target.display(), existing, "restarting to change the data location");
+    app.restart()
+}
+
+/// A restored backup is ready in `IMPORT_DIR`: swap it in and restart.
+pub fn restart_into_import(app: &AppHandle) -> AppResult<()> {
+    let default = default_dir(app)?;
+    let mut p = read_pointer(&default);
+    p.import_ready = true;
+    p.import_error = None;
+    write_pointer(&default, &p).map_err(|e| AppError::msg(format!("Wisp couldn't save the restore ({e}).")))?;
+    tracing::info!("restarting to restore a backup");
     app.restart()
 }
 

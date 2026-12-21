@@ -1,3 +1,4 @@
+import { FollowMuteRow } from "../audio/FollowMute";
 import { useEffect, useState } from "react";
 import { Section, Segmented, SettingRow, Switch } from "../../components/ui";
 import { errorMessage, ipc } from "../../services/ipc";
@@ -28,6 +29,9 @@ export function SettingsPage() {
   const section = useSettingsSection();
   const [retention, setRetention] = useState<number | null>(null);
   const [keepAudio, setKeepAudio] = useState(true);
+  const [reduceNoise, setReduceNoise] = useState(true);
+  const [followMute, setFollowMute] = useState(true);
+  const [widget, setWidget] = useState(true);
   const [system, setSystem] = useState<SystemInfo | null>(null);
   const [settings, setSettings] = useState<Settings>({});
   useEffect(() => {
@@ -35,6 +39,9 @@ export function SettingsPage() {
       .then(([s, sys]) => {
         setRetention((s["audio.retentionDays"] as number | undefined) ?? null);
         setKeepAudio((s["audio.keepAfterTranscript"] as boolean | undefined) ?? true);
+        setReduceNoise((s["audio.reduceNoise"] as boolean | undefined) ?? true);
+        setFollowMute((s["audio.followCallMute"] as boolean | undefined) ?? true);
+        setWidget((s["audio.floatingWidget"] as boolean | undefined) ?? true);
         setSystem(sys);
         setSettings(s);
       })
@@ -65,6 +72,39 @@ export function SettingsPage() {
           <DetectionSettings settings={settings}>
             <Section plain title="Audio" description="Recorded only when you record a meeting, and kept on this computer.">
               <AudioSetup />
+            </Section>
+            <Section title="Your sound">
+              <FollowMuteRow initial={followMute} />
+              <SettingRow
+                htmlFor="reduce-noise"
+                title="Remove background noise"
+                hint="When a recording stops, steady sounds like fans, air conditioning and traffic are lowered in your track. People talking nearby are voices, so they may still be heard."
+              >
+                <Switch
+                  id="reduce-noise"
+                  checked={reduceNoise}
+                  onChange={(v) => {
+                    setReduceNoise(v);
+                    save("audio.reduceNoise", v);
+                  }}
+                />
+              </SettingRow>
+            </Section>
+            <Section title="While recording">
+              <SettingRow
+                htmlFor="floating-widget"
+                title="Show a floating recording widget"
+                hint="When you minimise or close Wisp while it records, a small widget stays on screen with the sound levels. Click it to open Wisp, or drag it anywhere."
+              >
+                <Switch
+                  id="floating-widget"
+                  checked={widget}
+                  onChange={(v) => {
+                    setWidget(v);
+                    save("audio.floatingWidget", v);
+                  }}
+                />
+              </SettingRow>
             </Section>
             <Section title="Keeping recordings" description="Transcripts and notes are always kept. Deleted audio can’t be played again.">
               <SettingRow title="Keep recordings for">

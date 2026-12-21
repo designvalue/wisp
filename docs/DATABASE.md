@@ -20,7 +20,7 @@ Forward-only, tracked in `PRAGMA user_version`
 (`crates/wisp-storage/src/migrations.rs`). Append a new SQL string to
 `MIGRATIONS`; never edit one that has shipped. Each runs in a transaction.
 
-## Entities (schema v14)
+## Entities (schema v16)
 
 | Table | Purpose |
 |---|---|
@@ -72,7 +72,15 @@ keyword rows, passages and vectors; deleting Wisp Search clears all vectors. v12
 adds `speakers.voice`, `speakers.recognized` and `voices`. A recognised name doesn't count as the user's change
 when deciding whether re-transcribing would lose edits; typing a name clears `recognized`. v13
 (`migration_013.sql`) adds `meetings.audio_choice` ('keep' / 'delete', NULL until the user answers the
-"keep the recording?" question shown once a transcript is ready).
+"keep the recording?" question shown once a transcript is ready). v15 (`migration_015.sql`) adds
+`speakers.name_source` ('voice' or 'call' when Wisp set the name), `call_people` (who the call app showed in
+the call, not you) and `call_talking` (when it showed each of them talking, in recording time). After
+transcription these name the call's unnamed speakers only where one name covers most of a speaker's lines
+(`wisp_storage::callnames::assign`), or the only other person when the call has one voice. Deleting a meeting
+removes them.
+v16 (`migration_016.sql`) makes Wisp AI's action items to-dos at once (ADR 0015): waiting items become
+`confirmed = 1`, and `removed_actions` keeps the titles of AI to-dos the user removed, per meeting, so making
+the summary again doesn't add them back.
 
 ## Rules
 

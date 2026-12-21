@@ -662,5 +662,102 @@ pub fn seal_wav_file(src: &Path, dst: &Path, key: &Key) -> io::Result<u64> {
     result
 }
 
+// ---------------------------------------------------------------------------
+// Moving data to another computer
+// ---------------------------------------------------------------------------
+
+/// Copies a sealed recording, opening it with `from` and sealing it again
+/// with `to` (a backup restored on another computer, which has its own key).
+/// Returns the plaintext bytes copied.
+pub fn reseal(src: &Path, from: &Key, dst: &Path, to: &Key) -> io::Result<u64> {
+    let mut r = SealedReader::open(src, from)?;
+    let mut w = SealedWriter::create(dst, to, r.format())?;
+    let mut buf = vec![0u8; CHUNK_SIZE];
+    loop {
+        let n = r.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        w.write_all(&buf[..n])?;
+    }
+    let copied = w.plaintext_len();
+    w.finish()?.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+    Ok(copied)
+}
+
+/// Argon2id settings for a password-locked key: 64 MiB, 3 passes.
+const PW_MEMORY_KIB: u32 = 64 * 1024;
+const PW_PASSES: u32 = 3;
+const PW_LANES: u32 = 1;
+const PW_PREFIX: &str = "wisp-key-v1";
+
+/// Why a password-locked key couldn't be opened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PasswordError {
+    /// The text isn't a locked key (or its settings are out of range).
+    Damaged,
+    /// The password doesn't open it.
+    WrongPassword,
+}
+
+fn password_cipher(password: &str, salt: &[u8], m: u32, t: u32, p: u32) -> Option<ChaCha20Poly1305> {
+    let params = argon2::Params::new(m, t, p, Some(32)).ok()?;
+    let a = argon2::Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params);
+    let mut k = zeroize::Zeroizing::new([0u8; 32]);
+    a.hash_password_into(password.as_bytes(), salt, k.as_mut()).ok()?;
+    Some(ChaCha20Poly1305::new(chacha20poly1305::Key::from_slice(k.as_ref())))
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn unhex(s: &str) -> Option<Vec<u8>> {
+    if !s.len().is_multiple_of(2) || !s.is_ascii() {
+        return None;
+    }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+}
+
+/// Locks `key` with a password (Argon2id, then ChaCha20-Poly1305), as one
+/// line of text: `wisp-key-v1$m$t$p$salt$nonce$sealed`.
+pub fn lock_with_password(key: &Key, password: &str) -> io::Result<String> {
+    let mut salt = [0u8; 16];
+    let mut n = [0u8; 12];
+    getrandom::fill(&mut salt).and_then(|_| getrandom::fill(&mut n)).map_err(|e| io::Error::other(format!("no secure random numbers: {e}")))?;
+    let cipher = password_cipher(password, &salt, PW_MEMORY_KIB, PW_PASSES, PW_LANES).ok_or_else(|| io::Error::other("password key failed"))?;
+    let mut sealed = key.0.to_vec();
+    cipher
+        .encrypt_in_place(Nonce::from_slice(&n), PW_PREFIX.as_bytes(), &mut sealed)
+        .map_err(|_| io::Error::other("sealing the key failed"))?;
+    Ok(format!("{PW_PREFIX}${PW_MEMORY_KIB}${PW_PASSES}${PW_LANES}${}${}${}", hex(&salt), hex(&n), hex(&sealed)))
+}
+
+/// Opens a key locked by [`lock_with_password`].
+pub fn unlock_with_password(text: &str, password: &str) -> Result<Key, PasswordError> {
+    let parts: Vec<&str> = text.trim().split('$').collect();
+    let [prefix, m, t, p, salt, n, sealed] = parts[..] else { return Err(PasswordError::Damaged) };
+    if prefix != PW_PREFIX {
+        return Err(PasswordError::Damaged);
+    }
+    let num = |s: &str| s.parse::<u32>().map_err(|_| PasswordError::Damaged);
+    let (m, t, p) = (num(m)?, num(t)?, num(p)?);
+    // A file from elsewhere can't ask for absurd work or memory.
+    if !(8 * 1024..=1024 * 1024).contains(&m) || !(1..=10).contains(&t) || !(1..=8).contains(&p) {
+        return Err(PasswordError::Damaged);
+    }
+    let salt = unhex(salt).filter(|s| s.len() == 16).ok_or(PasswordError::Damaged)?;
+    let n = unhex(n).filter(|s| s.len() == 12).ok_or(PasswordError::Damaged)?;
+    let mut sealed = unhex(sealed).filter(|s| s.len() == 32 + TAG_LEN).ok_or(PasswordError::Damaged)?;
+    let cipher = password_cipher(password, &salt, m, t, p).ok_or(PasswordError::Damaged)?;
+    cipher
+        .decrypt_in_place(Nonce::from_slice(&n), PW_PREFIX.as_bytes(), &mut sealed)
+        .map_err(|_| PasswordError::WrongPassword)?;
+    let mut k = [0u8; 32];
+    k.copy_from_slice(&sealed);
+    sealed.zeroize();
+    Ok(Key(k))
+}
+
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-call-mute-access"
+description = "Enables the call_mute_access command without any pre-configured scope."
+commands.allow = ["call_mute_access"]
+
+[[permission]]
+identifier = "deny-call-mute-access"
+description = "Denies the call_mute_access command without any pre-configured scope."
+commands.deny = ["call_mute_access"]

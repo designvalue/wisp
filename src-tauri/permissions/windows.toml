@@ -6,6 +6,14 @@ identifier = "main-window"
 description = "The main window: every Wisp command"
 permissions = [
   "allow-list-meetings",
+  "allow-widget-open",
+  "allow-backup-overview",
+  "allow-backup-export",
+  "allow-backup-cancel",
+  "allow-backup-choose",
+  "allow-backup-unlock",
+  "allow-backup-import",
+  "allow-backup-discard",
   "allow-get-meeting",
   "allow-update-meeting",
   "allow-delete-meeting",
@@ -14,6 +22,10 @@ permissions = [
   "allow-stop-recording",
   "allow-pause-recording",
   "allow-resume-recording",
+  "allow-set-mic-muted",
+  "allow-create-notes-meeting",
+  "allow-call-mute-access",
+  "allow-allow-call-mute",
   "allow-cancel-recording",
   "allow-recording-status",
   "allow-list-input-devices",
@@ -47,7 +59,6 @@ permissions = [
   "allow-cancel-summary",
   "allow-set-decision-status",
   "allow-delete-decision",
-  "allow-set-decision-text",
   "allow-edit-summary",
   "allow-live-notes",
   "allow-ai-info",
@@ -112,7 +123,6 @@ permissions = [
   "allow-update-memory",
   "allow-delete-memory",
   "allow-clear-memory",
-  "allow-suggest-memories",
   "allow-known-people",
   "allow-prepare-brief",
   "allow-encryption-status",
@@ -139,3 +149,8 @@ permissions = [
 identifier = "detect-window"
 description = "The small 'Record this call?' window: read the detection state and answer it"
 permissions = ["allow-detection-status", "allow-answer-detection", "allow-call-app-icons"]
+
+[[set]]
+identifier = "widget-window"
+description = "The floating recording widget: open Wisp's window"
+permissions = ["allow-widget-open", "allow-recording-status"]

@@ -4,7 +4,7 @@ import { Button, Section, SettingRow, StatusStrip, Switch } from "../../componen
 import { LANGUAGE_HINTS } from "../../lib/transcript";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
-import type { Settings } from "../../types";
+import type { CallMuteAccess, Settings } from "../../types";
 import { useModels } from "./useModels";
 
 /** Live transcription defaults on where there is memory to spare (mirrors transcription.rs). */
@@ -21,12 +21,32 @@ export function TranscriptionSettings({ settings, totalMemory }: { settings: Set
   const [auto, setAuto] = useState(true);
   const [live, setLive] = useState(false);
   const [speakers, setSpeakers] = useState(true);
+  const [callNames, setCallNames] = useState(true);
+  const [access, setAccess] = useState<CallMuteAccess | null>(null);
+
+  useEffect(() => {
+    const check = () => ipc.callMuteAccess().then(setAccess).catch(() => {});
+    check();
+    // Picks up the permission after it's given in System Settings.
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, []);
+  const allow = async () => {
+    try {
+      const a = await ipc.allowCallMute();
+      setAccess(a);
+      if (!a.allowed) await ipc.openPrivacySettings("accessibility");
+    } catch (e) {
+      toast(errorMessage(e));
+    }
+  };
 
   useEffect(() => {
     setLanguage((settings["transcription.language"] as string) ?? "auto");
     setAuto((settings["transcription.auto"] as boolean | undefined) ?? true);
     setLive((settings["transcription.live"] as boolean | undefined) ?? liveDefault(totalMemory));
     setSpeakers((settings["transcription.speakers"] as boolean | undefined) ?? true);
+    setCallNames((settings["transcripts.callNames"] as boolean | undefined) ?? true);
   }, [settings, totalMemory]);
 
   const save = (key: string, value: unknown) => ipc.setSetting(key, value).catch((e) => toast(errorMessage(e)));
@@ -113,6 +133,34 @@ export function TranscriptionSettings({ settings, totalMemory }: { settings: Set
             }}
           />
         </SettingRow>
+        {access?.supported && (
+          <SettingRow
+            htmlFor="tx-call-names"
+            title="Names from the call app"
+            hint={
+              callNames && !access.allowed ? (
+                <>
+                  Needs permission to read who Teams, Zoom or another call app shows in the call. Turn on Wisp in System
+                  Settings → Privacy & Security → Accessibility.{" "}
+                  <Button size="sm" variant="primary" className="ml-1 mt-1" onClick={allow}>
+                    Allow
+                  </Button>
+                </>
+              ) : (
+                "Names the people on the call from who the call app showed talking. Wisp reads only names, not messages, and keeps them on this computer."
+              )
+            }
+          >
+            <Switch
+              id="tx-call-names"
+              checked={callNames}
+              onChange={(v) => {
+                setCallNames(v);
+                save("transcripts.callNames", v);
+              }}
+            />
+          </SettingRow>
+        )}
         <SettingRow htmlFor="tx-live" title="Show it during the meeting" hint="A rough draft while you talk; the final one is made when you stop. Uses more battery.">
           <Switch
             id="tx-live"

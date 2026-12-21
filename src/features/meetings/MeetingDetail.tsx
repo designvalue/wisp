@@ -26,7 +26,7 @@ import { formatDuration, timeLabel } from "../../lib/format";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { McpInfo, MeetingDetail } from "../../types";
-import { ActionRow, AddAction } from "../actions/ActionList";
+import { MeetingTodos } from "../actions/ActionsPage";
 import { ExportDialog } from "./ExportDialog";
 import { MeetingAudio } from "./MeetingAudio";
 import { SummaryView } from "./SummaryView";
@@ -120,7 +120,7 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
       id: "actions",
       label: "Actions",
       icon: <ListChecks size={14} />,
-      count: actions.filter((a) => a.confirmed && a.status !== "completed" && a.status !== "cancelled").length,
+      count: actions.filter((a) => a.status !== "completed" && a.status !== "cancelled").length,
     },
   ];
   const canAsk = detail.transcript.length > 0 && !isLive;
@@ -259,27 +259,7 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
             )}
             {tab === "notes" && <NotesEditor meetingId={id} initial={detail.notes.bodyMd} />}
             {tab === "transcript" && <TranscriptView detail={detail} audio={audioRef} live={isLive} focus={focus} />}
-            {tab === "actions" && (
-              <div>
-                <AddAction meetingId={id} onAdded={load} />
-                {actions.some((a) => !a.confirmed) && (
-                  <p className="mt-4 text-[12.5px] text-ink-3">
-                    Wisp AI suggested {actions.filter((a) => !a.confirmed).length} more. Review them in the{" "}
-                    <button className="text-accent hover:underline" onClick={() => setTab("summary")}>
-                      Summary
-                    </button>
-                    .
-                  </p>
-                )}
-                {actions.some((a) => a.confirmed) && (
-                  <ul className="mt-4 divide-y divide-line">
-                    {actions.filter((a) => a.confirmed).map((a) => (
-                      <ActionRow key={`${a.id}-${a.updatedAt}`} action={a} onChanged={load} />
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
+            {tab === "actions" && <MeetingTodos meetingId={id} actions={actions} onChanged={load} />}
           </div>
         </div>
       </div>

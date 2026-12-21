@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { FileUp, Library, Loader2, Search, Star } from "lucide-react";
+import { Library, Loader2, Search, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState, StatusBadge } from "../../components/ui";
 import { formatDuration, groupByDay, timeLabel } from "../../lib/format";
@@ -7,7 +7,6 @@ import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import { ALL_SPACES, inSpace, spaceName } from "../../lib/spaces";
 import type { Meeting } from "../../types";
-import { ImportDialog } from "./ImportDialog";
 import { MeetingDetailView } from "./MeetingDetail";
 
 export function MeetingsPage({ meetingId, tab, lineId }: { meetingId?: string; tab?: "summary" | "notes" | "transcript" | "actions"; lineId?: string }) {
@@ -20,7 +19,6 @@ function MeetingList() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [items, setItems] = useState<Meeting[]>([]);
-  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,15 +58,7 @@ function MeetingList() {
     <div className="mx-auto max-w-3xl px-8 pb-10 pt-2">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[30px] leading-tight tracking-tight">Meetings</h1>
-        <button
-          onClick={() => setImporting(true)}
-          title="Bring in a transcript from Zoom, Teams, Meet or another app"
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
-        >
-          <FileUp size={14} /> Import transcript
-        </button>
       </div>
-      {importing && <ImportDialog onClose={() => setImporting(false)} />}
       <p className="mt-1 text-[13px] text-ink-3">
         {currentSpace === ALL_SPACES ? "Every space" : `In ${spaceName(currentSpace, spaces)}. Pick another space in the sidebar.`}
       </p>

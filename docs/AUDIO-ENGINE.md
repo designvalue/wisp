@@ -33,5 +33,5 @@ from "MacBook Pro Speakers" via process tap.
 | Item | PRD | Notes |
 |---|---|---|
 | Verify Windows / Linux call capture | FR-03.02 | Same code path, needs hardware runs |
-| Noise suppression / AEC | FR-03.08/09 | RNNoise (BSD-3), WebRTC AEC3; echo is already removed from transcripts (ADR 0003) |
+| Noise suppression / AEC | FR-03.08/09 | AEC: WebRTC AEC3 (`sonora`, BSD-3) runs on the finished microphone track with the call track as reference (`wisp-audio/src/echo.rs`); transcripts also drop echo lines (ADR 0003). Noise suppression: not yet |
 | Compression | FR-03.13 | Opus for retained audio |

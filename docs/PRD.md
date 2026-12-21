@@ -296,7 +296,7 @@ Acceptance: Distinguish suggestions from decisions; leave missing owners and dea
 | FR-12.11 | Local reminders | P1 |
 | FR-12.12 | External task export | P2 |
 
-Acceptance: AI actions are suggestions until confirmed. Statuses: open, in progress, completed, blocked, cancelled.
+Acceptance: AI action items are added to the to-do list directly, each with transcript evidence; the user edits or removes them, and a removed item is not added back when the summary is made again (changed December 2026, ADR 0015). Statuses: open, in progress, completed, blocked, cancelled.
 
 
 ### FR-13 — Notes editor

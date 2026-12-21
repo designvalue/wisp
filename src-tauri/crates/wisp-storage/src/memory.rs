@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{new_id, now, Db, Result, StorageError};
 
-pub const MEMORY_KINDS: &[&str] = &["person", "project", "topic", "term", "preference"];
+pub const MEMORY_KINDS: &[&str] = &["person", "organization", "project", "topic", "term", "preference"];
 const STATUSES: &[&str] = &["suggested", "active", "disabled", "dismissed"];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

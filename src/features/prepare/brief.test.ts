@@ -15,7 +15,7 @@ const brief: PrepBrief = {
       dueDate: null,
       status: "open",
       origin: "ai",
-      confirmed: false,
+      confirmed: true,
       sourceSegmentIds: [],
       createdAt: "",
       updatedAt: "",
@@ -37,7 +37,7 @@ describe("preparation brief as Markdown", () => {
   it("keeps what is unknown or unconfirmed visible", () => {
     const md = toMarkdown(brief);
     expect(md).toContain("# Brief: Mobile launch");
-    expect(md).toContain("- Send screenshots · no owner given · suggested, not confirmed");
+    expect(md).toContain("- Send screenshots · no owner given");
     expect(md).toContain("- Ship iOS first (proposed) (Launch sync)");
     expect(md).toContain("## Sources\n\n1. Launch sync: iOS passed review.");
     expect(md).not.toContain("What Wisp remembers");

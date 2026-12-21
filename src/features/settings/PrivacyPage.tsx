@@ -4,7 +4,6 @@ import { Button, PageHero, Section } from "../../components/ui";
 import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { EncryptionStatus } from "../../types";
-import { SignInSetting } from "../signin/SignInSetting";
 import { VoiceSettings } from "./VoiceSettings";
 
 const PROMISES: { icon: React.ReactNode; title: string; text: string }[] = [
@@ -30,7 +29,7 @@ const PROMISES: { icon: React.ReactNode; title: string; text: string }[] = [
   },
 ];
 
-/** Settings → Privacy: what Wisp promises, the lock, encryption and the recovery key, and voices. */
+/** Settings → Privacy: what Wisp promises, encryption and the recovery key, and voices. */
 export function PrivacyPage() {
   const [encryption, setEncryption] = useState<EncryptionStatus | null>(null);
   useEffect(() => {
@@ -64,10 +63,6 @@ export function PrivacyPage() {
             : `Encrypting your data… ${encryption.recordingsPlain} earlier recording${encryption.recordingsPlain === 1 ? " is" : "s are"} still to do.`
           : "Wisp keeps everything on this computer, encrypted."}
       </PageHero>
-
-      <Section title="Lock Wisp">
-        <SignInSetting />
-      </Section>
 
       {encryption && <Encryption status={encryption} />}
 

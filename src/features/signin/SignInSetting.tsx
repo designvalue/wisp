@@ -5,7 +5,7 @@ import { errorMessage, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { AppLockStatus } from "../../types";
 
-/** The "Ask for your password when Wisp opens" switch (Settings → Privacy). */
+/** The "Sign in when Wisp opens" switch (Settings → General). */
 export function SignInSetting() {
   const toast = useApp((s) => s.toast);
   const [status, setStatus] = useState<AppLockStatus | null>(null);
@@ -30,19 +30,19 @@ export function SignInSetting() {
   };
 
   return (
-    <div>
-      <SettingRow
+    <SettingRow
         htmlFor="require-login"
         icon={<Fingerprint size={17} />}
         title="Sign in when Wisp opens"
         hint={
           status.available
-            ? `Asks for ${status.method} each time Wisp opens. Recording still works from the menu bar and the shortcut.`
+            ? status.enabled
+              ? `On: Wisp asks for ${status.method} each time it opens. Recording still works from the menu bar and the shortcut.`
+              : `Off: Wisp opens without asking. Turn on to ask for ${status.method} first.`
             : "Not available on this computer yet."
         }
       >
         <Switch id="require-login" checked={status.enabled} disabled={busy || !status.available} onChange={change} />
-      </SettingRow>
-    </div>
+    </SettingRow>
   );
 }

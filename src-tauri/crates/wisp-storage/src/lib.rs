@@ -17,6 +17,7 @@ pub mod encryption;
 mod semantic;
 mod spaces;
 pub mod voices;
+pub mod callnames;
 pub use calendar::CalendarEvent;
 pub use spaces::{Space, MY_SPACE};
 pub use memory::{MemoryEntry, MemoryPatch, MemorySource, MemorySuggestion, NewMemory, MEMORY_KINDS};
@@ -71,11 +72,9 @@ pub struct Meeting {
     pub space_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
-    /// Open (not completed/cancelled) actions the user has: their own and
-    /// confirmed suggestions. Matches the global Actions list.
+    /// Open (not completed/cancelled) to-dos from this meeting: the user's
+    /// and Wisp AI's. Matches the global Actions list.
     pub open_actions: i64,
-    /// Open AI suggestions waiting for the user's review on the meeting.
-    pub suggested_actions: i64,
     /// Work Wisp is doing on it now or has queued: "transcribe", "summarize"
     /// or "translate" (the running one first). Background indexing doesn't count.
     pub working: Option<String>,
@@ -208,8 +207,11 @@ pub struct Speaker {
     pub display_name: Option<String>,
     pub channel: String,
     pub position: i64,
-    /// The name was set by Wisp from a remembered voice (ADR 0014), not typed.
+    /// The name was set by Wisp (a remembered voice, ADR 0014, or the call
+    /// app showing them talking), not typed.
     pub recognized: bool,
+    /// Where a name Wisp set came from: "voice" or "call".
+    pub name_source: Option<String>,
     /// Speaker detection made a voiceprint for it, so its name can be remembered.
     pub has_voice: bool,
 }
@@ -308,7 +310,8 @@ pub struct AiDecision {
 #[serde(rename_all = "camelCase")]
 pub struct IntelSaved {
     pub summary_id: String,
-    pub suggested_actions: usize,
+    /// Action items added to the to-do list.
+    pub added_actions: usize,
     pub skipped_duplicates: usize,
     pub title_updated: bool,
 }
@@ -420,8 +423,6 @@ const MEETING_COLUMNS: &str = "m.id, m.title, m.status, m.source, m.started_at, 
      m.duration_ms, m.favorite, m.archived, m.folder, m.created_at, m.updated_at, \
      (SELECT COUNT(*) FROM action_items a WHERE a.meeting_id = m.id \
         AND a.confirmed = 1 AND a.status NOT IN ('completed', 'cancelled')) AS open_actions, m.space_id, \
-     (SELECT COUNT(*) FROM action_items a WHERE a.meeting_id = m.id \
-        AND a.confirmed = 0 AND a.status NOT IN ('completed', 'cancelled')) AS suggested_actions, \
      (SELECT j.kind FROM processing_jobs j WHERE j.meeting_id = m.id AND j.status IN ('queued', 'running') \
         AND j.kind IN ('transcribe', 'summarize', 'translate') \
       ORDER BY j.status = 'running' DESC, j.created_at LIMIT 1) AS working, m.audio_choice";
@@ -445,9 +446,8 @@ fn meeting_from_row(r: &Row<'_>) -> rusqlite::Result<Meeting> {
         updated_at: r.get(11)?,
         open_actions: r.get(12)?,
         space_id: r.get(13)?,
-        suggested_actions: r.get(14)?,
-        working: r.get(15)?,
-        audio_choice: r.get(16)?,
+        working: r.get(14)?,
+        audio_choice: r.get(15)?,
     })
 }
 
@@ -522,6 +522,11 @@ impl Db {
     }
 
     // ---- meetings ---------------------------------------------------------
+
+    /// How many meetings there are.
+    pub fn meeting_count(&self) -> Result<i64> {
+        Ok(self.conn.query_row("SELECT count(*) FROM meetings", [], |r| r.get(0))?)
+    }
 
     pub fn create_meeting(&self, title: &str, source: &str, status: &str) -> Result<Meeting> {
         check_status(status, &MEETING_STATUSES)?;
@@ -799,12 +804,12 @@ impl Db {
         self.get_notes(meeting_id)
     }
 
-    // ---- AI results (summaries, decisions, suggested actions) -------------------
+    // ---- AI results (summaries, decisions, action items) -----------------------
 
     /// Saves one validated AI result atomically: the summary, the meeting's AI
-    /// decisions (replaced), and AI action suggestions. Suggestions the user
-    /// has not confirmed are replaced; confirmed and manual actions are kept
-    /// and new suggestions that repeat them are skipped. The meeting title is
+    /// decisions (replaced), and AI action items, added straight to the to-do
+    /// list. Existing to-dos are kept; new items that repeat one, or repeat
+    /// one the user removed, are skipped. The meeting title is
     /// changed only when `new_title` is given (the caller checks it is still
     /// the automatic one). Keeps the five most recent summaries.
     #[allow(clippy::too_many_arguments)]
@@ -842,9 +847,10 @@ impl Db {
                 params![new_id(), meeting_id, d.description, status, serde_json::to_string(&d.source_segment_ids)?, ts],
             )?;
         }
-        tx.execute("DELETE FROM action_items WHERE meeting_id = ?1 AND origin = 'ai' AND confirmed = 0", [meeting_id])?;
         let kept: Vec<String> = {
-            let mut stmt = tx.prepare("SELECT title FROM action_items WHERE meeting_id = ?1")?;
+            let mut stmt = tx.prepare(
+                "SELECT title FROM action_items WHERE meeting_id = ?1 UNION ALL SELECT title FROM removed_actions WHERE meeting_id = ?1",
+            )?;
             let v = stmt.query_map([meeting_id], |r| r.get(0))?.collect::<rusqlite::Result<Vec<String>>>()?;
             v
         };
@@ -857,11 +863,11 @@ impl Db {
             }
             tx.execute(
                 "INSERT INTO action_items (id, meeting_id, title, owner, due_date, status, origin, confirmed, source_segment_ids, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, 'open', 'ai', 0, ?6, ?7, ?7)",
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'open', 'ai', 1, ?6, ?7, ?7)",
                 params![new_id(), meeting_id, a.title, a.owner, a.due_date, serde_json::to_string(&a.source_segment_ids)?, ts],
             )?;
             added.push(&a.title);
-            saved.suggested_actions += 1;
+            saved.added_actions += 1;
         }
         if let Some(t) = new_title.map(str::trim).filter(|t| !t.is_empty()) {
             tx.execute("UPDATE meetings SET title = ?2, updated_at = ?3 WHERE id = ?1", params![meeting_id, t, ts])?;
@@ -938,19 +944,6 @@ impl Db {
         Ok(())
     }
 
-    /// The user rewrites a decision. Its evidence links stay.
-    pub fn set_decision_text(&self, id: &str, text: &str) -> Result<()> {
-        let text = text.trim();
-        if text.is_empty() {
-            return Err(StorageError::Invalid("a decision needs some text".into()));
-        }
-        let n = self.conn.execute("UPDATE decisions SET description = ?2 WHERE id = ?1", params![id, text])?;
-        if n == 0 {
-            return Err(StorageError::NotFound(format!("decision {id}")));
-        }
-        Ok(())
-    }
-
     /// Saves the user's edits to a summary in place and marks it `edited`,
     /// so a new summary never replaces it without asking. The shape must
     /// stay that of a summary (an object with an overview).
@@ -999,8 +992,7 @@ impl Db {
                 let v = stmt.query_map([id], action_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
                 v
             }
-            // The global list holds only real actions: AI suggestions appear
-            // on their meeting until the user confirms them (FR-12).
+            // Every to-do, from every meeting and the user's own.
             None => {
                 let mut stmt = self.conn.prepare(&format!("{base} WHERE a.confirmed = 1{order}"))?;
                 let v = stmt.query_map([], action_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -1077,11 +1069,20 @@ impl Db {
         self.get_action(id)
     }
 
+    /// Removes a to-do. One Wisp AI added is remembered for its meeting, so
+    /// making the summary again doesn't add it back.
     pub fn delete_action(&self, id: &str) -> Result<()> {
-        let n = self.conn.execute("DELETE FROM action_items WHERE id = ?1", [id])?;
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO removed_actions (meeting_id, title, removed_at)
+             SELECT meeting_id, title, ?2 FROM action_items WHERE id = ?1 AND origin = 'ai' AND meeting_id IS NOT NULL",
+            params![id, now()],
+        )?;
+        let n = tx.execute("DELETE FROM action_items WHERE id = ?1", [id])?;
         if n == 0 {
             return Err(StorageError::NotFound(format!("action {id}")));
         }
+        tx.commit()?;
         Ok(())
     }
 
@@ -1448,7 +1449,7 @@ impl Db {
 
     pub fn speakers(&self, meeting_id: &str) -> Result<Vec<Speaker>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, meeting_id, label, display_name, channel, position, recognized, voice IS NOT NULL FROM speakers
+            "SELECT id, meeting_id, label, display_name, channel, position, recognized, voice IS NOT NULL, name_source FROM speakers
              WHERE meeting_id = ?1 ORDER BY position, rowid",
         )?;
         let rows = stmt
@@ -1462,6 +1463,7 @@ impl Db {
                     position: r.get(5)?,
                     recognized: r.get(6)?,
                     has_voice: r.get(7)?,
+                    name_source: r.get(8)?,
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -1473,7 +1475,7 @@ impl Db {
         let name = name.trim();
         let value = if name.is_empty() { None } else { Some(name) };
         // A name the user typed (or confirmed) is theirs, not a recognition.
-        let n = self.conn.execute("UPDATE speakers SET display_name = ?2, recognized = 0 WHERE id = ?1", params![speaker_id, value])?;
+        let n = self.conn.execute("UPDATE speakers SET display_name = ?2, recognized = 0, name_source = NULL WHERE id = ?1", params![speaker_id, value])?;
         if n == 0 {
             return Err(StorageError::NotFound(format!("speaker {speaker_id}")));
         }

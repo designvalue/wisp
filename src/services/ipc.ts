@@ -2,6 +2,12 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  BackupExportResult,
+  BackupFile,
+  BackupOverview,
+  BackupProgress,
+  BackupUnlocked,
+  CallMuteAccess,
   LiveNotes,
   IntelPayload,
   ActionItem,
@@ -114,6 +120,7 @@ export const ipc = {
   stopRecording: () => invoke<Meeting>("stop_recording"),
   pauseRecording: () => invoke<RecordingStatus>("pause_recording"),
   resumeRecording: () => invoke<RecordingStatus>("resume_recording"),
+  setMicMuted: (muted: boolean) => invoke<RecordingStatus>("set_mic_muted", { muted }),
   cancelRecording: () => invoke<void>("cancel_recording"),
   recordingStatus: () => invoke<RecordingStatus>("recording_status"),
   listInputDevices: () => invoke<InputDevice[]>("list_input_devices"),
@@ -122,7 +129,10 @@ export const ipc = {
     invoke<StreamInfo>("start_audio_test", { source, deviceId }),
   stopAudioTest: () => invoke<void>("stop_audio_test"),
   systemAudioSupport: () => invoke<SystemAudioSupport>("system_audio_support"),
-  openPrivacySettings: (pane: "microphone" | "systemAudio") => invoke<void>("open_privacy_settings", { pane }),
+  openPrivacySettings: (pane: "microphone" | "systemAudio" | "accessibility") =>
+    invoke<void>("open_privacy_settings", { pane }),
+  callMuteAccess: () => invoke<CallMuteAccess>("call_mute_access"),
+  allowCallMute: () => invoke<CallMuteAccess>("allow_call_mute"),
   getLaunchAtLogin: () => invoke<boolean>("get_launch_at_login"),
   setLaunchAtLogin: (enabled: boolean) => invoke<boolean>("set_launch_at_login", { enabled }),
 
@@ -152,7 +162,6 @@ export const ipc = {
   setDecisionStatus: (id: string, status: "confirmed" | "suggested") => invoke<void>("set_decision_status", { id, status }),
   deleteDecision: (id: string) => invoke<void>("delete_decision", { id }),
   liveNotes: (meetingId: string) => invoke<LiveNotes | null>("live_notes", { meetingId }),
-  setDecisionText: (id: string, text: string) => invoke<void>("set_decision_text", { id, text }),
   /** Saves the user's edits to a summary; it is then marked as edited. */
   editSummary: (id: string, payload: IntelPayload) => invoke<void>("edit_summary", { id, payload }),
   aiInfo: () => invoke<AiInfo>("ai_info"),
@@ -161,6 +170,17 @@ export const ipc = {
     invoke<ExportResult>("export_meeting", { meetingId, request }),
   cancelExport: () => invoke<void>("cancel_export"),
   revealInFolder: (path: string) => invoke<void>("reveal_in_folder", { path }),
+  /** Moving to another computer: one password-protected backup file. */
+  backupOverview: () => invoke<BackupOverview>("backup_overview"),
+  /** Opens a save dialog; `path` is null when cancelled. */
+  backupExport: (password: string, includeModels: boolean) => invoke<BackupExportResult>("backup_export", { password, includeModels }),
+  backupCancel: () => invoke<void>("backup_cancel"),
+  /** Opens a file picker; null when cancelled. */
+  backupChoose: () => invoke<BackupFile | null>("backup_choose"),
+  backupUnlock: (password: string) => invoke<BackupUnlocked>("backup_unlock", { password }),
+  /** Restores the backup, then Wisp restarts. */
+  backupImport: () => invoke<void>("backup_import"),
+  backupDiscard: () => invoke<void>("backup_discard"),
   search: (query: SearchQuery) => invoke<SearchResults>("search", { query }),
   searchStatus: () => invoke<SearchStatus>("search_status"),
   ask: (request: AskRequest) => approving(() => invoke<AskResult>("ask", { request })),
@@ -169,7 +189,6 @@ export const ipc = {
   updateMemory: (id: string, patch: MemoryPatch) => invoke<MemoryEntry>("update_memory", { id, patch }),
   deleteMemory: (id: string) => invoke<void>("delete_memory", { id }),
   clearMemory: () => invoke<number>("clear_memory"),
-  suggestMemories: (meetingId: string) => approving(() => invoke<Job>("suggest_memories", { meetingId })),
   knownPeople: () => invoke<string[]>("known_people"),
   prepareBrief: (request: PrepRequest) => invoke<PrepBrief>("prepare_brief", { request }),
   translateMeeting: (meetingId: string, language: string, runNow = false, engine: string | null = null) =>
@@ -193,6 +212,7 @@ export const ipc = {
   setAudioChoice: (meetingId: string, keep: boolean) => invoke<void>("set_audio_choice", { meetingId, keep }),
   /** A transcript from another app becomes a meeting; returns its id. */
   importTranscript: (title: string, text: string) => invoke<string>("import_transcript", { title, text }),
+  createNotesMeeting: () => invoke<string>("create_notes_meeting"),
   rememberedVoices: () => invoke<RememberedVoice[]>("remembered_voices"),
   /** Forgets one remembered voice, or all with an empty id. */
   forgetVoice: (id: string) => invoke<void>("forget_voice", { id }),
@@ -205,7 +225,6 @@ export const ipc = {
   testProvider: (provider: string) => invoke<string[]>("test_provider", { provider }),
   cloudPreview: (task: CloudTask, provider: string, meetingIds: string[]) =>
     invoke<CloudPreview>("cloud_preview", { task, provider, meetingIds }),
-  cloudApprove: (task: CloudTask, provider: string, meetingIds: string[]) => invoke<void>("cloud_approve", { task, provider, meetingIds }),
   cloudForgetApprovals: () => invoke<number>("cloud_forget_approvals"),
   handoffPrompt: (meetingId: string, template: string | null, language: string | null) =>
     invoke<HandoffPrompt>("handoff_prompt", { meetingId, template, language }),
@@ -310,6 +329,7 @@ export const events = {
   onSearchIndexed: (cb: (meetingId: string) => void) => listen<string>("search://indexed", (e) => cb(e.payload)),
   onDetection: (cb: (s: DetectionStatus) => void) =>
     listen<DetectionStatus>("detection://state", (e) => cb(e.payload)),
+  onBackupProgress: (cb: (p: BackupProgress) => void) => listen<BackupProgress>("backup://progress", (e) => cb(e.payload)),
   onExportProgress: (cb: (p: ExportProgress) => void) =>
     listen<ExportProgress>("export://progress", (e) => cb(e.payload)),
   onLiveTranscript: (cb: (e: LiveTranscriptEvent) => void) =>
