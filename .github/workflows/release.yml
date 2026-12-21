@@ -66,6 +66,20 @@ jobs:
             echo "::error::Add the TAURI_SIGNING_PRIVATE_KEY secret (the contents of ~/.tauri/wisp-updater.key) to publish updates."
             exit 1
           fi
+          # A wrong value only fails when the update files are signed, at the
+          # end of a 20-minute build; check its shape now (never print it).
+          python3 - <<'PY'
+          import base64, binascii, os, sys
+          raw = os.environ["TAURI_SIGNING_PRIVATE_KEY"].strip()
+          try:
+              head = base64.b64decode(raw, validate=True).decode("utf-8", "replace").splitlines()[0]
+          except (binascii.Error, IndexError):
+              head = ""
+          if "public key" in head:
+              sys.exit("::error::TAURI_SIGNING_PRIVATE_KEY holds the public key (wisp-updater.key.pub). Paste the contents of ~/.tauri/wisp-updater.key instead.")
+          if "secret key" not in head:
+              sys.exit("::error::TAURI_SIGNING_PRIVATE_KEY is not a Tauri private key. Paste the exact contents of ~/.tauri/wisp-updater.key: one line, no quotes or spaces.")
+          PY
       - name: Version
         id: v
         env:
