@@ -31,7 +31,7 @@ Forward-only, tracked in `PRAGMA user_version`
 | `voices` | Voices the user named, to recognise them in later meetings (ADR 0014): `name` (unique, case-insensitive), `embedding`, `samples` (times named), timestamps (v12) |
 | `transcript_segments` | Timestamped speech per channel with language, confidence, `overlap`, model revision (`live:<model>` for live drafts), `edited` (v2, user corrections) and `translated_text` (machine translation into `meetings.translation_language`; cleared when the line is edited). Replaced atomically with speakers on re-transcription |
 | `notes` | One Markdown body per meeting, user-authored |
-| `summaries` | `MeetingIntel` schema 1.0 JSON payload + provider, model id, prompt version; newest five kept per meeting |
+| `summaries` | `MeetingIntel` schema 1.0 JSON payload + provider, model id, prompt version; newest five kept per meeting. The user can edit the payload in place; it then carries `"edited": true`, and no automatic summary replaces it |
 | `decisions` | `status` confirmed (agreed) / suggested (proposed), `origin` ai/user, evidence segment ids |
 | `action_items` | Manual (`origin = user`, confirmed) or AI suggestions (`origin = ai`, `confirmed = 0` until the user confirms); evidence segment ids |
 | `tags`, `meeting_tags` | Organization |
@@ -105,6 +105,7 @@ when deciding whether re-transcribing would lose edits; typing a name clears `re
 | `speakers.recognizeVoices` | remember the voices the user names and recognise them in later meetings (default `true`, ADR 0014) |
 | `ai.modelId` | chosen Wisp AI model id |
 | `ai.auto` | summarize after each transcript (default `true`) |
+| `ai.liveNotes` | live notes from the live transcript while recording (default: on with 16 GB+ memory); kept in memory only |
 | `ai.profile` | `efficient`, `balanced` (default) or `maximum` |
 | `ai.waitForPower` | wait for power on battery (default `true` except `maximum`) |
 | `ai.gpu` | use the GPU when available (default `true`) |

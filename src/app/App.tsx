@@ -95,17 +95,19 @@ function useWhatsNew(): [Release[], () => void] {
 
 /**
  * The bar above every page: the record button on the right (the recording
- * bar replaces it while recording); the sidebar and Search buttons when the
+ * bar replaces it while recording; only on Home and the Meetings list); the sidebar and Search buttons when the
  * sidebar is hidden. Also a window drag handle.
  */
 function TopBar() {
-  const { recording, startRecording, sidebarOpen, shortcut } = useApp();
+  const { recording, startRecording, sidebarOpen, shortcut, route } = useApp();
   const start = () => startRecording();
+  // Only where meetings live; the shortcut and the menu bar work everywhere.
+  const showRecord = route.name === "home" || (route.name === "meetings" && !route.meetingId);
   return (
     <div data-tauri-drag-region className={`flex h-12 shrink-0 items-center gap-2 pr-4 ${sidebarOpen ? "pl-4" : "pl-[78px]"}`}>
       {!sidebarOpen && <WindowTools />}
       <div data-tauri-drag-region className="flex-1 self-stretch" />
-      {!recording.active && (
+      {showRecord && !recording.active && (
         <button
           onClick={start}
           title={shortcut?.label ? `Start recording (${shortcut.label})` : "Start recording"}

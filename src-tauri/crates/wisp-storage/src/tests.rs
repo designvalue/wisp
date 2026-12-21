@@ -1028,3 +1028,22 @@ fn a_meeting_remembers_the_recording_choice() {
     assert_eq!(d.get_meeting(&m.id).unwrap().audio_choice.as_deref(), Some("keep"));
     assert!(d.set_audio_choice(&m.id, "maybe").is_err());
 }
+
+#[test]
+fn an_edited_summary_keeps_its_text_and_is_marked() {
+    let d = db();
+    let m = d.create_meeting("Sync", "manual", "completed").unwrap();
+    d.conn
+        .execute(
+            "INSERT INTO summaries (id, meeting_id, schema_version, payload_json, provider, model_id, prompt_version, created_at)
+             VALUES ('s1', ?1, '1', '{\"summary\":\"Old\"}', 'local', 'm', 'p', '2026-01-01')",
+            [&m.id],
+        )
+        .unwrap();
+    assert!(!d.summary_edited(&m.id).unwrap());
+    assert_eq!(d.edit_summary("s1", serde_json::json!({"summary": "Mine"})).unwrap(), m.id);
+    let s = d.latest_summary(&m.id).unwrap().unwrap();
+    assert_eq!(s.payload["summary"], "Mine");
+    assert!(d.summary_edited(&m.id).unwrap());
+    assert!(d.edit_summary("s1", serde_json::json!({"topics": []})).is_err());
+}

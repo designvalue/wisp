@@ -290,6 +290,8 @@ export interface IntelPayload {
   blockers: IntelNote[];
   open_questions: IntelNote[];
   follow_ups: IntelNote[];
+  /** True once the user has edited this summary. */
+  edited?: boolean;
   model_metadata: {
     provider: string;
     model_id: string;
@@ -355,6 +357,15 @@ export interface AiInfo {
   templates: TemplateInfo[];
   contextTokens: number | null;
   planError: string | null;
+  liveNotesDefault: boolean;
+}
+
+/** Notes Wisp AI keeps from the live transcript while a meeting is recorded. */
+export interface LiveNotes {
+  meetingId: string;
+  updatedAt: string;
+  lines: number;
+  payload: IntelPayload;
 }
 
 export interface IntelligenceProgress {

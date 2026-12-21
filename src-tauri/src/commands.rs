@@ -526,6 +526,27 @@ pub fn set_decision_status(app: AppHandle, state: State<'_, AppState>, id: Strin
 }
 
 #[tauri::command]
+pub fn set_decision_text(app: AppHandle, state: State<'_, AppState>, id: String, text: String) -> AppResult<()> {
+    state.db()?.set_decision_text(&id, &text)?;
+    reindex(&app, &state, "decision", &id);
+    Ok(())
+}
+
+/// Notes Wisp AI wrote from the live transcript during the recording.
+#[tauri::command]
+pub fn live_notes(meeting_id: String) -> Option<crate::live_notes::LiveNotes> {
+    crate::live_notes::get(&meeting_id)
+}
+
+/// Saves the user's edits to a summary (overview, topics, notes).
+#[tauri::command]
+pub fn edit_summary(app: AppHandle, state: State<'_, AppState>, id: String, payload: serde_json::Value) -> AppResult<()> {
+    let meeting = state.db()?.edit_summary(&id, payload)?;
+    crate::knowledge::touch(&app, &meeting);
+    Ok(())
+}
+
+#[tauri::command]
 pub fn delete_decision(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
     let meeting = state.db()?.meeting_of("decision", &id)?;
     state.db()?.delete_decision(&id)?;
@@ -555,6 +576,8 @@ pub struct AiInfo {
     /// Context the active model would get with the current profile.
     pub context_tokens: Option<u32>,
     pub plan_error: Option<String>,
+    /// Whether live notes are on when the user hasn't chosen (enough memory).
+    pub live_notes_default: bool,
 }
 
 #[tauri::command]
@@ -574,6 +597,7 @@ pub fn ai_info(state: State<'_, AppState>) -> AppResult<AiInfo> {
         templates: wisp_llm::prompts::TEMPLATES.iter().map(|t| TemplateInfo { id: t.0, name: t.1, focus: t.2 }).collect(),
         context_tokens,
         plan_error,
+        live_notes_default: crate::live_notes::default_on(),
     })
 }
 

@@ -312,6 +312,7 @@ static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 /// unfinished job is queued again and resumes at the next launch.
 pub fn shutdown(app: &AppHandle) {
     SHUTTING_DOWN.store(true, Ordering::Relaxed);
+    crate::live_notes::stop_all();
     if let Some(w) = app.try_state::<Queue>() {
         if let Ok(r) = w.running.lock() {
             if let Some(r) = r.as_ref() {
@@ -672,6 +673,8 @@ pub fn start_live(app: &AppHandle, meeting_id: &str, tracks: Vec<(String, PathBu
             *l = Some(Live { meeting_id: meeting_id.to_string(), stop: stop.clone(), killer: killer.clone() });
         }
     }
+    // Notes from the live transcript, every few minutes (when on).
+    crate::live_notes::start(app, meeting_id);
     let app = app.clone();
     let meeting_id = meeting_id.to_string();
     let language = language_hint(&state);
@@ -684,6 +687,7 @@ pub fn start_live(app: &AppHandle, meeting_id: &str, tracks: Vec<(String, PathBu
 
 /// Stops live transcription for a meeting (on stop/cancel of the recording).
 pub fn stop_live(app: &AppHandle, meeting_id: &str) {
+    crate::live_notes::stop(meeting_id);
     if let Some(w) = app.try_state::<Queue>() {
         if let Ok(mut l) = w.live.lock() {
             if l.as_ref().is_some_and(|l| l.meeting_id == meeting_id) {

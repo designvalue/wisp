@@ -2,6 +2,8 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  LiveNotes,
+  IntelPayload,
   ActionItem,
   ActionPatch,
   AiInfo,
@@ -149,6 +151,10 @@ export const ipc = {
   cancelSummary: (meetingId: string) => invoke<void>("cancel_summary", { meetingId }),
   setDecisionStatus: (id: string, status: "confirmed" | "suggested") => invoke<void>("set_decision_status", { id, status }),
   deleteDecision: (id: string) => invoke<void>("delete_decision", { id }),
+  liveNotes: (meetingId: string) => invoke<LiveNotes | null>("live_notes", { meetingId }),
+  setDecisionText: (id: string, text: string) => invoke<void>("set_decision_text", { id, text }),
+  /** Saves the user's edits to a summary; it is then marked as edited. */
+  editSummary: (id: string, payload: IntelPayload) => invoke<void>("edit_summary", { id, payload }),
   aiInfo: () => invoke<AiInfo>("ai_info"),
   exportInfo: (meetingId: string) => invoke<ExportInfo>("export_info", { meetingId }),
   exportMeeting: (meetingId: string, request: ExportRequest) =>
@@ -287,6 +293,8 @@ export const events = {
     listen<TranscriptionProgress>("transcription://progress", (e) => cb(e.payload)),
   onTranscriptionDone: (cb: (d: TranscriptionDone) => void) =>
     listen<TranscriptionDone>("transcription://done", (e) => cb(e.payload)),
+  /** New live notes for a meeting (its id). */
+  onLiveNotes: (cb: (meetingId: string) => void) => listen<string>("live-notes://updated", (e) => cb(e.payload)),
   onIntelligenceProgress: (cb: (p: IntelligenceProgress) => void) =>
     listen<IntelligenceProgress>("intelligence://progress", (e) => cb(e.payload)),
   onTranslationProgress: (cb: (p: TranslationProgress) => void) =>

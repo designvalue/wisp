@@ -109,7 +109,7 @@ pub fn auto_enabled(state: &AppState) -> bool {
     bool_setting(state, SETTING_AUTO, true)
 }
 
-fn total_ram() -> u64 {
+pub(crate) fn total_ram() -> u64 {
     let mut sys = sysinfo::System::new();
     sys.refresh_memory();
     sys.total_memory()
@@ -189,6 +189,22 @@ pub fn plan(state: &AppState, model: &ModelSpec) -> AppResult<Plan> {
     Ok(Plan { settings: EngineSettings { ctx_size: ctx, threads, gpu }, max_output_tokens: max_out.min(ctx / 3) })
 }
 
+/// Whether AI work waits for the power cable (on battery, with that setting on).
+pub fn waits_for_power(state: &AppState) -> bool {
+    let profile = Profile::from_setting(str_setting(state, SETTING_PROFILE).as_deref());
+    bool_setting(state, SETTING_WAIT_FOR_POWER, profile != Profile::Maximum) && crate::power::on_battery() == Some(true)
+}
+
+/// The usual kind of meeting (Settings → AI notes).
+pub fn default_template(state: &AppState) -> String {
+    str_setting(state, SETTING_TEMPLATE).filter(|t| wisp_llm::prompts::is_template(t)).unwrap_or_else(|| "general".into())
+}
+
+/// The language notes are written in; `None` for the meeting's own.
+pub fn output_language(state: &AppState) -> Option<String> {
+    str_setting(state, SETTING_LANGUAGE).filter(|l| l != "auto")
+}
+
 /// Why queued summaries are waiting, if they are.
 pub fn deferral(app: &AppHandle) -> Option<&'static str> {
     let state = app.state::<AppState>();
@@ -243,6 +259,12 @@ pub fn enqueue(app: &AppHandle, meeting_id: &str, mut options: SummaryOptions) -
 pub fn after_transcript(app: &AppHandle, meeting_id: &str) {
     let state = app.state::<AppState>();
     if !auto_enabled(&state) {
+        return;
+    }
+    // Never replace a summary the user edited without asking: they can
+    // choose Redo on the meeting.
+    if state.db().and_then(|db| Ok(db.summary_edited(meeting_id)?)).unwrap_or(false) {
+        tracing::info!("summary has the user's edits; not replaced after the new transcript");
         return;
     }
     if let Some(p) = crate::cloud::provider_for(&state, crate::cloud::Task::Summary, None) {
@@ -413,6 +435,8 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
 
     let mut db = state.db()?;
     let saved = save(&mut db, &job.meeting_id, &old_title, &intel, &provider, &model_id)?;
+    // The real summary replaces the notes written during the meeting.
+    crate::live_notes::clear(&job.meeting_id);
     if provider == "local" {
         db.log_privacy_event(
             "summarized_locally",

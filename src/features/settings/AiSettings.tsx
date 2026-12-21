@@ -24,6 +24,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
   const ctl = useModels(freeDisk);
   const [info, setInfo] = useState<AiInfo | null>(null);
   const [auto, setAuto] = useState(true);
+  const [liveNotes, setLiveNotes] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<Profile>("balanced");
   const [waitForPower, setWaitForPower] = useState(true);
   const [gpu, setGpu] = useState(true);
@@ -39,6 +40,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
   useEffect(() => {
     const p = (settings["ai.profile"] as Profile | undefined) ?? "balanced";
     setAuto((settings["ai.auto"] as boolean | undefined) ?? true);
+    setLiveNotes((settings["ai.liveNotes"] as boolean | undefined) ?? null);
     setProfile(p);
     setWaitForPower((settings["ai.waitForPower"] as boolean | undefined) ?? p !== "maximum");
     setGpu((settings["ai.gpu"] as boolean | undefined) ?? true);
@@ -58,7 +60,7 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
   return (
     <div id="settings-ai" className="space-y-10">
       <Section
-        title="After each meeting"
+        title="Meeting notes"
         description="Wisp AI writes a summary, the decisions and a to-do list from the transcript, on this computer. Nothing is sent anywhere."
       >
           <SettingRow
@@ -72,6 +74,20 @@ export function AiSettings({ settings, freeDisk }: { settings: Settings; freeDis
               onChange={(v) => {
                 setAuto(v);
                 save("ai.auto", v);
+              }}
+            />
+          </SettingRow>
+          <SettingRow
+            htmlFor="ai-live"
+            title="Take notes during the meeting"
+            hint="Every few minutes while recording, from the live transcript. Uses more battery and memory."
+          >
+            <Switch
+              id="ai-live"
+              checked={liveNotes ?? info?.liveNotesDefault ?? false}
+              onChange={(v) => {
+                setLiveNotes(v);
+                save("ai.liveNotes", v);
               }}
             />
           </SettingRow>

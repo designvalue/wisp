@@ -133,6 +133,9 @@
 - [x] Settings in plain words, grouped as Meetings / Your data; technical choices under More options
 - [x] Import a transcript (paste, .txt/.vtt/.srt) → meeting + summary and to-do list
 - [x] Keep or delete a recording once its transcript is ready (`meetings.audio_choice`, schema v13)
+- [x] Live notes (PRD P1): local Wisp AI reruns the checked summary on the live transcript every ~3 min while recording (own engine process, in memory, replaced by the final summary); Settings → AI notes switch, on by default with 16 GB+
+- [x] Editable summaries: click-to-edit overview, decisions, topics and notes; `payload.edited` stops the automatic re-summary after a new transcript; Redo warns
+- [ ] Live notes: try on 8 GB Macs and on Windows; consider keeping the engine loaded between summary jobs
 
 ## Next — later
 

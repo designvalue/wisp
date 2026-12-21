@@ -17,6 +17,7 @@ mod error;
 mod export;
 mod handoff;
 mod import;
+mod live_notes;
 mod intelligence;
 mod models;
 mod notify;
@@ -292,6 +293,9 @@ pub fn run() {
             commands::cancel_summary,
             commands::set_decision_status,
             commands::delete_decision,
+            commands::set_decision_text,
+            commands::edit_summary,
+            commands::live_notes,
             commands::ai_info,
             commands::export_info,
             commands::export_meeting,

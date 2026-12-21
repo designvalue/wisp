@@ -938,6 +938,48 @@ impl Db {
         Ok(())
     }
 
+    /// The user rewrites a decision. Its evidence links stay.
+    pub fn set_decision_text(&self, id: &str, text: &str) -> Result<()> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Err(StorageError::Invalid("a decision needs some text".into()));
+        }
+        let n = self.conn.execute("UPDATE decisions SET description = ?2 WHERE id = ?1", params![id, text])?;
+        if n == 0 {
+            return Err(StorageError::NotFound(format!("decision {id}")));
+        }
+        Ok(())
+    }
+
+    /// Saves the user's edits to a summary in place and marks it `edited`,
+    /// so a new summary never replaces it without asking. The shape must
+    /// stay that of a summary (an object with an overview).
+    pub fn edit_summary(&self, id: &str, mut payload: serde_json::Value) -> Result<String> {
+        let Some(obj) = payload.as_object_mut() else {
+            return Err(StorageError::Invalid("a summary is an object".into()));
+        };
+        if !obj.get("summary").is_some_and(|s| s.is_string()) {
+            return Err(StorageError::Invalid("a summary needs its overview".into()));
+        }
+        obj.insert("edited".into(), serde_json::Value::Bool(true));
+        let meeting: Option<String> = self
+            .conn
+            .query_row("SELECT meeting_id FROM summaries WHERE id = ?1", [id], |r| r.get(0))
+            .optional()?;
+        let Some(meeting) = meeting else {
+            return Err(StorageError::NotFound(format!("summary {id}")));
+        };
+        self.conn.execute("UPDATE summaries SET payload_json = ?2 WHERE id = ?1", params![id, serde_json::to_string(&payload)?])?;
+        Ok(meeting)
+    }
+
+    /// Whether the meeting's current summary has the user's edits.
+    pub fn summary_edited(&self, meeting_id: &str) -> Result<bool> {
+        Ok(self
+            .latest_summary(meeting_id)?
+            .is_some_and(|s| s.payload.get("edited").and_then(|v| v.as_bool()).unwrap_or(false)))
+    }
+
     pub fn delete_decision(&self, id: &str) -> Result<()> {
         self.conn.execute("DELETE FROM decisions WHERE id = ?1", [id])?;
         Ok(())
