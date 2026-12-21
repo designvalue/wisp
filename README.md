@@ -63,6 +63,7 @@ Release checklist: [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
 - [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Audio engine](docs/AUDIO-ENGINE.md)
 - [Roadmap](docs/ROADMAP.md) · [Tasks](docs/TASKS.md) · [Decisions](docs/adr/)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+- [Website](website/README.md): the one-page marketing site and how to publish it
 
 ## Consent
 

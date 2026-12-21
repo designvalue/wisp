@@ -95,9 +95,12 @@ src-tauri/                Tauri 2 shell (Rust)
                              memory.rs (memory entries, sources, invalidation); spaces.rs (groups of meetings)
 src-tauri/permissions/    which commands each window may call (a test checks it against generate_handler!)
 scripts/                  licenses.py (audit + THIRD_PARTY_NOTICES.md), build-offline.sh (installer with models),
-                             set-version.py + updater-manifest.py (release workflow)
+                             set-version.py + updater-manifest.py (release workflow),
+                             site-shots/ (dev-only: the real UI with a mocked backend, for website screens)
 .github/                  CI (tests, clippy, license + dependency audit) and release workflows
 docs/                     PRD, ARCHITECTURE, DATABASE, AUDIO-ENGINE, ROADMAP, TASKS, TEST-PLAN, adr/
+website/                  one-page marketing site (static HTML/CSS/JS, hosted on Vercel with root directory
+                             `website`); its app screens come from scripts/site-shots (real UI, sample data)
 models/registry.json      pinned model manifest (revision + sha256 + license per model)
 ```
 

@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wisp: your quiet AI meeting companion</title>
+  <meta name="description" content="Wisp records your meetings and turns them into transcripts, summaries and next steps, right on your computer. No bots, no cloud, no account. Free and open source.">
+  <meta name="theme-color" content="#FBFAF7">
+  <meta property="og:title" content="Wisp: be in the moment. Wisp remembers the rest.">
+  <meta property="og:description" content="Transcripts, summaries and next steps from every meeting, made on your computer. Free and open source.">
+  <meta property="og:image" content="assets/wisp-icon.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/wisp-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar" aria-label="Wisp">
+    <div class="bar-in">
+      <a class="brand bar-brand" href="#top" aria-label="Wisp, back to the top">
+        <svg class="mark" viewBox="0 0 26 16" aria-hidden="true"><path d="M2.5 11.5C5.2 11.5 6 4.5 9.5 4.5S13.2 12 16.4 12c2.6 0 3.3-4.6 4.6-6.4"/><circle cx="22.6" cy="4.4" r="2.2"/></svg>
+        <span>wisp</span>
+      </a>
+      <nav class="bar-nav" aria-label="Sections">
+        <a href="#look">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#open-source">Open source</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="bar-links">
+        <a class="bar-gh" href="https://github.com/designvalue/wisp"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2z"/></svg><span>GitHub</span></a>
+        <a class="btn btn-ink btn-sm bar-dl" href="#download"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"/></svg><span>Download</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-copy">
+          <div class="brand hero-brand">
+            <svg class="mark" viewBox="0 0 26 16" aria-hidden="true"><path d="M2.5 11.5C5.2 11.5 6 4.5 9.5 4.5S13.2 12 16.4 12c2.6 0 3.3-4.6 4.6-6.4"/><circle cx="22.6" cy="4.4" r="2.2"/></svg>
+            <span>wisp</span>
+          </div>
+          <h1 class="display">Be in the moment.<br>Wisp remembers the rest.</h1>
+          <p class="lede">Wisp records your meetings and turns them into transcripts, summaries and next steps, right on your computer. No bots, no cloud, no account.</p>
+          <div class="cta-row">
+            <a class="btn btn-ink" href="https://github.com/designvalue/wisp/releases/latest">
+              <svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"/></svg>
+              <span data-os-label>Download Wisp</span>
+            </a>
+            <a class="btn btn-line" href="https://github.com/designvalue/wisp">
+              <svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2z"/></svg>
+              GitHub
+            </a>
+          </div>
+          <p class="fine">For macOS, Windows and Linux. No sign-up.</p>
+        </div>
+
+        <div class="stage">
+          <div class="demo-chips" role="group" aria-label="Screens to look at"></div>
+          <figure class="shot" data-demo>
+            <img src="assets/shots/summary-sources.png" alt="A meeting in Wisp: the summary, decisions and to-dos written after the call" width="2240" height="1480" fetchpriority="high">
+          </figure>
+          <p class="sr-only" aria-live="polite" data-demo-status></p>
+        </div>
+        <ul class="captions">
+          <li data-go="summary"><strong>Written for you.</strong> A summary, decisions and to-dos, each linked to the moment it was said.</li>
+          <li data-go="redo"><strong>In the shape you need.</strong> Eleven templates, from stand-ups to interviews, or your own.</li>
+          <li data-go="notes"><strong>Yours to edit.</strong> Change it like a document. Wisp never overwrites your words.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Statement, lit word by word as you scroll -->
+    <section class="statement" aria-label="What Wisp does">
+      <div class="wrap">
+        <p class="lit" data-lit>You do the talking. Wisp does the remembering. When the call ends, your notes are already waiting: what was said, what was decided and who does what next.</p>
+      </div>
+    </section>
+
+    <!-- A closer look: one real screen per part of the app -->
+    <section class="section look" id="look">
+      <div class="wrap">
+        <div class="look-head">
+          <div class="deck" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <h2 class="h2 look-title">See it at work.</h2>
+          <p class="lede look-lede">Every screen, from the first recording to the last to-do.</p>
+        </div>
+
+        <div class="stack">
+          <div class="stack-pin">
+            <div class="stack-cards">
+              <div class="show" id="see-home">
+                <div class="show-copy">
+                  <p class="label">Home</p>
+                  <h3>Your day, ready before you are.</h3>
+                  <p>Wisp shows what’s coming up and steps in when a call starts.</p>
+                  <ul class="ticks">
+                    <li>Reads your Google, Microsoft or Apple calendar. It never changes it.</li>
+                    <li>Notices when a call starts and asks before recording.</li>
+                    <li>A small floating widget shows it’s recording while you work.</li>
+                  </ul>
+                </div>
+                <div class="show-art t-warm">
+                  <figure class="shot crop c-home"><img src="assets/shots/home.png" alt="The Wisp home screen with today’s meetings and recent recordings" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                  <img class="over-detect" src="assets/shots/detect.png" alt="Wisp asking: video call started, record it with Wisp?" width="784" height="184" loading="lazy" decoding="async">
+                  <span class="over-widget"><img src="assets/shots/widget.png" alt="The small floating widget Wisp shows while recording" width="128" height="240" loading="lazy" decoding="async"></span>
+                </div>
+              </div>
+
+              <div class="show" id="see-transcript">
+                <div class="show-copy">
+                  <p class="label">Transcript</p>
+                  <h3>Every voice, in every language.</h3>
+                  <p>A full, readable record of who said what, with the audio one click away.</p>
+                  <ul class="ticks">
+                    <li>Speakers are told apart. Name one once and Wisp remembers the voice.</li>
+                    <li>Translate into your language. The original stays.</li>
+                    <li>Echo and background noise are cleaned up first.</li>
+                  </ul>
+                </div>
+                <div class="show-art t-cool">
+                  <figure class="shot crop c-doc"><img src="assets/shots/transcript.png" alt="A meeting transcript in Wisp with named speakers and a translated line" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+
+              <div class="show" id="see-actions">
+                <div class="show-copy">
+                  <p class="label">Actions</p>
+                  <h3>To-dos you can trust.</h3>
+                  <p>Every commitment from every meeting, in one simple list.</p>
+                  <ul class="ticks">
+                    <li>Each to-do comes from something said, and links back to its meeting.</li>
+                    <li>Nothing invented. No made-up owners or deadlines.</li>
+                    <li>Edit, tick off or remove. Removed ones stay gone.</li>
+                  </ul>
+                </div>
+                <div class="show-art t-sage">
+                  <figure class="shot crop c-doc"><img src="assets/shots/actions.png" alt="The Wisp to-do list with owners and due dates" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+
+              <div class="show" id="see-ask">
+                <div class="show-copy">
+                  <p class="label">Ask and search</p>
+                  <h3>Ask your meetings anything.</h3>
+                  <p>Months of conversations, answered in a sentence.</p>
+                  <ul class="ticks">
+                    <li>Answers cite the exact lines they came from.</li>
+                    <li>Search by keyword or by meaning.</li>
+                    <li>It all works offline, on your computer.</li>
+                  </ul>
+                </div>
+                <div class="show-art t-warm wide">
+                  <figure class="shot crop c-ask"><img src="assets/shots/ask.png" alt="Ask Wisp AI answering a question with a link to the meeting" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+
+              <div class="show" id="see-prepare">
+                <div class="show-copy">
+                  <p class="label">Prepare</p>
+                  <h3>Walk in prepared.</h3>
+                  <p>Before a meeting, Wisp gathers what was said last time.</p>
+                  <ul class="ticks">
+                    <li>A short brief built from related past meetings.</li>
+                    <li>Open to-dos and earlier decisions in one place.</li>
+                    <li>Every line cites its meeting.</li>
+                  </ul>
+                </div>
+                <div class="show-art t-cool">
+                  <figure class="shot crop c-home"><img src="assets/shots/prepare.png" alt="A preparation brief in Wisp with related meetings and open to-dos" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+
+              <div class="show" id="see-memory">
+                <div class="show-copy">
+                  <p class="label">Memory</p>
+                  <h3>It remembers what matters.</h3>
+                  <p>People, projects and the words your team uses, kept for next time.</p>
+                  <ul class="ticks">
+                    <li>Wisp suggests what to remember. You decide.</li>
+                    <li>Edit or delete anything, any time.</li>
+                    <li>Kept on your computer, like everything else.</li>
+                  </ul>
+                </div>
+                <div class="show-art t-sage">
+                  <figure class="shot crop c-home"><img src="assets/shots/memory.png" alt="The Wisp memory page listing people and projects it remembers" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+              <div class="show" id="see-search">
+                <div class="show-copy">
+                  <p class="label">Search</p>
+                  <h3>Find anything said.</h3>
+                  <p>Search by keyword or by meaning, across every meeting.</p>
+                </div>
+                <div class="show-art t-cool">
+                  <figure class="shot crop c-search"><img src="assets/shots/search.png" alt="Searching every meeting in Wisp for one word" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+
+              <div class="show" id="see-export">
+                <div class="show-copy">
+                  <p class="label">Export</p>
+                  <h3>Take it anywhere.</h3>
+                  <p>PDF, Word, Markdown, subtitles and audio, or everything in one ZIP.</p>
+                </div>
+                <div class="show-art t-warm fit">
+                  <figure class="shot crop c-export"><img src="assets/shots/export.png" alt="The export dialog in Wisp" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+
+              <div class="show" id="see-move">
+                <div class="show-copy">
+                  <p class="label">New computer</p>
+                  <h3>Move to a new computer.</h3>
+                  <p>One password-protected file carries everything to a Mac, Windows or Linux computer.</p>
+                </div>
+                <div class="show-art t-sage">
+                  <figure class="shot crop c-storage"><img src="assets/shots/storage.png" alt="Wisp settings: move to a new computer, export all data and import data" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+
+              <div class="show" id="see-models">
+                <div class="show-copy">
+                  <p class="label">On-device AI</p>
+                  <h3>AI that runs on your computer.</h3>
+                  <p>Wisp Speech and Wisp AI work offline. Add an online model only if you want.</p>
+                </div>
+                <div class="show-art t-cool">
+                  <figure class="shot crop c-models"><img src="assets/shots/models.png" alt="Wisp settings listing the AI models kept on this computer" width="2240" height="1480" loading="lazy" decoding="async"></figure>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Everything else -->
+    <section class="section more" id="more">
+      <div class="wrap">
+        <h2 class="h2">And the details that add up.</h2>
+        <div class="more-grid">
+          <div class="m reveal"><div class="m-art t-warm"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="i-s" x="23" y="8" width="18" height="48" rx="9"/><circle class="i-af ic-blink" cx="32" cy="19" r="3"/><g class="ic-bars"><path class="i-a" d="M28 33v10M32 30v16M36 34v8"/></g></svg></div><h3>Floating widget</h3><p>A small pill shows Wisp is recording, then gets out of your way.</p></div>
+          <div class="m reveal"><div class="m-art t-cool"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="i-s" x="25" y="10" width="14" height="26" rx="7"/><path class="i-s" d="M18 30a14 14 0 0 0 28 0M32 44v9M26 53h12"/><path class="i-a ic-slash" d="M16 12 48 52"/></svg></div><h3>Mute means mute</h3><p>Mute in your call app and Wisp stops recording your side too.</p></div>
+          <div class="m reveal"><div class="m-art t-sage"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="i-m ic-jit" d="M6 32l3-7 3 13 3-17 3 19 3-14 3 9"/><path class="i-a ic-breathe" d="M30 32c3-10 6-10 9 0s6 10 9 0 6-10 9 0"/></svg></div><h3>Cleaner sound</h3><p>Echo and background noise are removed before transcribing.</p></div>
+          <div class="m reveal"><div class="m-art t-warm"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="ic-drop"><rect class="i-s i-fill" x="22" y="6" width="20" height="26" rx="3"/><path class="i-a" d="M27 14h10"/><path class="i-m" d="M27 20h8M27 25h10"/></g><path class="i-s i-tray" d="M12 38v12a4 4 0 0 0 4 4h32a4 4 0 0 0 4-4V38"/><path class="i-s" d="M12 38h40"/></svg></div><h3>Bring your transcripts</h3><p>Upload one from Zoom, Teams or Meet and get the same summary and to-dos.</p></div>
+          <div class="m reveal"><div class="m-art t-cool"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="i-s" x="8" y="25" width="14" height="14" rx="4"/><rect class="i-s ic-pop" x="25" y="25" width="14" height="14" rx="4"/><rect class="i-s" x="42" y="25" width="14" height="14" rx="4"/></svg></div><h3>Spaces</h3><p>Group meetings by client, team or project.</p></div>
+          <div class="m reveal"><div class="m-art t-sage"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="i-s ic-fp"><path d="M20 34a12 12 0 0 1 24 0v3"/><path d="M24 42v-8a8 8 0 0 1 16 0v8"/><path d="M28 50V34a4 4 0 0 1 8 0v16"/><path d="M16 28a17 17 0 0 1 32 0"/></g><rect class="i-af ic-scan" x="14" y="18" width="36" height="2" rx="1"/></svg></div><h3>App lock</h3><p>On a Mac, open Wisp with Touch ID or your password.</p></div>
+          <div class="m reveal"><div class="m-art t-warm"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="i-m" d="M12 18h34M12 26h26"/><path class="i-ink ic-type" d="M12 40h36"/><rect class="i-af ic-caret" x="11" y="35" width="2" height="10" rx="1"/></svg></div><h3>Your own notes</h3><p>Write alongside the AI. It never overwrites your words.</p></div>
+          <div class="m reveal"><div class="m-art t-cool"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="i-dash" d="M32 32 12 16M32 32l20-16M32 32v20"/><circle class="i-s i-fill" cx="12" cy="16" r="5"/><circle class="i-s i-fill" cx="52" cy="16" r="5"/><circle class="i-s i-fill" cx="32" cy="52" r="5"/><rect class="i-ink-f" x="26" y="26" width="12" height="12" rx="4"/><circle class="i-af ic-pk p1" cx="32" cy="32" r="2.2"/><circle class="i-af ic-pk p2" cx="32" cy="32" r="2.2"/><circle class="i-af ic-pk p3" cx="32" cy="32" r="2.2"/></svg></div><h3>Works with your tools</h3><p>Share chosen meetings with Claude, Cursor and others through MCP.</p></div>
+          <div class="m reveal"><div class="m-art t-sage"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="i-af ic-blink" cx="14" cy="16" r="3"/><path class="i-m" d="M22 16h24"/><path class="i-ink ic-l1" d="M14 30h34"/><path class="i-ink ic-l2" d="M14 40h26"/><path class="i-ink ic-l3" d="M14 50h30"/></svg></div><h3>Live notes</h3><p>While you talk, Wisp AI keeps short notes on what’s being said.</p></div>
+          <div class="m reveal"><div class="m-art t-warm"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="i-s" cx="24" cy="24" r="8"/><path class="i-s" d="M10 52a14 14 0 0 1 28 0"/><path class="i-a ic-wave1" d="M44 22a10 10 0 0 1 0 16"/><path class="i-a ic-wave2" d="M50 16a18 18 0 0 1 0 28"/></svg></div><h3>Knows voices</h3><p>Name someone once and Wisp names them next time. Voices stay on this computer.</p></div>
+          <div class="m reveal"><div class="m-art t-cool"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="i-s i-fill" x="8" y="12" width="28" height="22" rx="6"/><path class="i-m" d="M14 20h16M14 26h10"/><rect class="i-s i-fill ic-tr" x="28" y="30" width="28" height="22" rx="6"/><path class="i-a ic-tr" d="M34 38h16M34 44h12"/></svg></div><h3>Translate</h3><p>Read a transcript in another language, translated by Wisp AI.</p></div>
+          <div class="m reveal"><div class="m-art t-sage"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="i-m" d="M10 26v12M15 22v20M20 28v8M25 20v24M30 27v10"/><rect class="i-s" x="36" y="24" width="20" height="16" rx="8"/><circle class="i-af ic-knob" cx="44" cy="32" r="4.5"/></svg></div><h3>Keep or delete the audio</h3><p>Keep the recording, or delete it once the transcript is ready.</p></div>
+          <div class="m reveal"><div class="m-art t-warm"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="ic-key"><rect class="i-s i-fill" x="14" y="16" width="36" height="30" rx="7"/><text class="i-key" x="32" y="36">⌥R</text></g><path class="i-s" d="M14 50h36"/></svg></div><h3>Record from anywhere</h3><p>Press ⌥R or use the menu bar, from any app.</p></div>
+          <div class="m reveal"><div class="m-art t-cool"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="i-s" d="M8 22a4 4 0 0 1 4-4h11l4 5h25a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/><g class="ic-pin"><path class="i-a" d="M32 44s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12z"/><circle class="i-af" cx="32" cy="32" r="2.2"/></g></svg></div><h3>Your folder</h3><p>Choose where meetings, recordings and models are kept.</p></div>
+          <div class="m reveal"><div class="m-art t-sage"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="ic-spin"><path class="i-s" d="M46 26a15 15 0 1 0 1 10"/><path class="i-s" d="M47 16v10H37"/></g><circle class="i-af" cx="32" cy="32" r="3"/></svg></div><h3>Quiet updates</h3><p>Wisp checks once a day, and never updates while you record.</p></div>
+          <div class="m reveal"><div class="m-art t-warm"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="i-s i-fill" x="8" y="14" width="22" height="28" rx="4"/><path class="i-m" d="M13 22h12M13 28h9"/><path class="i-dash ic-flow" d="M32 28h6"/><rect class="i-s i-fill" x="40" y="22" width="18" height="28" rx="4"/><path class="i-a ic-check" d="M44 37l3 3 6-7"/></svg></div><h3>Use any AI tool</h3><p>Copy a ready prompt to an AI you trust. Wisp checks its answer against the transcript.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section how" id="how">
+      <div class="wrap">
+        <div class="how-head">
+          <h2 class="h2">Three steps. No setup.</h2>
+          <p class="lede">From download to your first notes, in one meeting.</p>
+        </div>
+        <ol class="steps stagger">
+          <li class="step">
+            <div class="step-art">
+              <img class="flow-icon" src="assets/wisp-icon.png" alt="" width="512" height="512" loading="lazy" decoding="async">
+            </div>
+            <span class="step-n" aria-hidden="true">1</span>
+            <h3>Download.</h3>
+            <p>Install Wisp on Mac, Windows or Linux. No sign-up, no waitlist.</p>
+          </li>
+          <li class="step">
+            <div class="step-art">
+              <span class="flow-rec" aria-hidden="true"><b></b>Recording</span>
+              <span class="flow-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <span class="step-n" aria-hidden="true">2</span>
+            <h3>Have your meeting.</h3>
+            <p>Press record, or let Wisp notice the call and ask. Tell everyone first.</p>
+          </li>
+          <li class="step">
+            <div class="step-art">
+              <span class="flow-notes" aria-hidden="true">
+                <b class="n-head"></b>
+                <b class="n-line"></b>
+                <b class="n-line short"></b>
+                <b class="n-todo"><u></u><s></s></b>
+                <b class="n-todo"><u></u><s class="short"></s></b>
+              </span>
+            </div>
+            <span class="step-n" aria-hidden="true">3</span>
+            <h3>Walk away with notes.</h3>
+            <p>Transcript, summary and to-dos, minutes after you hang up.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Works with -->
+    <section class="works" aria-label="Works with every call app">
+      <div class="wrap works-in">
+        <p class="works-h">Works with every call.<br><span class="soft">No bot joins the meeting.</span></p>
+        <div class="pills" aria-hidden="true">
+          <div class="pill-row"><div class="pill-track"><span class="pill"><span class="pill-mark"><svg class="logo wide" viewBox="0 0 24 24" fill="#0B5CFF"><path d="M5.033 14.649H.743a.74.74 0 0 1-.686-.458.74.74 0 0 1 .16-.808L3.19 10.41H1.06A1.06 1.06 0 0 1 0 9.35h3.957c.301 0 .57.18.686.458a.74.74 0 0 1-.161.808L1.51 13.59h2.464c.585 0 1.06.475 1.06 1.06zM24 11.338c0-1.14-.927-2.066-2.066-2.066-.61 0-1.158.265-1.537.686a2.061 2.061 0 0 0-1.536-.686c-1.14 0-2.066.926-2.066 2.066v3.311a1.06 1.06 0 0 0 1.06-1.06v-2.251a1.004 1.004 0 0 1 2.013 0v2.251c0 .586.474 1.06 1.06 1.06v-3.311a1.004 1.004 0 0 1 2.012 0v2.251c0 .586.475 1.06 1.06 1.06zM16.265 12a2.728 2.728 0 1 1-5.457 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0zm-4.82 0a2.728 2.728 0 1 1-5.458 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0z"/></svg></span>Zoom</span><span class="pill"><span class="pill-mark"><svg class="logo" viewBox="0 0 24 24" fill="#00897B"><path d="M5.53 2.13 0 7.75h5.53zm.398 0v5.62h7.608v3.65l5.47-4.45c-.014-1.22.031-2.25-.025-3.46-.148-1.09-1.287-1.47-2.236-1.36zM23.1 4.32c-.802.295-1.358.995-2.047 1.49-2.506 2.05-4.982 4.12-7.468 6.19 3.025 2.59 6.04 5.18 9.065 7.76 1.218.671 1.428-.814 1.328-1.64v-13a.828.828 0 0 0-.877-.825zM.038 8.15v7.7h5.53v-7.7zm13.577 8.1H6.008v5.62c3.864-.006 7.737.011 11.58-.009 1.02-.07 1.618-1.12 1.468-2.07v-2.51l-5.47-4.68v3.65zm-13.577 0c.02 1.44-.041 2.88.033 4.31.162.948 1.158 1.43 2.047 1.31h3.464v-5.62z"/></svg></span>Google Meet</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><path d="M4 8.5a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 15.5zM16 10.5l4-2.5v8l-4-2.5"/></svg></span>Microsoft Teams</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.8"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.8"/></svg></span>Slack huddles</span><span class="pill"><span class="pill-mark"><svg class="logo wide" viewBox="0 0 24 24" fill="#0B5CFF"><path d="M5.033 14.649H.743a.74.74 0 0 1-.686-.458.74.74 0 0 1 .16-.808L3.19 10.41H1.06A1.06 1.06 0 0 1 0 9.35h3.957c.301 0 .57.18.686.458a.74.74 0 0 1-.161.808L1.51 13.59h2.464c.585 0 1.06.475 1.06 1.06zM24 11.338c0-1.14-.927-2.066-2.066-2.066-.61 0-1.158.265-1.537.686a2.061 2.061 0 0 0-1.536-.686c-1.14 0-2.066.926-2.066 2.066v3.311a1.06 1.06 0 0 0 1.06-1.06v-2.251a1.004 1.004 0 0 1 2.013 0v2.251c0 .586.474 1.06 1.06 1.06v-3.311a1.004 1.004 0 0 1 2.012 0v2.251c0 .586.475 1.06 1.06 1.06zM16.265 12a2.728 2.728 0 1 1-5.457 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0zm-4.82 0a2.728 2.728 0 1 1-5.458 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0z"/></svg></span>Zoom</span><span class="pill"><span class="pill-mark"><svg class="logo" viewBox="0 0 24 24" fill="#00897B"><path d="M5.53 2.13 0 7.75h5.53zm.398 0v5.62h7.608v3.65l5.47-4.45c-.014-1.22.031-2.25-.025-3.46-.148-1.09-1.287-1.47-2.236-1.36zM23.1 4.32c-.802.295-1.358.995-2.047 1.49-2.506 2.05-4.982 4.12-7.468 6.19 3.025 2.59 6.04 5.18 9.065 7.76 1.218.671 1.428-.814 1.328-1.64v-13a.828.828 0 0 0-.877-.825zM.038 8.15v7.7h5.53v-7.7zm13.577 8.1H6.008v5.62c3.864-.006 7.737.011 11.58-.009 1.02-.07 1.618-1.12 1.468-2.07v-2.51l-5.47-4.68v3.65zm-13.577 0c.02 1.44-.041 2.88.033 4.31.162.948 1.158 1.43 2.047 1.31h3.464v-5.62z"/></svg></span>Google Meet</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><path d="M4 8.5a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 15.5zM16 10.5l4-2.5v8l-4-2.5"/></svg></span>Microsoft Teams</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.8"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.8"/></svg></span>Slack huddles</span></div></div>
+          <div class="pill-row rev"><div class="pill-track"><span class="pill"><span class="pill-mark"><svg class="logo" viewBox="0 0 24 24" fill="#1b1a1f"><path d="M21.78 7.376c.512 1.181.032 2.644-1.11 3.106-2.157.888-3-1.295-3-1.295-.236-.55-.727-1.496-1.335-1.496-.204 0-.503 0-.94.844-.229.443-.434 1.185-.616 1.84l-.09.32c-.373-1.587-.821-3.454-1.536-4.816-.195-.38-.42-.74-.673-1.08a5.135 5.135 0 0 1 1.743-1.337 4.891 4.891 0 0 1 2.112-.463c1.045 0 2.765.338 4.227 2.227.167.206.317.424.448.654.278.441.52.904.726 1.383l.043.113zM.02 8.4C-.15 7.105.8 5.845 1.953 5.755c1.794-.157 2.36 1.385 2.455 1.89l.022.137c.07.44.29 1.838.48 2.744.078.4.244 1.013.353 1.416l.006.022.026.092c.11.4.232.799.362 1.193.185.548.399 1.085.641 1.61.47.955.93 1.45 1.367 1.45.203 0 .512 0 .96-.878.283-.59.512-1.208.684-1.845.373 1.598.811 3.128 1.495 4.456.205.406.444.794.715 1.16a5.124 5.124 0 0 1-1.742 1.338 4.88 4.88 0 0 1-2.112.461c-1.548 0-3.727-.698-5.339-4.005a22.407 22.407 0 0 1-1.078-2.824 26.848 26.848 0 0 1-.693-2.656 48.56 48.56 0 0 1-.215-1.114C.191 9.603.074 8.872.02 8.4zm22.047-2.645-.202-.022h-.052c.222.392.421.797.597 1.215l.053.113c.322.76.346 1.614.068 2.391a3.079 3.079 0 0 1-1.552 1.749 2.93 2.93 0 0 1-1.228.28 3.115 3.115 0 0 1-.854-.135c-.299 1.182-.768 2.634-1.195 3.511-.427.877-.93 1.451-1.378 1.451-.192 0-.501 0-.95-.877a10.746 10.746 0 0 1-.683-1.845 38.722 38.722 0 0 1-.396-1.575 12.67 12.67 0 0 1-.136-.598l-.002-.01c-.406-1.778-.865-3.645-1.655-5.142A8.263 8.263 0 0 0 11.52 4.8a5.136 5.136 0 0 0-1.748-1.34A4.892 4.892 0 0 0 7.654 3c-1.036 0-2.754.338-4.217 2.228.466.223.867.562 1.164.984.305.433.499.933.565 1.458.076.563.256 1.654.47 2.688l.001.007c.021.11.042.221.073.342.126-.34.25-.642.38-.955l.112-.271.128-.293c.235-.55.726-1.496 1.324-1.496.213 0 .513 0 .95.844.296.606.532 1.239.706 1.89.138.507.276 1.047.394 1.587.04.148.07.296.101.444l.006.028c.427 1.879.875 3.69 1.644 5.187.159.317.34.622.545.911.15.215.31.422.48.62 1.27 1.45 2.733 1.8 3.843 1.8 1.548 0 3.738-.698 5.35-4.006.822-1.7 1.515-4.208 1.772-5.48.256-1.27.449-2.419.534-3.115.04-.307.023-.618-.051-.918-.075-.299-.205-.579-.382-.825a2.247 2.247 0 0 0-.653-.607 2.143 2.143 0 0 0-.826-.296z"/></svg></span>Webex</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><path d="M4 8.5a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 15.5zM16 10.5l4-2.5v8l-4-2.5"/></svg></span>FaceTime</span><span class="pill"><span class="pill-mark"><svg class="logo" viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></span>Discord</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.5 14.2A4.8 4.8 0 0 1 20.5 19"/></svg></span>In the room</span><span class="pill"><span class="pill-mark"><svg class="logo" viewBox="0 0 24 24" fill="#1b1a1f"><path d="M21.78 7.376c.512 1.181.032 2.644-1.11 3.106-2.157.888-3-1.295-3-1.295-.236-.55-.727-1.496-1.335-1.496-.204 0-.503 0-.94.844-.229.443-.434 1.185-.616 1.84l-.09.32c-.373-1.587-.821-3.454-1.536-4.816-.195-.38-.42-.74-.673-1.08a5.135 5.135 0 0 1 1.743-1.337 4.891 4.891 0 0 1 2.112-.463c1.045 0 2.765.338 4.227 2.227.167.206.317.424.448.654.278.441.52.904.726 1.383l.043.113zM.02 8.4C-.15 7.105.8 5.845 1.953 5.755c1.794-.157 2.36 1.385 2.455 1.89l.022.137c.07.44.29 1.838.48 2.744.078.4.244 1.013.353 1.416l.006.022.026.092c.11.4.232.799.362 1.193.185.548.399 1.085.641 1.61.47.955.93 1.45 1.367 1.45.203 0 .512 0 .96-.878.283-.59.512-1.208.684-1.845.373 1.598.811 3.128 1.495 4.456.205.406.444.794.715 1.16a5.124 5.124 0 0 1-1.742 1.338 4.88 4.88 0 0 1-2.112.461c-1.548 0-3.727-.698-5.339-4.005a22.407 22.407 0 0 1-1.078-2.824 26.848 26.848 0 0 1-.693-2.656 48.56 48.56 0 0 1-.215-1.114C.191 9.603.074 8.872.02 8.4zm22.047-2.645-.202-.022h-.052c.222.392.421.797.597 1.215l.053.113c.322.76.346 1.614.068 2.391a3.079 3.079 0 0 1-1.552 1.749 2.93 2.93 0 0 1-1.228.28 3.115 3.115 0 0 1-.854-.135c-.299 1.182-.768 2.634-1.195 3.511-.427.877-.93 1.451-1.378 1.451-.192 0-.501 0-.95-.877a10.746 10.746 0 0 1-.683-1.845 38.722 38.722 0 0 1-.396-1.575 12.67 12.67 0 0 1-.136-.598l-.002-.01c-.406-1.778-.865-3.645-1.655-5.142A8.263 8.263 0 0 0 11.52 4.8a5.136 5.136 0 0 0-1.748-1.34A4.892 4.892 0 0 0 7.654 3c-1.036 0-2.754.338-4.217 2.228.466.223.867.562 1.164.984.305.433.499.933.565 1.458.076.563.256 1.654.47 2.688l.001.007c.021.11.042.221.073.342.126-.34.25-.642.38-.955l.112-.271.128-.293c.235-.55.726-1.496 1.324-1.496.213 0 .513 0 .95.844.296.606.532 1.239.706 1.89.138.507.276 1.047.394 1.587.04.148.07.296.101.444l.006.028c.427 1.879.875 3.69 1.644 5.187.159.317.34.622.545.911.15.215.31.422.48.62 1.27 1.45 2.733 1.8 3.843 1.8 1.548 0 3.738-.698 5.35-4.006.822-1.7 1.515-4.208 1.772-5.48.256-1.27.449-2.419.534-3.115.04-.307.023-.618-.051-.918-.075-.299-.205-.579-.382-.825a2.247 2.247 0 0 0-.653-.607 2.143 2.143 0 0 0-.826-.296z"/></svg></span>Webex</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><path d="M4 8.5a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 15.5zM16 10.5l4-2.5v8l-4-2.5"/></svg></span>FaceTime</span><span class="pill"><span class="pill-mark"><svg class="logo" viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></span>Discord</span><span class="pill"><span class="pill-mark"><svg class="logo plain" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.5 14.2A4.8 4.8 0 0 1 20.5 19"/></svg></span>In the room</span></div></div>
+        </div>
+        <p class="sr-only">Works with Zoom, Google Meet, Microsoft Teams, Slack huddles, Webex, FaceTime, Discord and in-person meetings.</p>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="section dark" id="privacy">
+      <div class="wrap">
+        <div class="privacy-head">
+          <h2 class="h2">What’s said in the room stays on your computer.</h2>
+          <div class="shot crop c-privacy"><img src="assets/shots/privacy.png" alt="Wisp’s privacy settings: your meetings stay on this computer" width="2240" height="1480" loading="lazy" decoding="async"></div>
+        </div>
+        <div class="points">
+          <div class="point reveal">
+            <span class="pi-badge"><svg class="pi" viewBox="0 0 56 56" aria-hidden="true"><rect class="pi-fill" x="8" y="11" width="40" height="27" rx="4.5"/><path class="pi-line" d="M4.5 44.5h47M22 44.5l1.5-3h9l1.5 3"/><g class="pi-wave"><path d="M15 24.5v1"/><path d="M19 21v8"/><path d="M23 18v14"/><path d="M27 22.5v5"/></g><path class="pi-text" d="M32 20.5h9M32 25h7M32 29.5h8"/></svg></span>
+            <h3>Made on your device.</h3>
+            <p>Transcription and AI run on your computer. Nothing leaves it unless you choose.</p>
+          </div>
+          <div class="point reveal">
+            <span class="pi-badge"><svg class="pi" viewBox="0 0 56 56" aria-hidden="true"><path class="pi-line" d="M18.5 24v-6a9.5 9.5 0 0 1 19 0v6"/><rect class="pi-fill" x="10" y="24" width="36" height="24" rx="6"/><g class="pi-dots"><circle cx="19" cy="36" r="2.2"/><circle cx="25" cy="36" r="2.2"/><circle cx="31" cy="36" r="2.2"/><circle cx="37" cy="36" r="2.2"/></g></svg></span>
+            <h3>Encrypted at rest.</h3>
+            <p>Meetings and recordings are encrypted, with the key kept in your system keychain.</p>
+          </div>
+          <div class="point reveal">
+            <span class="pi-badge"><svg class="pi" viewBox="0 0 56 56" aria-hidden="true"><path class="pi-fill" d="M6 17a4 4 0 0 1 4-4h10.5l4.5 5h21a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><g class="pi-arrow"><path d="M21 37.5c2.5-7 8.5-10.5 16-10.5"/><path d="M32.5 22.5 37 27l-4.5 4.5"/></g></svg></span>
+            <h3>Always yours.</h3>
+            <p>Export everything, move to a new computer, or delete it for good.</p>
+          </div>
+        </div>
+        <p class="aside">Want a cloud model too? Bring your own. It's off unless you turn it on.</p>
+      </div>
+    </section>
+
+    <!-- Open source -->
+    <section class="section" id="open-source">
+      <div class="wrap os-grid">
+        <div>
+          <h2 class="h2">Built in the open.</h2>
+          <p class="lede">Wisp is free and open source under Apache 2.0. Read the code, suggest an idea or help build it. No black boxes, no lock-in.</p>
+          <div class="cta-row">
+            <a class="btn btn-ink" href="https://github.com/designvalue/wisp">View on GitHub</a>
+            <a class="btn btn-line" href="https://github.com/designvalue/wisp/issues">Report an issue</a>
+          </div>
+        </div>
+        <div class="term reveal" role="img" aria-label="Commands to run Wisp from source: git clone, pnpm install, pnpm tauri dev">
+          <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>terminal</span></div>
+          <pre><code><span class="pr">$</span> git clone https://github.com/designvalue/wisp
+<span class="pr">$</span> cd wisp &amp;&amp; pnpm install
+<span class="pr">$</span> pnpm tauri dev<span class="caret" aria-hidden="true"></span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section faq-sec" id="faq">
+      <div class="wrap faq-wrap">
+        <div class="faq-box">
+        <div class="faq-side">
+          <h2 class="h2">Good to know.</h2>
+          <p class="lede">Short answers to the questions people ask first.</p>
+          <div class="faq-tabs" role="tablist" aria-label="Question topics">
+            <button class="faq-tab" type="button" role="tab" id="faq-tab-start" aria-controls="faq-start" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m10.3 8.7 4.9 3.3-4.9 3.3z"/></svg><span>Getting started</span></button>
+            <button class="faq-tab" type="button" role="tab" id="faq-tab-meetings" aria-controls="faq-meetings" aria-selected="false" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="11.5" height="10" rx="2.5"/><path d="m15 10.6 5.5-2.8v8.4L15 13.4"/></svg><span>In your meetings</span></button>
+            <button class="faq-tab" type="button" role="tab" id="faq-tab-privacy" aria-controls="faq-privacy" aria-selected="false" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.3 7 9 4.1-1.7 7-4.8 7-9V6z"/><path d="m9.2 12 2 2 3.6-3.8"/></svg><span>Privacy</span></button>
+            <button class="faq-tab" type="button" role="tab" id="faq-tab-data" aria-controls="faq-data" aria-selected="false" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span>Your data</span></button>
+          </div>
+        </div>
+        <div class="faq-panels">
+          <section class="faq-group on" id="faq-start" role="tabpanel" aria-labelledby="faq-tab-start">
+            <h3 class="faq-topic">Getting started</h3>
+            <dl>
+              <div class="qa">
+                <dt>Is Wisp free?</dt>
+                <dd><strong>Yes.</strong> Free and open source under the Apache 2.0 licence. No subscription, no paid tier.</dd>
+              </div>
+              <div class="qa">
+                <dt>Do I need an account?</dt>
+                <dd><strong>No.</strong> Download it, open it and press record.</dd>
+              </div>
+              <div class="qa">
+                <dt>Which computers does it run on?</dt>
+                <dd><strong>Mac, Windows and Linux.</strong> Macs with Apple Silicon on macOS 12.3 or later, 64-bit Windows 10 and 11, and Linux as .deb, .rpm or AppImage.</dd>
+              </div>
+              <div class="qa">
+                <dt>How much space and memory does it need?</dt>
+                <dd><strong>A few gigabytes.</strong> Wisp’s AI runs on your computer, so it downloads its models once. It works with 8 GB of memory and writes better notes with 16 GB or more.</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="faq-group" id="faq-meetings" role="tabpanel" aria-labelledby="faq-tab-meetings">
+            <h3 class="faq-topic">In your meetings</h3>
+            <dl>
+              <div class="qa">
+                <dt>Does Wisp join my calls?</dt>
+                <dd><strong>Never.</strong> It listens on your computer, so no bot appears in the meeting.</dd>
+              </div>
+              <div class="qa">
+                <dt>Which calls does it work with?</dt>
+                <dd><strong>Any call on your computer.</strong> Zoom, Teams, Meet, Slack, Webex, FaceTime and others. In-person meetings too, through the microphone.</dd>
+              </div>
+              <div class="qa">
+                <dt>Which languages does it understand?</dt>
+                <dd><strong>Many.</strong> Including English, Hindi and Tamil, even when people switch mid-sentence. It can also translate a transcript into your language.</dd>
+              </div>
+              <div class="qa">
+                <dt>Do the others know I’m recording?</dt>
+                <dd><strong>Not from Wisp.</strong> Nothing shows up in the call. So tell people first, and follow the law and your organisation’s rules.</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="faq-group" id="faq-privacy" role="tabpanel" aria-labelledby="faq-tab-privacy">
+            <h3 class="faq-topic">Privacy</h3>
+            <dl>
+              <div class="qa">
+                <dt>Does my audio go to the cloud?</dt>
+                <dd><strong>No.</strong> Wisp transcribes and summarises on your computer. Cloud AI is optional and off unless you turn it on.</dd>
+              </div>
+              <div class="qa">
+                <dt>Does it work offline?</dt>
+                <dd><strong>Yes.</strong> Once its models are downloaded, recording, transcripts, summaries and search all work with no internet.</dd>
+              </div>
+              <div class="qa">
+                <dt>Can I use my own AI model?</dt>
+                <dd><strong>If you want to.</strong> Connect Claude, ChatGPT, Gemini or a compatible service with your own account. It stays off until you turn it on.</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="faq-group" id="faq-data" role="tabpanel" aria-labelledby="faq-tab-data">
+            <h3 class="faq-topic">Your data</h3>
+            <dl>
+              <div class="qa">
+                <dt>Where are my meetings kept?</dt>
+                <dd><strong>On your computer.</strong> In an encrypted folder, with the key in your system keychain. You can move that folder to another drive.</dd>
+              </div>
+              <div class="qa">
+                <dt>Can I keep or delete the audio?</dt>
+                <dd><strong>Your choice.</strong> Keep recordings for as long as you like, or have Wisp delete the audio once the transcript is made.</dd>
+              </div>
+              <div class="qa">
+                <dt>Can I take my notes elsewhere?</dt>
+                <dd><strong>Yes.</strong> Export a meeting as PDF, Word, Markdown, subtitles or audio. To change computers, one password-protected file carries everything across.</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="closing" id="download">
+      <div class="wrap">
+        <div class="finale">
+          <h2 class="h2 closing-h">Every conversation leaves something behind. Make it clarity.</h2>
+          <div class="platforms">
+            <a class="platform" href="https://github.com/designvalue/wisp/releases/latest" data-platform="mac">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.15 6.9c-.95 0-2.42-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.45 2.2 3.09 3.79 3.04 1.52-.07 2.09-.99 3.94-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.16-1.69 1.64-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.15-3.68 1.09-4.62 1.09zm3.38-3.07c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.67.8-3.54 1.82-.78.9-1.45 2.34-1.27 3.71 1.34.1 2.72-.69 3.56-1.7"/></svg>
+              <span class="p-name">macOS</span>
+              <span class="p-meta">Apple Silicon, macOS 12.3 or later</span>
+            </a>
+            <a class="platform" href="https://github.com/designvalue/wisp/releases/latest" data-platform="windows">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+              <span class="p-name">Windows</span>
+              <span class="p-meta">Windows 10 and 11, 64-bit</span>
+            </a>
+            <a class="platform" href="https://github.com/designvalue/wisp/releases/latest" data-platform="linux">
+              <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 10 3 2.5-3 2.5M13 15h4"/></svg>
+              <span class="p-name">Linux</span>
+              <span class="p-meta">.deb, .rpm and AppImage</span>
+            </a>
+          </div>
+          <p class="fine">Free and open source. Always yours. <a href="https://github.com/designvalue/wisp/releases">All releases</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap foot">
+      <a class="brand" href="#top" aria-label="Wisp home">
+        <svg class="mark" viewBox="0 0 26 16" aria-hidden="true"><path d="M2.5 11.5C5.2 11.5 6 4.5 9.5 4.5S13.2 12 16.4 12c2.6 0 3.3-4.6 4.6-6.4"/><circle cx="22.6" cy="4.4" r="2.2"/></svg>
+        <span>wisp</span>
+      </a>
+      <p>An open-source initiative by <a href="https://designvalue.co">Design Value</a> and <a href="https://srini.design">srini.design</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
