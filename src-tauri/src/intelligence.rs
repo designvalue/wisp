@@ -116,6 +116,13 @@ pub(crate) fn total_ram() -> u64 {
     sys.total_memory()
 }
 
+/// Memory other apps aren't using right now (free plus reclaimable).
+pub(crate) fn available_ram() -> u64 {
+    let mut sys = sysinfo::System::new();
+    sys.refresh_memory();
+    sys.available_memory()
+}
+
 /// The AI model to use: the user's choice if installed, else the most capable
 /// installed one that fits this machine.
 pub fn active_model(state: &AppState) -> AppResult<Option<ModelSpec>> {
@@ -153,20 +160,23 @@ fn kv_bytes_per_token(model: &ModelSpec) -> u64 {
 }
 
 /// Context that fits the memory budget (FR-08.04): the model, its working
-/// space and a margin must stay within 70 % of this computer's memory.
-pub fn fit_context(model: &ModelSpec, wanted: u32, total_ram: u64) -> Option<u32> {
+/// space and a margin must stay within 70 % of this computer's memory, and
+/// within what other apps leave free right now, so Wisp AI doesn't push a
+/// call app and the browser out to disk. The smallest context (4096) is
+/// always allowed when the computer could hold it at all; `None` when it
+/// can't even then.
+pub fn fit_context(model: &ModelSpec, wanted: u32, total_ram: u64, available_ram: u64) -> Option<u32> {
+    let need = |ctx: u32| model.size_bytes + ctx as u64 * kv_bytes_per_token(model) + 600_000_000;
     let budget = total_ram / 10 * 7;
+    if need(wanted.min(4096)) > budget {
+        return None;
+    }
+    let room = budget.min(available_ram);
     let mut ctx = wanted;
-    loop {
-        let need = model.size_bytes + ctx as u64 * kv_bytes_per_token(model) + 600_000_000;
-        if need <= budget {
-            return Some(ctx);
-        }
-        if ctx <= 4096 {
-            return None;
-        }
+    while ctx > 4096 && need(ctx) > room {
         ctx /= 2;
     }
+    Some(ctx)
 }
 
 pub struct Plan {
@@ -177,7 +187,7 @@ pub struct Plan {
 pub fn plan(state: &AppState, model: &ModelSpec) -> AppResult<Plan> {
     let profile = Profile::from_setting(str_setting(state, SETTING_PROFILE).as_deref());
     let (wanted_ctx, max_out, share) = profile.plan();
-    let ctx = fit_context(model, wanted_ctx, total_ram()).ok_or_else(|| {
+    let ctx = fit_context(model, wanted_ctx, total_ram(), available_ram()).ok_or_else(|| {
         AppError::msg(format!(
             "{} needs more memory than this computer can spare. Choose a smaller AI model in Settings → AI Models.",
             model.name
@@ -188,6 +198,21 @@ pub fn plan(state: &AppState, model: &ModelSpec) -> AppResult<Plan> {
     let threads = setting(state, SETTING_THREADS).and_then(|v| v.as_i64()).filter(|n| *n > 0).map(|n| n as i32).unwrap_or(auto_threads);
     let gpu = cfg!(target_os = "macos") && bool_setting(state, SETTING_GPU, true);
     Ok(Plan { settings: EngineSettings { ctx_size: ctx, threads, gpu }, max_output_tokens: max_out.min(ctx / 3) })
+}
+
+/// Context for live notes: the call app and the live transcript need the
+/// computer too, so they get a smaller working space and a few cores.
+const LIVE_CTX: u32 = 8192;
+
+/// The plan for AI work that runs while a meeting is being recorded (live
+/// notes): at most `LIVE_CTX` of context and a quarter of the cores (2–4).
+pub fn plan_while_recording(state: &AppState, model: &ModelSpec) -> AppResult<Plan> {
+    let mut p = plan(state, model)?;
+    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4) as i32;
+    p.settings.ctx_size = p.settings.ctx_size.min(LIVE_CTX);
+    p.settings.threads = p.settings.threads.min((cores / 4).clamp(2, 4));
+    p.max_output_tokens = p.max_output_tokens.min(p.settings.ctx_size / 3);
+    Ok(p)
 }
 
 /// Whether AI work waits for the power cable (on battery, with that setting on).
@@ -521,10 +546,22 @@ mod tests {
     fn context_shrinks_to_fit_memory_or_refuses() {
         let gb = 1024u64.pow(3);
         let m = spec(2_500_000_000);
-        assert_eq!(fit_context(&m, 32768, 64 * gb), Some(32768));
-        assert_eq!(fit_context(&m, 32768, 8 * gb), Some(16384));
-        assert_eq!(fit_context(&m, 32768, 6 * gb), Some(8192));
-        assert_eq!(fit_context(&spec(9_000_000_000), 8192, 8 * gb), None);
+        assert_eq!(fit_context(&m, 32768, 64 * gb, 64 * gb), Some(32768));
+        assert_eq!(fit_context(&m, 32768, 8 * gb, 8 * gb), Some(16384));
+        assert_eq!(fit_context(&m, 32768, 6 * gb, 6 * gb), Some(8192));
+        assert_eq!(fit_context(&spec(9_000_000_000), 8192, 8 * gb, 8 * gb), None);
+    }
+
+    #[test]
+    fn context_leaves_other_apps_their_memory() {
+        let gb = 1024u64.pow(3);
+        let m = spec(2_500_000_000);
+        // 16 GB Mac with a call and a browser open: ~5 GB free.
+        assert_eq!(fit_context(&m, 16384, 16 * gb, 5 * gb), Some(8192));
+        // Almost nothing free: the smallest context, rather than refusing.
+        assert_eq!(fit_context(&m, 16384, 16 * gb, gb), Some(4096));
+        // Plenty free: what was asked for.
+        assert_eq!(fit_context(&m, 16384, 16 * gb, 12 * gb), Some(16384));
     }
 
     #[test]

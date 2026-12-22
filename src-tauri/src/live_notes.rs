@@ -9,6 +9,9 @@
 //!   from the full transcript, and replaces them.
 //! - Its own engine process, in its own thread: a slow or failed run never
 //!   touches the recording or the live transcript.
+//! - Light on the computer: the call app and the live transcript come first,
+//!   so it uses a small context and a few cores, and its engine is closed
+//!   between updates instead of holding gigabytes for the whole meeting.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -163,7 +166,7 @@ fn run(app: &AppHandle, meeting_id: &str, stop: &AtomicBool, killer: &Mutex<Opti
         last_lines = lines;
 
         let model = intel::active_model(&state)?.ok_or_else(|| AppError::msg(intel::NO_MODEL))?;
-        let plan = intel::plan(&state, &model)?;
+        let plan = intel::plan_while_recording(&state, &model)?;
         if proc.is_none() {
             let engine = intel::engine_path().ok_or_else(|| AppError::msg(intel::NO_ENGINE))?;
             let p = EngineProcess::spawn(&engine, crate::models::store(&state).path(&model), plan.settings).map_err(AppError::msg)?;
@@ -206,11 +209,15 @@ fn run(app: &AppHandle, meeting_id: &str, stop: &AtomicBool, killer: &Mutex<Opti
                 tracing::info!(lines, secs = took.elapsed().as_secs(), "live notes updated");
             }
             Err(e) => {
-                // The engine may have died; start a fresh one next time.
                 tracing::info!(error = %e, "live notes skipped this round");
-                proc = None;
             }
         }
+        // Close the engine until the next update (minutes away): its memory
+        // is worth more to the call meanwhile.
+        if let Ok(mut k) = killer.lock() {
+            *k = None;
+        }
+        proc = None;
     }
     Ok(())
 }

@@ -164,6 +164,7 @@
 - [x] Mute with the call app: when a call app is open but Wisp has no Accessibility access, the recording bar and a notification say so (ad-hoc signed updates can drop the permission)
 - [ ] Mute with the call app: verify on a real Teams and Zoom call; browser calls (Meet) not covered
 - [ ] Verify the one-clock fix on a real call with speakers (no headphones): playback not doubled, echo removed
+- [x] Memory (2026-12-22): AI context fits what other apps leave free (`fit_context` with available memory, 4096 floor); live notes run with ≤8192 context and 2–4 threads and close the engine between updates. Seen on a 16 GB Mac: 18.6 GB swap in use with a 4.9 GB engine
 - [x] Take notes (meeting without recording) and Upload transcript next to Record on Home and Meetings
 - [x] Speaker names from the call app: participant labels read while recording (`call_names.rs`), matched to the call's speakers after transcription (`wisp_storage::callnames`), shown as "From the call"; call people + calendar invitees offered when naming
 - [ ] Speaker names from the call app: confirm Teams' and Zoom's participant labels on a real call (label formats are best guesses)
