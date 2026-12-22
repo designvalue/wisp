@@ -85,6 +85,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.
 
 ### Fixed
+- On a Mac, Wisp downloaded from the website no longer shows as “damaged” when you open it the first time. macOS now asks whether to open an app from an unidentified developer instead: right-click Wisp and choose **Open**.
 - On Mac, the close, minimise and full-screen buttons now line up with the sidebar and search buttons instead of sitting tight in the corner.
 - **No more doubled sound when you record without headphones.** Your microphone also hears the call from your speakers, so playback sounded twice, with a short echo. When a recording stops, Wisp now removes the call's echo from your microphone track, keeping your voice, before making the transcript.
 - **“Microsoft Teams Audio” is no longer offered as a microphone.** Teams uses it to share your computer's sound, so choosing it recorded nothing of your voice. If it was chosen, Wisp now uses your default microphone. Other virtual inputs, such as Krisp, are marked “virtual” with a note.

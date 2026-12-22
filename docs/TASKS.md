@@ -97,7 +97,7 @@
 - [x] DMG; offline installer script with bundled models (`scripts/build-offline.sh`); CI and release workflows for macOS, Windows, Linux
 - [x] Test plan with release gates ([TEST-PLAN.md](TEST-PLAN.md))
 - [ ] Run CI and the release workflow once the repository is on GitHub; test MSI, AppImage, DEB, RPM on real machines
-- [ ] Developer ID signing and notarization (secrets are wired in `release.yml`)
+- [ ] Developer ID signing and notarization (secrets are wired in `release.yml`). Until then Mac builds are ad-hoc signed as a whole (`signingIdentity: "-"`, hardened runtime + entitlements), so a downloaded copy shows "unidentified developer" (right-click → Open) instead of "damaged"; macOS asks for permissions again after each update
 - [ ] Pin sherpa-onnx prebuilt archives by checksum in CI (`SHERPA_ONNX_ARCHIVE_DIR`)
 - [ ] Re-hash models occasionally (today: size at load, sha256 on download)
 - [ ] Sweep plain `.wav` files no meeting points to

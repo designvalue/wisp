@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Used when Wisp is signed with a Developer ID (hardened runtime).
+<!-- Used whenever Wisp is signed with the hardened runtime: ad-hoc
+     (tauri.conf.json signingIdentity "-") or with a Developer ID.
      Only what Wisp needs: the microphone, and calendars (read only after
      the user connects them). Nothing else is granted. -->
 <plist version="1.0">
