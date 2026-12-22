@@ -84,6 +84,9 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 
 - Word (.docx) exports are now written by Wisp itself, replacing a library that relied on a ZIP component with known security problems. Documents look the same.
 
+### Improved
+- **A calmer transcript.** Copy, Export and Transcribe again now live in the meeting’s “…” menu, next to a new Redo summary that you can run without leaving the transcript. Lines read like a document: each speaker’s name and start time head their turn, and a line’s time and Correct button show when you point at it.
+
 ### Fixed
 - **Your computer stays responsive during meetings.** Live notes now use a smaller share of memory and only a few cores while you record, and close between updates instead of holding gigabytes for the whole call. Wisp AI also sizes itself to the memory your other apps leave free, so it no longer pushes Teams or your browser out to disk.
 - **No more echo when you record without headphones.** Your track and the call’s track now stay exactly in step, so playback no longer sounds doubled and Wisp can take the call’s echo out of your microphone. Before, the call’s track slipped a little after every quiet moment on the call.

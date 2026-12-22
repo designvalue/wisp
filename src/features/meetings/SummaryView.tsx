@@ -48,10 +48,15 @@ export function SummaryView({
   menu,
   onEvidence,
   onChanged,
+  startRedo,
+  onRedoStarted,
 }: {
   detail: MeetingDetail;
   /** Filled with this tab's actions for the meeting's "…" menu. */
   menu: React.MutableRefObject<MenuItem[]>;
+  /** Open "Redo summary" once loaded (asked for from the Transcript tab). */
+  startRedo?: boolean;
+  onRedoStarted?: () => void;
   onEvidence: (segmentId: string) => void;
   onChanged: () => void;
 }) {
@@ -202,6 +207,11 @@ export function SummaryView({
             : []),
         ];
   useEffect(() => () => void (menu.current = []), [menu]);
+  useEffect(() => {
+    if (!startRedo || !view) return;
+    onRedoStarted?.();
+    if (summary && transcriptReady) setRedo(true);
+  }, [startRedo, view, summary, transcriptReady, onRedoStarted]);
 
   if (isLive || (live && !summary)) {
     return live ? (

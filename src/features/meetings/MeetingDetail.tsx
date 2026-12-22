@@ -42,6 +42,9 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
   const [detail, setDetail] = useState<MeetingDetail | null>(null);
   /** Summary actions the Summary tab adds to the "…" menu. */
   const summaryMenu = useRef<MenuItem[]>([]);
+  const transcriptMenu = useRef<MenuItem[]>([]);
+  // "Redo summary…" from the Transcript tab: opens the Summary tab's dialog.
+  const [redoSummary, setRedoSummary] = useState(false);
   const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState<Tab>(lineId ? "transcript" : initialTab && initialTab !== "ask" ? initialTab : "summary");
   /** A transcript line to show (and play, for a summary's evidence). */
@@ -138,8 +141,9 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
           <MoreMenu
             items={() => [
               ...summaryMenu.current,
+              ...transcriptMenu.current,
               {
-                separator: summaryMenu.current.length > 0,
+                separator: summaryMenu.current.length + transcriptMenu.current.length > 0,
                 label: meeting.favorite ? "Remove from favorites" : "Add to favorites",
                 icon: <Star size={14} className={clsx(meeting.favorite && "fill-accent text-accent")} />,
                 onClick: () => patch({ favorite: !meeting.favorite }),
@@ -250,6 +254,8 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
               <SummaryView
                 detail={detail}
                 menu={summaryMenu}
+                startRedo={redoSummary}
+                onRedoStarted={() => setRedoSummary(false)}
                 onChanged={load}
                 onEvidence={(segId) => {
                   setFocus((f) => ({ id: segId, n: (f?.n ?? 0) + 1 }));
@@ -258,7 +264,19 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
               />
             )}
             {tab === "notes" && <NotesEditor meetingId={id} initial={detail.notes.bodyMd} />}
-            {tab === "transcript" && <TranscriptView detail={detail} audio={audioRef} live={isLive} focus={focus} />}
+            {tab === "transcript" && (
+              <TranscriptView
+                detail={detail}
+                audio={audioRef}
+                live={isLive}
+                focus={focus}
+                menu={transcriptMenu}
+                onRedoSummary={() => {
+                  setRedoSummary(true);
+                  setTab("summary");
+                }}
+              />
+            )}
             {tab === "actions" && <MeetingTodos meetingId={id} actions={actions} onChanged={load} />}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { AlertTriangle, AudioLines, ChevronDown, Copy, Download, Headphones, Loader2, Mic, Pencil, Radio, RotateCcw, Search, Users, Video, X } from "lucide-react";
+import { AlertTriangle, AudioLines, Copy, Download, Headphones, Loader2, Mic, Pencil, Radio, RotateCcw, Search, Sparkles, Users, Video, X } from "lucide-react";
+import type { MenuItem } from "../../components/MoreMenu";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, EmptyState } from "../../components/ui";
 import { FORMAT_LABEL, suggestedName } from "../../lib/exports";
@@ -45,10 +46,16 @@ export function TranscriptView({
   audio,
   live,
   focus,
+  menu,
+  onRedoSummary,
 }: {
   detail: MeetingDetail;
   audio: React.RefObject<HTMLAudioElement | null>;
   live: boolean;
+  /** Filled with this tab's actions for the meeting's "…" menu. */
+  menu: React.MutableRefObject<MenuItem[]>;
+  /** Opens the Summary tab's "Redo summary" dialog. */
+  onRedoSummary: () => void;
   /** Scroll to, highlight and play this line (evidence from a summary). */
   focus?: { id: string; n: number; play?: boolean } | null;
 }) {
@@ -61,6 +68,7 @@ export function TranscriptView({
   const [editing, setEditing] = useState<string | null>(null);
   const [showSpeakers, setShowSpeakers] = useState(false);
   const [mode, setMode] = useState<TranscriptMode>("original");
+  const [exportOpen, setExportOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
   const busy = job?.status === "queued" || job?.status === "running";
@@ -120,9 +128,6 @@ export function TranscriptView({
   const languages = transcriptLanguages(transcript);
   const uncertain = transcript.filter(isLowConfidence).length;
   const overlaps = transcript.filter((s) => s.overlap).length;
-  const modelId = transcript[0]?.modelRevision?.split("@")[0];
-  const modelName = models?.find((m) => m.id === modelId)?.name;
-  const channels = new Set(transcript.map((s) => s.channel));
 
   const playFrom = (ms: number) => {
     const el = audio.current;
@@ -190,6 +195,25 @@ export function TranscriptView({
       toast(errorMessage(e));
     }
   };
+
+  // Copy, Export and Redo live in the meeting's "…" menu, with Redo summary.
+  const ready = transcript.length > 0 && !isDraft;
+  menu.current =
+    live || busy
+      ? []
+      : [
+          ...(ready
+            ? [
+                { label: "Copy transcript", icon: <Copy size={14} />, onClick: () => void copy() },
+                { label: "Export transcript…", icon: <Download size={14} />, onClick: () => setExportOpen(true) },
+              ]
+            : []),
+          ...(transcript.length > 0
+            ? [{ label: "Transcribe again", icon: <RotateCcw size={14} />, onClick: () => void run() }]
+            : []),
+          ...(ready ? [{ label: "Redo summary…", icon: <Sparkles size={14} />, onClick: onRedoSummary }] : []),
+        ];
+  useEffect(() => () => void (menu.current = []), [menu]);
 
   if (busy) {
     const pct = progress && progress.stage !== "loading" ? progress.percent : null;
@@ -299,7 +323,7 @@ export function TranscriptView({
       )}
 
       {!live && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
           <label className="relative min-w-48 flex-1">
             <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
             <input
@@ -307,7 +331,7 @@ export function TranscriptView({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search transcript"
               aria-label="Search transcript"
-              className="h-8 w-full rounded-lg border border-line bg-canvas pl-8 pr-7 text-[13px] text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              className="h-8 w-full rounded-lg bg-sunken/70 pl-8 pr-7 text-[13px] text-ink placeholder:text-ink-3 focus:bg-canvas focus:outline-none focus:ring-1 focus:ring-accent/50"
             />
             {query && (
               <button
@@ -328,15 +352,17 @@ export function TranscriptView({
               <Users size={14} /> Speakers
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={copy}>
-            <Copy size={14} /> Copy
-          </Button>
           <TranslateMenu detail={detail} disabled={transcript.length === 0} />
-          <ExportMenu onPick={save} />
-          <Button size="sm" variant="ghost" onClick={run} title="Transcribe again with the current model and settings">
-            <RotateCcw size={14} /> Redo
-          </Button>
         </div>
+      )}
+      {exportOpen && (
+        <ExportTranscript
+          onClose={() => setExportOpen(false)}
+          onPick={(kind) => {
+            setExportOpen(false);
+            void save(kind);
+          }}
+        />
       )}
 
       {!live && <TranslationBar detail={detail} mode={detail.translationLanguage ? mode : "original"} onMode={setMode} />}
@@ -346,22 +372,23 @@ export function TranscriptView({
       )}
 
       {!live && (
-        <div className="mb-4 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-ink-3">
-          <span>{transcript.length} lines</span>
-          {speakers.length > 0 && <span>{speakers.length === 1 ? "1 speaker" : `${speakers.length} speakers`}</span>}
-          {channels.size > 1 && <span>You + Call</span>}
-          {languages.length > 0 && <span>{languages.map(languageName).join(", ")}</span>}
-          {uncertain > 0 && <span>{uncertain} uncertain (shown faded)</span>}
-          {overlaps > 0 && <span>{overlaps} with overlapping voices</span>}
-          {modelName && <span>{modelName}</span>}
-          <span>Made on this device</span>
-        </div>
+        <p className="mb-5 text-[12px] text-ink-3">
+          {[
+            `${transcript.length} lines`,
+            speakers.length > 0 && (speakers.length === 1 ? "1 speaker" : `${speakers.length} speakers`),
+            languages.length > 0 && languages.map(languageName).join(", "),
+            uncertain > 0 && `${uncertain} unsure, shown in italics`,
+            overlaps > 0 && `${overlaps} with voices overlapping`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       )}
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-[13px] text-ink-3">No lines match “{query}”.</p>
       ) : (
-        <ol className="space-y-0.5">
+        <ol>
           {shown.map(({ s, i }) => (
             <TranscriptLine
               key={s.id}
@@ -445,26 +472,30 @@ function TranscriptLine({
 
   const low = isLowConfidence(seg);
   return (
-    <li id={`seg-${seg.id}`} className={clsx(newTurn && name && "pt-2")}>
+    <li id={`seg-${seg.id}`} className={clsx(newTurn && name && "pt-4 first:pt-0")}>
       {newTurn && name && (
-        <div className="flex items-center gap-1.5 pb-0.5 pl-[72px] text-[12px] font-medium text-ink-2">
+        <div className="flex items-center gap-2 px-2 pb-1 text-[12.5px]" title={channelLabel(seg.channel, me)}>
           {color ? (
-            <span className="h-2 w-2 rounded-full" style={{ background: color }} />
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
           ) : seg.channel === "system" ? (
-            <Headphones size={11} />
+            <Headphones size={11} className="text-ink-3" />
           ) : (
-            <Mic size={11} />
+            <Mic size={11} className="text-ink-3" />
           )}
-          {name}
-          {color && <span className="font-normal text-ink-3">· {channelLabel(seg.channel, me)}</span>}
+          <span className="font-medium text-ink">{name}</span>
+          <button
+            onClick={onPlay}
+            disabled={!canPlay}
+            title={canPlay ? "Play from here" : undefined}
+            className="tabular-nums text-ink-3 enabled:hover:text-accent disabled:cursor-default"
+          >
+            {formatClock(seg.startMs)}
+          </button>
         </div>
       )}
       {editing ? (
-        <div className="flex gap-4 rounded-lg bg-sunken px-2 py-2">
-          <span className="w-12 shrink-0 pt-1.5 text-right text-[12px] tabular-nums text-ink-3">
-            {formatClock(seg.startMs)}
-          </span>
-          <div className="min-w-0 flex-1">
+        <div className="rounded-lg bg-sunken px-2 py-2">
+          <div className="min-w-0">
             <textarea
               autoFocus
               value={text}
@@ -508,20 +539,12 @@ function TranscriptLine({
       ) : (
         <div
           className={clsx(
-            "group flex items-start gap-4 rounded-lg px-2 py-1.5 transition-colors duration-700",
-            active || cited ? "bg-accent/10" : "hover:bg-sunken",
+            "group flex items-start gap-3 rounded-lg px-2 py-1 transition-colors duration-700",
+            active || cited ? "bg-accent/10" : "hover:bg-sunken/70",
             cited && "ring-1 ring-accent/60",
           )}
           aria-current={active ? "true" : undefined}
         >
-          <button
-            onClick={onPlay}
-            disabled={!canPlay}
-            title={canPlay ? "Play from here" : undefined}
-            className="w-12 shrink-0 pt-0.5 text-right text-[12px] tabular-nums text-ink-3 enabled:hover:text-accent disabled:cursor-default"
-          >
-            {formatClock(seg.startMs)}
-          </button>
           <span
             onClick={canPlay ? onPlay : undefined}
             title={low ? "Wisp is unsure about this line" : undefined}
@@ -556,16 +579,29 @@ function TranscriptLine({
               </span>
             )}
           </span>
-          {canEdit && (
-            <button
-              onClick={onEdit}
-              aria-label="Correct this line"
-              title="Correct this line"
-              className="mt-0.5 shrink-0 rounded p-1 text-ink-3 opacity-0 hover:bg-canvas hover:text-ink focus:opacity-100 group-hover:opacity-100"
-            >
-              <Pencil size={13} />
-            </button>
-          )}
+          {/* Time and Correct show on hover, so lines read like a document. */}
+          <span className="flex shrink-0 items-center gap-1 opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+            {!(newTurn && name) && (
+              <button
+                onClick={onPlay}
+                disabled={!canPlay}
+                title={canPlay ? "Play from here" : undefined}
+                className="pt-0.5 text-[11.5px] tabular-nums text-ink-3 enabled:hover:text-accent disabled:cursor-default"
+              >
+                {formatClock(seg.startMs)}
+              </button>
+            )}
+            {canEdit && (
+              <button
+                onClick={onEdit}
+                aria-label="Correct this line"
+                title="Correct this line"
+                className="rounded p-1 text-ink-3 hover:bg-canvas hover:text-ink"
+              >
+                <Pencil size={13} />
+              </button>
+            )}
+          </span>
         </div>
       )}
     </li>
@@ -698,47 +734,47 @@ function SpeakersPanel({
   );
 }
 
-function ExportMenu({ onPick }: { onPick: (kind: ExportKind) => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
+/** Export the transcript as one file: pick the format. */
+function ExportTranscript({ onPick, onClose }: { onPick: (kind: ExportKind) => void; onClose: () => void }) {
   const items: { kind: ExportKind; label: string }[] = [
-    { kind: "pdf", label: "PDF (.pdf)" },
-    { kind: "docx", label: "Word (.docx)" },
-    { kind: "txt", label: "Text (.txt)" },
-    { kind: "md", label: "Markdown (.md)" },
-    { kind: "srt", label: "Subtitles (.srt)" },
-    { kind: "vtt", label: "Web subtitles (.vtt)" },
+    { kind: "pdf", label: "PDF" },
+    { kind: "docx", label: "Word" },
+    { kind: "txt", label: "Text" },
+    { kind: "md", label: "Markdown" },
+    { kind: "srt", label: "Subtitles (SRT)" },
+    { kind: "vtt", label: "Subtitles (VTT)" },
   ];
   return (
-    <div ref={ref} className="relative">
-      <Button size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-        <Download size={14} /> Export <ChevronDown size={12} />
-      </Button>
-      {open && (
-        <div role="menu" className="absolute right-0 z-10 mt-1 w-48 rounded-lg border border-line bg-canvas p-1 shadow-lg">
-          {items.map((it) => (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-6" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="export-transcript-title"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+        className="w-full max-w-xs rounded-2xl border border-line bg-canvas p-5 shadow-xl"
+      >
+        <h1 id="export-transcript-title" className="text-[15px] font-semibold">
+          Export transcript
+        </h1>
+        <div className="mt-3 grid grid-cols-2 gap-1.5">
+          {items.map((it, i) => (
             <button
               key={it.kind}
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onPick(it.kind);
-              }}
-              className="block w-full rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-sunken"
+              autoFocus={i === 0}
+              onClick={() => onPick(it.kind)}
+              className="rounded-lg border border-line px-3 py-2 text-left text-[13px] hover:border-accent/60 hover:bg-sunken focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
             >
               {it.label}
             </button>
           ))}
         </div>
-      )}
+        <div className="mt-4 flex justify-end">
+          <Button size="sm" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
