@@ -59,13 +59,17 @@
   if (os) {
     const names = { mac: "Mac", windows: "Windows", linux: "Linux" };
     document.querySelectorAll("[data-os-label]").forEach((el) => { el.textContent = `Download for ${names[os]}`; });
+    // Its tile links to the newest installer (releases/latest/download/<fixed
+    // name>), so the main and header buttons start that download directly.
+    const direct = document.querySelector(`[data-platform="${os}"]`).href;
+    document.querySelectorAll("[data-os-link]").forEach((el) => { el.href = direct; });
     // Once the computer is known, the header button downloads straight away.
     // The header button keeps the short "Download" and shows the system's logo
     // (taken from its download tile) in place of the arrow.
     const barDl = document.querySelector(".bar-dl");
     const logo = document.querySelector(`[data-platform="${os}"] svg`);
     if (barDl) {
-      barDl.href = "https://github.com/designvalue/wisp/releases/latest";
+      barDl.href = direct;
       barDl.setAttribute("aria-label", `Download for ${names[os]}`);
       if (logo) {
         const mark = logo.cloneNode(true);
