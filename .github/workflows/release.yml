@@ -9,7 +9,10 @@
 # 3. Installers for macOS (DMG), Windows (MSI, EXE) and Linux (AppImage, DEB,
 #    RPM) are built into a draft release, with update files signed by the
 #    TAURI_SIGNING_PRIVATE_KEY secret (the public key is in tauri.conf.json).
-# 4. latest.json is written and the release is published. Installed copies
+# 4. Copies of the installers under fixed names (Wisp-macOS.dmg,
+#    Wisp-Windows-setup.exe, Wisp-Linux.AppImage, ...) are added, so
+#    releases/latest/download/<name> on the website is always the newest.
+# 5. latest.json is written and the release is published. Installed copies
 #    of Wisp find it in their daily check.
 #
 # Run by hand ("Run workflow") to rebuild main, optionally with the full
@@ -224,6 +227,31 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: release-notes
+      - name: Installers under fixed names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          # The website links to releases/latest/download/<fixed name>, which
+          # always starts the newest installer, so it never needs to ask
+          # GitHub which version is current.
+          mkdir fixed && cd fixed
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            -p '*_aarch64.dmg' -p '*_x64-setup.exe' -p '*_x64_en-US.msi' \
+            -p '*_amd64.AppImage' -p '*_amd64.deb' -p '*.x86_64.rpm'
+          copy() {
+            set -- "$1" "$2" $3
+            [ $# -eq 3 ] || { echo "::error::Expected one $1 installer, found $(( $# - 2 ))"; exit 1; }
+            cp "$3" "$2"
+          }
+          copy macOS Wisp-macOS.dmg "$(ls *_aarch64.dmg)"
+          copy Windows Wisp-Windows-setup.exe "$(ls *_x64-setup.exe)"
+          copy Windows Wisp-Windows.msi "$(ls *_x64_en-US.msi)"
+          copy Linux Wisp-Linux.AppImage "$(ls *_amd64.AppImage)"
+          copy Linux Wisp-Linux.deb "$(ls *_amd64.deb)"
+          copy Linux Wisp-Linux.rpm "$(ls *.x86_64.rpm)"
+          gh release upload "$TAG" Wisp-macOS.dmg Wisp-Windows-setup.exe Wisp-Windows.msi \
+            Wisp-Linux.AppImage Wisp-Linux.deb Wisp-Linux.rpm --repo "$GITHUB_REPOSITORY" --clobber
       - name: Write latest.json and publish
         env:
           GH_TOKEN: ${{ github.token }}
