@@ -263,11 +263,12 @@ jobs:
           gh release upload "$TAG" latest.json --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
 
-  # A failed build leaves no half-finished draft behind.
+  # A failed or cancelled build (GitHub sometimes never finds a Mac runner)
+  # leaves no half-finished draft behind.
   cleanup:
     name: Remove failed draft
     needs: [prepare, installers, publish]
-    if: failure() && needs.prepare.outputs.release_id != ''
+    if: always() && needs.prepare.outputs.release_id != '' && needs.publish.result != 'success'
     runs-on: ubuntu-22.04
     steps:
       - env:
