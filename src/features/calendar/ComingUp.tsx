@@ -6,6 +6,7 @@ import { timeLabel } from "../../lib/format";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import type { CalendarStatus, UpcomingEvent } from "../../types";
+import { InviteDialog } from "./InviteDialog";
 import { groupByDay, peopleLabel, soonLabel } from "./upcoming";
 
 /** Most events shown on Home; the rest wait until these pass. */
@@ -103,10 +104,17 @@ function EventRow({ event: e, now }: { event: UpcomingEvent; now: Date }) {
   const soon = soonLabel(e, now);
   const people = peopleLabel(e, { name: profile?.name, email: profile?.email });
   const join = () => ipc.calendarJoin(e.id).catch((err) => toast(errorMessage(err)));
+  const [open, setOpen] = useState(false);
+  const isMe = (a: { name: string | null; email: string | null }) =>
+    (!!profile?.email && a.email?.toLowerCase() === profile.email.toLowerCase()) ||
+    (!!profile?.name && a.name?.trim().toLowerCase() === profile.name.trim().toLowerCase());
+  const when = e.allDay
+    ? "All day"
+    : `${new Date(e.startsAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${timeLabel(e.startsAt)} – ${timeLabel(e.endsAt)}`;
   return (
     <li className="group flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-sunken/60">
       <span className={clsx("h-8 w-[3px] shrink-0 rounded-full", soon === "Now" ? "bg-rec" : "bg-accent/70")} aria-hidden />
-      <div className="min-w-0 flex-1">
+      <button className="min-w-0 flex-1 text-left" onClick={() => setOpen(true)} title="Who's invited and the agenda">
         <div className="flex items-center gap-2">
           <span className="truncate text-[14px] font-medium">{e.title}</span>
           {soon && <span className={clsx("shrink-0 text-[12px] font-medium", soon === "Now" ? "text-rec" : "text-accent")}>{soon}</span>}
@@ -115,7 +123,45 @@ function EventRow({ event: e, now }: { event: UpcomingEvent; now: Date }) {
           {e.allDay ? "All day" : `${timeLabel(e.startsAt)} – ${timeLabel(e.endsAt)}`}
           {people && `, ${people}`}
         </div>
-      </div>
+      </button>
+      {open && (
+        <InviteDialog
+          title={e.title}
+          subtitle={[when, e.location, e.calendar].filter(Boolean).join(" · ")}
+          people={e.attendees.map((a, i) => ({
+            key: a.email ?? `${a.name}-${i}`,
+            name: a.name?.trim() || a.email?.split("@")[0] || "Someone",
+            email: a.email,
+            tags: a.organizer ? ["Organizer"] : [],
+            you: isMe(a),
+          }))}
+          agenda={e.agenda}
+          empty="This calendar didn’t share who’s invited or an agenda. A link published from Outlook often leaves them out; Mac Calendar includes them."
+          onClose={() => setOpen(false)}
+          actions={
+            !e.allDay && (
+              <>
+                {e.joinUrl && (
+                  <Button size="sm" variant="ghost" onClick={join}>
+                    <Video size={14} /> Join
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={recording.active}
+                  onClick={() => {
+                    setOpen(false);
+                    startRecording(e.title);
+                  }}
+                >
+                  <Mic size={14} /> Record
+                </Button>
+              </>
+            )
+          }
+        />
+      )}
       {!e.allDay && (
         <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
           {e.joinUrl && (

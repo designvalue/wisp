@@ -355,6 +355,24 @@ pub(crate) fn input(state: &AppState, meeting_id: &str) -> AppResult<(MeetingInp
     Ok((MeetingInput { meeting_id: meeting_id.into(), title: prompt_title, lines, speakers }, title))
 }
 
+/// The calendar invite as background for Wisp AI: the agenda and the names
+/// of people invited or in the call who aren't speakers in the transcript.
+pub(crate) fn background(state: &AppState, meeting_id: &str) -> Option<String> {
+    let (agenda, names) = crate::calendar::summary_context(state, meeting_id);
+    let mut out = String::new();
+    if let Some(a) = agenda {
+        out.push_str("Agenda from the invite:\n");
+        out.push_str(&a);
+        out.push('\n');
+    }
+    if !names.is_empty() {
+        out.push_str("Also invited or in the call: ");
+        out.push_str(&names.join(", "));
+        out.push('\n');
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 const UNTITLED: &str = "(untitled — write a title from what was discussed)";
 
 fn is_auto_title(title: &str) -> bool {
@@ -441,6 +459,9 @@ pub fn run_job(app: &AppHandle, job: &Job, cancel: Arc<AtomicBool>, set_killer: 
         max_output_tokens,
         provider: provider.clone(),
         model_id: model_id.clone(),
+        // The calendar invite (agenda, other people's names) helps Wisp AI on
+        // this computer; it is never sent to cloud providers.
+        background: if provider == "local" { background(&state, &job.meeting_id) } else { None },
     };
     let mut progress = |stage: Stage, percent: i32| match stage {
         Stage::Preparing => emit("preparing", percent, None),

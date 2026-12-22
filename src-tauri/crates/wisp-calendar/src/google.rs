@@ -154,18 +154,15 @@ fn convert(e: GEvent, calendar: &str) -> Option<Event> {
         .or(e.hangout_link.filter(|u| u.starts_with("https://")))
         .or_else(|| e.location.as_deref().and_then(find_join_url))
         .or_else(|| e.description.as_deref().and_then(find_join_url));
-    let mut attendees: Vec<Attendee> = Vec::new();
-    for p in e.organizer.iter().chain(e.attendees.iter()) {
+    let person = |p: &Person| -> Option<Attendee> {
         if p.resource {
-            continue;
+            return None;
         }
         let email = p.email.as_deref().map(|m| clean(m, 200).to_lowercase()).filter(|m| m.contains('@') && !m.ends_with("calendar.google.com"));
-        let a = Attendee { name: p.display_name.as_deref().map(|n| clean(n, 120)).filter(|n| !n.is_empty()), email };
-        if a.label().is_some() && !attendees.iter().any(|o| o.email.is_some() && o.email == a.email) {
-            attendees.push(a);
-        }
-    }
-    attendees.truncate(100);
+        Some(Attendee { name: p.display_name.as_deref().map(|n| clean(n, 120)).filter(|n| !n.is_empty()), email, organizer: false })
+    };
+    let attendees = crate::people(e.organizer.as_ref().and_then(person), e.attendees.iter().filter_map(person));
+    let agenda = e.description.as_deref().and_then(crate::agenda);
     Some(Event {
         uid: e.id,
         title: e.summary.map(|s| clean(&s, 200)).filter(|s| !s.is_empty()).unwrap_or_else(|| "Untitled event".into()),
@@ -176,6 +173,7 @@ fn convert(e: GEvent, calendar: &str) -> Option<Event> {
         join_url,
         attendees,
         calendar: calendar.to_string(),
+        agenda,
     })
 }
 

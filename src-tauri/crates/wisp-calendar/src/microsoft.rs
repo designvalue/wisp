@@ -25,7 +25,7 @@ fn get<T: serde::de::DeserializeOwned>(token: &str, url: &str) -> Result<T> {
     let mut resp = crate::agent()
         .get(url)
         .header("Authorization", &format!("Bearer {token}"))
-        .header("Prefer", "outlook.timezone=\"UTC\"")
+        .header("Prefer", "outlook.timezone=\"UTC\", outlook.body-content-type=\"text\"")
         .call()
         .map_err(crate::http_err)?;
     match resp.status().as_u16() {
@@ -107,6 +107,12 @@ struct MEvent {
     online_meeting: Option<OnlineMeeting>,
     response_status: Option<Response>,
     body_preview: Option<String>,
+    body: Option<Body>,
+}
+
+#[derive(Deserialize)]
+struct Body {
+    content: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -143,18 +149,15 @@ fn convert(e: MEvent) -> Option<Event> {
         .filter(|u| u.starts_with("https://"))
         .or_else(|| location.as_deref().and_then(find_join_url))
         .or_else(|| e.body_preview.as_deref().and_then(find_join_url));
-    let mut attendees: Vec<Attendee> = Vec::new();
-    for p in e.organizer.iter().chain(e.attendees.iter()) {
+    let person = |p: &Person| -> Option<Attendee> {
         if p.kind.as_deref() == Some("resource") {
-            continue;
+            return None;
         }
         let email = p.email_address.address.as_deref().map(|m| clean(m, 200).to_lowercase()).filter(|m| m.contains('@'));
-        let a = Attendee { name: p.email_address.name.as_deref().map(|n| clean(n, 120)).filter(|n| !n.is_empty()), email };
-        if a.label().is_some() && !attendees.iter().any(|o| o.email.is_some() && o.email == a.email) {
-            attendees.push(a);
-        }
-    }
-    attendees.truncate(100);
+        Some(Attendee { name: p.email_address.name.as_deref().map(|n| clean(n, 120)).filter(|n| !n.is_empty()), email, organizer: false })
+    };
+    let attendees = crate::people(e.organizer.as_ref().and_then(person), e.attendees.iter().filter_map(person));
+    let agenda = e.body.and_then(|b| b.content).or(e.body_preview).and_then(|t| crate::agenda(&t));
     Some(Event {
         uid: e.id,
         title: e.subject.map(|s| clean(&s, 200)).filter(|s| !s.is_empty()).unwrap_or_else(|| "Untitled event".into()),
@@ -165,13 +168,14 @@ fn convert(e: MEvent) -> Option<Event> {
         join_url,
         attendees,
         calendar: "Outlook".into(),
+        agenda,
     })
 }
 
 pub fn events(token: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Vec<Event>> {
     let fmt = |t: DateTime<Utc>| t.format("%Y-%m-%dT%H:%M:%SZ").to_string();
     let mut url = Some(format!(
-        "{GRAPH}/me/calendarView?startDateTime={}&endDateTime={}&$top=100&$select=id,subject,start,end,isAllDay,isCancelled,location,attendees,organizer,onlineMeeting,responseStatus,bodyPreview",
+        "{GRAPH}/me/calendarView?startDateTime={}&endDateTime={}&$top=100&$select=id,subject,start,end,isAllDay,isCancelled,location,attendees,organizer,onlineMeeting,responseStatus,bodyPreview,body",
         fmt(from),
         fmt(to)
     ));

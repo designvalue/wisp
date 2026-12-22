@@ -32,6 +32,7 @@ fn main() {
         max_output_tokens: 1500,
         provider: "local".into(),
         model_id: "example".into(),
+        background: None,
     };
     let t = std::time::Instant::now();
     let r = summarize(&mut engine, &input, &opts, &mut |s, p| eprintln!("{s:?} {p}%"));

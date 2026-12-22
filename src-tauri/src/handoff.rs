@@ -39,6 +39,8 @@ fn options(template: Option<String>, language: Option<String>) -> Options {
         max_output_tokens: 4_000,
         provider: "manual".into(),
         model_id: "manual".into(),
+        // The invite stays on this computer too.
+        background: None,
     }
 }
 

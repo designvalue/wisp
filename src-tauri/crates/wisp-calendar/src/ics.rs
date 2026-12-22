@@ -303,20 +303,15 @@ fn etc_zone(offset: &str) -> Option<Tz> {
 }
 
 fn attendees(raw: &Raw) -> Vec<Attendee> {
-    let mut out: Vec<Attendee> = Vec::new();
-    for p in raw.all("ORGANIZER").chain(raw.all("ATTENDEE")) {
+    let person = |p: &Prop| -> Option<Attendee> {
         if p.param("CUTYPE").is_some_and(|c| c.eq_ignore_ascii_case("ROOM") || c.eq_ignore_ascii_case("RESOURCE")) {
-            continue;
+            return None;
         }
         let email = p.value.strip_prefix("mailto:").or_else(|| p.value.strip_prefix("MAILTO:")).map(|e| clean(e, 200).to_lowercase()).filter(|e| e.contains('@'));
         let name = p.param("CN").map(|n| clean(n.trim_matches('"'), 120)).filter(|n| !n.is_empty());
-        let a = Attendee { name, email };
-        if a.label().is_some() && !out.iter().any(|o| o.email.is_some() && o.email == a.email) {
-            out.push(a);
-        }
-    }
-    out.truncate(100);
-    out
+        Some(Attendee { name, email, organizer: false })
+    };
+    crate::people(raw.all("ORGANIZER").find_map(person), raw.all("ATTENDEE").filter_map(person))
 }
 
 /// Events from an ICS document that overlap `[from, to)`.
@@ -381,6 +376,7 @@ pub fn parse(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, calendar: &str)
             join_url,
             attendees: attendees(raw),
             calendar: calendar.to_string(),
+            agenda: raw.get("DESCRIPTION").and_then(|p| crate::agenda(&unescape(&p.value))),
         };
 
         if let Some(rid) = raw.get("RECURRENCE-ID") {

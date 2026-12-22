@@ -18,6 +18,7 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Users,
 } from "lucide-react";
 import { MoveToSpace } from "../spaces/MoveToSpace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,9 +26,10 @@ import { EmptyState, IconButton, StatusBadge } from "../../components/ui";
 import { formatDuration, timeLabel } from "../../lib/format";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
-import type { McpInfo, MeetingDetail } from "../../types";
+import type { McpInfo, MeetingDetail, MeetingPeople } from "../../types";
 import { MeetingTodos } from "../actions/ActionsPage";
 import { ExportDialog } from "./ExportDialog";
+import { InviteDialog } from "../calendar/InviteDialog";
 import { MeetingAudio } from "./MeetingAudio";
 import { SummaryView } from "./SummaryView";
 import { AskDock } from "../ask/AskDock";
@@ -213,6 +215,7 @@ export function MeetingDetailView({ id, tab: initialTab, lineId }: { id: string;
             </span>
             {meeting.status !== "completed" && <StatusBadge status={meeting.status} />}
             {meeting.status === "recovered" && <span>Recovered after Wisp closed unexpectedly</span>}
+            <PeopleButton detail={detail} />
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-1.5" role="tablist">
@@ -384,5 +387,46 @@ function NotesEditor({ meetingId, initial }: { meetingId: string; initial: strin
         {state === "saved" ? "Saved" : state === "saving" ? "Saving…" : "Editing"}
       </div>
     </div>
+  );
+}
+
+/** "5 people": everyone in the meeting, from its speakers, the call app and the invite. */
+function PeopleButton({ detail }: { detail: MeetingDetail }) {
+  const [info, setInfo] = useState<MeetingPeople | null>(null);
+  const [open, setOpen] = useState(false);
+  const id = detail.meeting.id;
+  // Again when speakers are named or the transcript changes.
+  useEffect(() => {
+    ipc.meetingPeople(id).then(setInfo).catch(() => setInfo(null));
+  }, [id, detail.speakers, detail.transcript.length]);
+  if (!info || (info.people.length === 0 && !info.agenda)) return null;
+  const n = info.people.length;
+  return (
+    <>
+      <span aria-hidden>·</span>
+      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1 hover:text-ink" title="Who was in this meeting">
+        <Users size={13} />
+        {n === 0 ? "Agenda" : n === 1 ? "1 person" : `${n} people`}
+      </button>
+      {open && (
+        <InviteDialog
+          title="People"
+          subtitle={info.eventTitle ? `From the speakers, the call and the invite “${info.eventTitle}”` : "From the speakers and the call"}
+          people={info.people.map((p, i) => ({
+            key: p.speakerId ?? p.email ?? `${p.name}-${i}`,
+            name: p.name,
+            email: p.email,
+            you: p.isYou,
+            tags: [
+              p.lines > 0 ? (p.lines === 1 ? "1 line" : `${p.lines} lines`) : "",
+              p.inCall ? "In the call" : "",
+              p.organizer ? "Organizer" : p.invited ? "Invited" : "",
+            ].filter(Boolean),
+          }))}
+          agenda={info.agenda}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
   );
 }

@@ -3,11 +3,13 @@
 //! connects one.
 //!
 //! - Upcoming events are synced every 10 minutes (12 hours back, 14 days
-//!   ahead) into the encrypted database; descriptions are never stored.
+//!   ahead) into the encrypted database, with the invite's agenda (its
+//!   description without the joining block; ADR 0017).
 //! - Secrets (ICS links, sign-in tokens) are kept in the system keychain.
 //! - Events give recordings their titles, let detection name the meeting,
-//!   and offer attendee names when naming speakers (never applied on their
-//!   own). Calendar data is never sent to cloud AI or shared over MCP.
+//!   offer attendee names when naming speakers (never applied on their
+//!   own), and give summaries made on this computer the agenda and names as
+//!   background. Calendar data is never sent to cloud AI or shared over MCP.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -78,6 +80,34 @@ pub struct Upcoming {
     pub attendees: Vec<Attendee>,
     pub calendar: String,
     pub source: String,
+    pub agenda: Option<String>,
+}
+
+/// Everyone in a meeting, from what Wisp knows: its speakers first (with
+/// the names you gave them and how much they said), then people the call
+/// app showed, then the calendar invite. One entry per person.
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingPeople {
+    /// The calendar event the meeting was recorded during, if any.
+    pub event_title: Option<String>,
+    pub agenda: Option<String>,
+    pub people: Vec<Person>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Person {
+    pub name: String,
+    pub email: Option<String>,
+    /// The transcript speaker this is, when it spoke.
+    pub speaker_id: Option<String>,
+    pub lines: usize,
+    /// Shown in the call app during the meeting.
+    pub in_call: bool,
+    pub invited: bool,
+    pub organizer: bool,
+    pub is_you: bool,
 }
 
 // ---- configuration ---------------------------------------------------------------------------
@@ -340,6 +370,7 @@ fn to_rows(source_id: &str, events: &[wisp_calendar::Event]) -> Vec<CalendarEven
             join_url: e.join_url.clone(),
             attendees: serde_json::to_string(&e.attendees).unwrap_or_else(|_| "[]".into()),
             calendar: e.calendar.clone(),
+            agenda: e.agenda.clone(),
         })
         .collect()
 }
@@ -528,6 +559,7 @@ pub fn upcoming(state: &AppState, days: i64) -> AppResult<Vec<Upcoming>> {
             attendees: parse_attendees(&r.attendees),
             calendar: r.calendar,
             source: r.source_id,
+            agenda: r.agenda,
         })
         .collect())
 }
@@ -593,6 +625,79 @@ pub fn attendee_hints(state: &AppState, meeting_id: &str) -> AppResult<Vec<Strin
     Ok(out)
 }
 
+/// Everyone in a meeting (see `MeetingPeople`).
+pub fn meeting_people(state: &AppState, meeting_id: &str) -> AppResult<MeetingPeople> {
+    let db = state.db()?;
+    let invite = db.meeting_invite(meeting_id)?;
+    let speakers = db.speakers(meeting_id)?;
+    let segments = db.transcript(meeting_id)?;
+    let shown = db.call_people(meeting_id)?;
+    drop(db);
+    let me = crate::profile::get(state);
+    let mut lines = std::collections::HashMap::<String, usize>::new();
+    for s in &segments {
+        if let Some(id) = &s.speaker_id {
+            *lines.entry(id.clone()).or_default() += 1;
+        }
+    }
+    let speakers: Vec<(String, String, usize)> = speakers
+        .into_iter()
+        .map(|s| {
+            let n = lines.get(&s.id).copied().unwrap_or(0);
+            (s.id, s.display_name.filter(|d| !d.trim().is_empty()).unwrap_or(s.label), n)
+        })
+        .collect();
+    Ok(MeetingPeople {
+        event_title: invite.event_title,
+        agenda: invite.agenda,
+        people: merge_people(&speakers, &shown, &parse_attendees(&invite.attendees), &me.name, &me.email),
+    })
+}
+
+/// Speakers `(id, name, lines)`, then people the call app showed, then
+/// invitees; matched by name (or an invitee's email), each person once.
+fn merge_people(speakers: &[(String, String, usize)], shown: &[String], invited: &[Attendee], my_name: &str, my_email: &str) -> Vec<Person> {
+    let same = |a: &str, b: &str| !a.trim().is_empty() && a.trim().eq_ignore_ascii_case(b.trim());
+    let mut out: Vec<Person> = speakers
+        .iter()
+        .filter(|(_, _, n)| *n > 0)
+        .map(|(id, name, n)| Person { name: name.clone(), speaker_id: Some(id.clone()), lines: *n, ..Default::default() })
+        .collect();
+    for n in shown {
+        match out.iter_mut().find(|p| same(&p.name, n)) {
+            Some(p) => p.in_call = true,
+            None => out.push(Person { name: n.clone(), in_call: true, ..Default::default() }),
+        }
+    }
+    for a in invited {
+        let Some(label) = a.label() else { continue };
+        let hit = out.iter_mut().find(|p| same(&p.name, &label) || (p.email.is_some() && p.email == a.email));
+        match hit {
+            Some(p) => {
+                p.invited = true;
+                p.organizer |= a.organizer;
+                p.email = p.email.take().or(a.email.clone());
+            }
+            None => out.push(Person { name: label, email: a.email.clone(), invited: true, organizer: a.organizer, ..Default::default() }),
+        }
+    }
+    for p in &mut out {
+        p.is_you = same(&p.name, my_name) || (!my_email.is_empty() && p.email.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(my_email)));
+    }
+    // Who spoke, most first; then the rest as found.
+    out.sort_by_key(|p| std::cmp::Reverse(p.lines));
+    out
+}
+
+/// For a summary made on this computer: the agenda and the names of people
+/// who were invited or in the call but aren't already speakers. Background
+/// only; owners still have to be said in the transcript.
+pub fn summary_context(state: &AppState, meeting_id: &str) -> (Option<String>, Vec<String>) {
+    let Ok(p) = meeting_people(state, meeting_id) else { return (None, Vec::new()) };
+    let names = p.people.into_iter().filter(|x| x.speaker_id.is_none() && !x.is_you).map(|x| x.name).take(40).collect();
+    (p.agenda, names)
+}
+
 fn hints(attendees: &[Attendee], my_name: &str, my_email: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for a in attendees {
@@ -635,6 +740,7 @@ mod tests {
             join_url: None,
             attendees: "[]".into(),
             calendar: String::new(),
+            agenda: None,
         }
     }
 
@@ -668,8 +774,25 @@ mod tests {
 
     #[test]
     fn hints_leave_you_out_and_never_repeat() {
-        let a = |n: Option<&str>, e: Option<&str>| Attendee { name: n.map(Into::into), email: e.map(Into::into) };
+        let a = |n: Option<&str>, e: Option<&str>| Attendee { name: n.map(Into::into), email: e.map(Into::into), organizer: false };
         let list = [a(Some("Srinivasan"), Some("me@x.com")), a(Some("Priya Raman"), Some("priya@x.com")), a(None, Some("arun@x.com")), a(Some("priya raman"), None), a(Some("Me Again"), Some("ME@x.com"))];
         assert_eq!(hints(&list, "Srinivasan", "me@x.com"), ["Priya Raman", "arun"]);
+    }
+
+    #[test]
+    fn people_merge_speakers_the_call_and_the_invite() {
+        let speakers = vec![("s1".to_string(), "Priya".to_string(), 12), ("s2".to_string(), "Speaker 2".to_string(), 3), ("s3".to_string(), "Speaker 3".to_string(), 0)];
+        let shown = vec!["priya".to_string(), "Arun K".to_string()];
+        let invited = vec![
+            Attendee { name: Some("Arun K".into()), email: Some("arun@x.com".into()), organizer: true },
+            Attendee { name: Some("Maya".into()), email: Some("maya@x.com".into()), organizer: false },
+            Attendee { name: Some("Priya".into()), email: Some("priya@x.com".into()), organizer: false },
+        ];
+        let p = merge_people(&speakers, &shown, &invited, "Maya", "");
+        let names: Vec<&str> = p.iter().map(|x| x.name.as_str()).collect();
+        assert_eq!(names, ["Priya", "Speaker 2", "Arun K", "Maya"], "silent speakers are left out");
+        assert!(p[0].in_call && p[0].invited && p[0].email.as_deref() == Some("priya@x.com"));
+        assert!(p[2].organizer && p[2].in_call && p[2].speaker_id.is_none());
+        assert!(p[3].is_you && !p[0].is_you);
     }
 }

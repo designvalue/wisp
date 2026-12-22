@@ -9,7 +9,7 @@ use std::time::Duration;
 use block2::RcBlock;
 use chrono::{DateTime, TimeZone, Utc};
 use objc2::runtime::Bool;
-use objc2_event_kit::{EKAuthorizationStatus, EKEntityType, EKEventStatus, EKEventStore, EKParticipantStatus, EKParticipantType};
+use objc2_event_kit::{EKAuthorizationStatus, EKEntityType, EKEventStatus, EKEventStore, EKParticipant, EKParticipantStatus, EKParticipantType};
 use objc2_foundation::{NSDate, NSError};
 
 use crate::{clean, find_join_url, Attendee, CalendarError, Event, Result};
@@ -74,39 +74,35 @@ pub fn events(from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Vec<Event>> {
             if ev.status() == EKEventStatus::Canceled {
                 continue;
             }
-            let mut attendees = Vec::new();
             let mut declined = false;
-            for list in [ev.organizer().map(|o| vec![o]), ev.attendees().map(|a| a.to_vec())].into_iter().flatten() {
-                for p in list {
-                    let kind = p.participantType();
-                    if kind == EKParticipantType::Room || kind == EKParticipantType::Resource {
-                        continue;
-                    }
-                    if p.isCurrentUser() && p.participantStatus() == EKParticipantStatus::Declined {
-                        declined = true;
-                    }
-                    let url = p.URL().absoluteString().map(|s| s.to_string()).unwrap_or_default();
-                    let email = url.strip_prefix("mailto:").map(|e| clean(e, 200).to_lowercase()).filter(|e| e.contains('@'));
-                    let a = Attendee { name: p.name().map(|n| clean(&n.to_string(), 120)).filter(|n| !n.is_empty()), email };
-                    if a.label().is_some() && !attendees.iter().any(|o: &Attendee| o.email.is_some() && o.email == a.email) {
-                        attendees.push(a);
-                    }
+            let mut person = |p: &EKParticipant| -> Option<Attendee> {
+                let kind = p.participantType();
+                if kind == EKParticipantType::Room || kind == EKParticipantType::Resource {
+                    return None;
                 }
-            }
+                if p.isCurrentUser() && p.participantStatus() == EKParticipantStatus::Declined {
+                    declined = true;
+                }
+                let url = p.URL().absoluteString().map(|s| s.to_string()).unwrap_or_default();
+                let email = url.strip_prefix("mailto:").map(|e| clean(e, 200).to_lowercase()).filter(|e| e.contains('@'));
+                Some(Attendee { name: p.name().map(|n| clean(&n.to_string(), 120)).filter(|n| !n.is_empty()), email, organizer: false })
+            };
+            let organizer = ev.organizer().and_then(|o| person(&o));
+            let invited: Vec<Attendee> = ev.attendees().map(|a| a.to_vec()).unwrap_or_default().iter().filter_map(|p| person(p)).collect();
             if declined {
                 continue;
             }
-            attendees.truncate(100);
+            let attendees = crate::people(organizer, invited);
             let start = to_utc(&ev.startDate());
             let end = to_utc(&ev.endDate());
             let location = ev.location().map(|l| clean(&l.to_string(), 200)).filter(|l| !l.is_empty());
-            // Notes are read only to find a join link; they aren't kept.
+            let notes = ev.notes().map(|n| n.to_string());
             let join_url = ev
                 .URL()
                 .and_then(|u| u.absoluteString())
                 .and_then(|u| find_join_url(&u.to_string()))
                 .or_else(|| location.as_deref().and_then(find_join_url))
-                .or_else(|| ev.notes().and_then(|n| find_join_url(&n.to_string())));
+                .or_else(|| notes.as_deref().and_then(find_join_url));
             let id = ev.calendarItemExternalIdentifier().map(|s| s.to_string()).or_else(|| ev.eventIdentifier().map(|s| s.to_string())).unwrap_or_default();
             out.push(Event {
                 uid: format!("{id}@{}", start.timestamp()),
@@ -118,6 +114,7 @@ pub fn events(from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Vec<Event>> {
                 join_url,
                 attendees,
                 calendar: ev.calendar().map(|c| clean(&c.title().to_string(), 80)).unwrap_or_default(),
+                agenda: notes.as_deref().and_then(crate::agenda),
             });
         }
     }

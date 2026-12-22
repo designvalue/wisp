@@ -175,6 +175,7 @@ const COMMANDS: &[&str] = &[
     "calendar_sync",
     "calendar_upcoming",
     "calendar_attendee_hints",
+    "meeting_people",
     "calendar_join",
     "calendar_set_app",
     "calendar_clear_app",

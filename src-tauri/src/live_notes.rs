@@ -182,6 +182,7 @@ fn run(app: &AppHandle, meeting_id: &str, stop: &AtomicBool, killer: &Mutex<Opti
             max_output_tokens: plan.max_output_tokens,
             provider: "local".into(),
             model_id: model.id.clone(),
+            background: intel::background(&state, meeting_id),
         };
         let took = Instant::now();
         let result = harness::summarize(proc.as_mut().expect("spawned above"), &input, &opts, &mut |_, _| {});

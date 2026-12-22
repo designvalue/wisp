@@ -103,7 +103,7 @@ pub fn chatml_parts(messages: &[Message], no_think: bool) -> Vec<(String, bool)>
 /// untrusted text, so it can't close its own frame either.
 pub fn defuse(text: &str) -> String {
     let mut s = text.replace("<|", "< |").replace("|>", "| >");
-    for tag in ["think", "tool_call", "tool_response", "transcript", "sources", "source", "notes", "memory"] {
+    for tag in ["think", "tool_call", "tool_response", "transcript", "sources", "source", "notes", "memory", "background"] {
         for t in [format!("<{tag}>"), format!("</{tag}>")] {
             let broken = t.replacen('<', "< ", 1);
             s = s.replace(&t, &broken);

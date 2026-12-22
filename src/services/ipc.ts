@@ -78,6 +78,7 @@ import type {
   TranscriptionProgress,
   TranslationProgress,
   UpcomingEvent,
+  MeetingPeople,
   UpdateStatus,
   UserProfile,
 } from "../types";
@@ -257,6 +258,7 @@ export const ipc = {
   /** Wisp's data folder in Finder / Explorer. */
   revealDataFolder: () => invoke<void>("reveal_data_folder"),
   calendarAttendeeHints: (meetingId: string) => invoke<string[]>("calendar_attendee_hints", { meetingId }),
+  meetingPeople: (meetingId: string) => invoke<MeetingPeople>("meeting_people", { meetingId }),
   getProfile: () => invoke<UserProfile>("get_profile"),
   saveProfile: (profile: UserProfile) => invoke<UserProfile>("save_profile", { profile }),
   chatgptStatus: () => invoke<ChatGptStatus>("chatgpt_status"),

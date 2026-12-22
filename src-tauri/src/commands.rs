@@ -1176,6 +1176,13 @@ pub fn calendar_attendee_hints(state: State<'_, AppState>, meeting_id: String) -
     crate::calendar::attendee_hints(&state, &meeting_id)
 }
 
+/// Everyone in a meeting: its speakers, people the call app showed, and the
+/// calendar invite (with its agenda).
+#[tauri::command]
+pub fn meeting_people(state: State<'_, AppState>, meeting_id: String) -> AppResult<crate::calendar::MeetingPeople> {
+    crate::calendar::meeting_people(&state, &meeting_id)
+}
+
 // ---- sign in with the system password (ADR 0011) -------------------------------------------
 
 #[tauri::command]

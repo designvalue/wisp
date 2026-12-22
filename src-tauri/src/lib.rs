@@ -364,6 +364,7 @@ pub fn run() {
             commands::calendar_sync,
             commands::calendar_upcoming,
             commands::calendar_attendee_hints,
+            commands::meeting_people,
             commands::calendar_join,
             commands::calendar_set_app,
             commands::calendar_clear_app,

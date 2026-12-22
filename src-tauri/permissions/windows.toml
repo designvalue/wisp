@@ -110,6 +110,7 @@ permissions = [
   "allow-calendar-sync",
   "allow-calendar-upcoming",
   "allow-calendar-attendee-hints",
+  "allow-meeting-people",
   "allow-calendar-join",
   "allow-calendar-set-app",
   "allow-calendar-clear-app",

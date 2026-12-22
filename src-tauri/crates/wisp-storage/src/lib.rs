@@ -18,7 +18,7 @@ mod semantic;
 mod spaces;
 pub mod voices;
 pub mod callnames;
-pub use calendar::CalendarEvent;
+pub use calendar::{CalendarEvent, MeetingInvite};
 pub use spaces::{Space, MY_SPACE};
 pub use memory::{MemoryEntry, MemoryPatch, MemorySource, MemorySuggestion, NewMemory, MEMORY_KINDS};
 

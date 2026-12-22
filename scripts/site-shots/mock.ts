@@ -400,9 +400,10 @@ const event = (id: string, title: string, days: number, h: number, m: number, mi
   allDay: false,
   location: null,
   joinUrl: "https://meet.example/sample",
-  attendees: [{ name: ME, email: null }, ...people.map((name) => ({ name, email: null }))],
+  attendees: [{ name: ME, email: null, organizer: true }, ...people.map((name) => ({ name, email: `${name.toLowerCase()}@example.com` }))],
   calendar: "Work",
   source: "cal-work",
+  agenda: "1. Walk through the new onboarding screens\n2. Open questions on the pricing page\n3. Who signs off before launch",
 });
 const UPCOMING: UpcomingEvent[] = [
   event("ev-design", "Design review", 0, 15, 30, 45, ["Priya", "Arjun"]),
@@ -541,6 +542,19 @@ const COMMANDS: Record<string, (args: Args) => unknown> = {
     baseName: "Launch plan sync",
   }),
   calendar_attendee_hints: () => [],
+  meeting_people: ({ meetingId }) =>
+    meetingId === LAUNCH.id
+      ? {
+          eventTitle: "Launch plan sync",
+          agenda: "1. Lock the launch date\n2. Press briefing\n3. Pricing page status",
+          people: [
+            { name: ME, email: null, speakerId: "sp-1", lines: 6, inCall: false, invited: true, organizer: true, isYou: true },
+            { name: "Priya", email: "priya@example.com", speakerId: "sp-2", lines: 4, inCall: true, invited: true, organizer: false, isYou: false },
+            { name: "Arjun", email: "arjun@example.com", speakerId: "sp-3", lines: 2, inCall: true, invited: true, organizer: false, isYou: false },
+            { name: "Lena Brooks", email: "lena@example.com", speakerId: null, lines: 0, inCall: false, invited: true, organizer: false, isYou: false },
+          ],
+        }
+      : { eventTitle: null, agenda: null, people: [] },
   remembered_voices: () => [],
 
   // to-dos

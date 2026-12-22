@@ -41,7 +41,7 @@ fn plaintext_database_is_encrypted_in_place_with_search_intact() {
 
     assert!(matches!(Db::open(&path, &[8; 32]), Err(StorageError::WrongKey)));
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 17);
+    assert_eq!(d.schema_version().unwrap(), 18);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Budget review");
     let q = SearchQuery { text: "marketing".into(), ..Default::default() };
     assert_eq!(d.search(&q).unwrap().len(), 1, "keyword index survived");
@@ -77,7 +77,7 @@ fn database_copies_to_another_key_while_open() {
     let backup = dir.path().join("backup.db");
     let info = copy_database(&path, &KEY, &backup, &KEY).unwrap();
     assert_eq!(info.meetings, 2);
-    assert_eq!(info.schema_version, 17);
+    assert_eq!(info.schema_version, 18);
 
     // Restore on another computer: its own key.
     let other = [9u8; 32];
@@ -97,7 +97,7 @@ fn database_copies_to_another_key_while_open() {
 
 #[test]
 fn migrates_to_latest() {
-    assert_eq!(db().schema_version().unwrap(), 17);
+    assert_eq!(db().schema_version().unwrap(), 18);
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn reopening_file_db_is_idempotent() {
         d.create_meeting("Standup", "manual", "completed").unwrap().id
     };
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 17);
+    assert_eq!(d.schema_version().unwrap(), 18);
     assert_eq!(d.get_meeting(&id).unwrap().title, "Standup");
 }
 
@@ -430,7 +430,7 @@ fn v1_database_upgrades_in_place() {
     // As at start-up: encrypt the old plaintext file, then migrate.
     assert!(crate::encryption::encrypt_in_place(&path, &KEY).unwrap());
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 17);
+    assert_eq!(d.schema_version().unwrap(), 18);
     let t = d.transcript("m").unwrap();
     assert_eq!(t[0].text, "old line");
     assert!(!t[0].edited);
@@ -810,12 +810,14 @@ fn memory_rebuild_keeps_entries_and_sources_and_allows_organisations() {
         let s = MemorySuggestion { kind: "term".into(), subject: "SIB".into(), detail: "The bank we're onboarding.".into(), segment_ids: vec!["seg-1".into()] };
         d.save_memory_suggestions(&m.id, &[s]).unwrap();
         let id = d.list_memory().unwrap()[0].id.clone();
+        // Back to v16: v18's columns go too, so both run again.
+        d.conn.execute_batch("ALTER TABLE calendar_events DROP COLUMN agenda; ALTER TABLE meetings DROP COLUMN calendar_agenda;").unwrap();
         d.conn.pragma_update(None, "user_version", 16).unwrap();
         (m.id, id)
     };
-    // Reopening runs v17 again over the data: nothing is lost.
+    // Reopening runs v17 (and v18) again over the data: nothing is lost.
     let d = Db::open(&path, &KEY).unwrap();
-    assert_eq!(d.schema_version().unwrap(), 17);
+    assert_eq!(d.schema_version().unwrap(), 18);
     let e = d.get_memory(&id).unwrap();
     assert_eq!((e.subject.as_str(), e.sources.len()), ("SIB", 1));
     // It can now be an organisation.
@@ -949,6 +951,7 @@ fn calendar_events_replace_per_source_and_meetings_keep_attendees() {
         join_url: None,
         attendees: r#"[{"name":"Priya","email":"priya@example.com"}]"#.into(),
         calendar: "Work".into(),
+        agenda: Some("1. Launch".into()),
     };
     db.replace_calendar_events("a", &[ev("1", "2026-12-18T09:00:00Z", "2026-12-18T10:00:00Z"), ev("2", "2026-12-19T09:00:00Z", "2026-12-19T10:00:00Z")]).unwrap();
     db.replace_calendar_events("b", &[ev("1", "2026-12-18T11:00:00Z", "2026-12-18T12:00:00Z")]).unwrap();
@@ -962,8 +965,11 @@ fn calendar_events_replace_per_source_and_meetings_keep_attendees() {
 
     let m = db.create_meeting("Standup", "manual", "recording").unwrap();
     assert_eq!(db.meeting_calendar_attendees(&m.id).unwrap(), "[]");
-    db.set_meeting_calendar(&m.id, "Standup", r#"[{"name":"Arun"}]"#).unwrap();
+    db.set_meeting_calendar(&m.id, "Standup", r#"[{"name":"Arun"}]"#, Some("1. Launch")).unwrap();
     assert_eq!(db.meeting_calendar_attendees(&m.id).unwrap(), r#"[{"name":"Arun"}]"#);
+    let invite = db.meeting_invite(&m.id).unwrap();
+    assert_eq!((invite.event_title.as_deref(), invite.agenda.as_deref()), (Some("Standup"), Some("1. Launch")));
+    assert_eq!(day[0].agenda.as_deref(), Some("1. Launch"));
 }
 
 #[test]

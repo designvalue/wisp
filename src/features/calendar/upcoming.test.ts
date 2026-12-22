@@ -13,6 +13,7 @@ const ev = (over: Partial<UpcomingEvent>): UpcomingEvent => ({
   attendees: [],
   calendar: "Work",
   source: "s",
+  agenda: null,
   ...over,
 });
 

@@ -218,7 +218,7 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
         }
     }
     if let Some(e) = &event {
-        if let Err(err) = state.db()?.set_meeting_calendar(&meeting.id, &e.title, &e.attendees) {
+        if let Err(err) = state.db()?.set_meeting_calendar(&meeting.id, &e.title, &e.attendees, e.agenda.as_deref()) {
             tracing::warn!(error = %err, "calendar event not linked to the meeting");
         }
     }
@@ -331,7 +331,7 @@ pub fn create_notes_meeting(app: &AppHandle) -> AppResult<String> {
         db.move_meetings_to_space(std::slice::from_ref(&meeting.id), &space)?;
     }
     if let Some(e) = &event {
-        if let Err(err) = db.set_meeting_calendar(&meeting.id, &e.title, &e.attendees) {
+        if let Err(err) = db.set_meeting_calendar(&meeting.id, &e.title, &e.attendees, e.agenda.as_deref()) {
             tracing::warn!(error = %err, "calendar event not linked to the notes");
         }
     }

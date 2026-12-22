@@ -1,6 +1,6 @@
 # ADR 0010: Read-only calendars
 
-- Status: accepted
+- Status: accepted (descriptions: superseded by ADR 0017)
 - Date: 2026-12-18
 - Context: PRD FR-18.01 (calendar context for preparation) and FR-04.09
   (calendar as a detection signal). The owner asked to connect Google and

@@ -74,6 +74,9 @@ pub struct Options {
     pub max_output_tokens: u32,
     pub provider: String,
     pub model_id: String,
+    /// The calendar invite's agenda and names, as background (never
+    /// evidence). Only for summaries made on this computer.
+    pub background: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -215,7 +218,7 @@ pub fn summarize(
         input.lines.iter().map(|l| LineRef { id: l.id.clone(), speaker: l.speaker.clone(), text: l.text.clone() }).collect();
 
     // Exact budget: context minus the fixed prompt, the answer and a margin.
-    let (sys0, user0) = prompts::summarize_messages(&focus, language, &input.title, "", Some((9, 9)));
+    let (sys0, user0) = prompts::summarize_messages(&focus, language, &input.title, opts.background.as_deref(), "", Some((9, 9)));
     let mut probe = vec![sys0, user0];
     probe.extend(formatted.iter().cloned());
     let counts = backend.count_tokens(&probe).map_err(HarnessError::Engine)?;
@@ -234,7 +237,7 @@ pub fn summarize(
     for (k, range) in parts.iter().enumerate() {
         let transcript = formatted[range.clone()].join("\n");
         let part = (total > 1).then_some((k + 1, total));
-        let (system, user) = prompts::summarize_messages(&focus, language, &input.title, &transcript, part);
+        let (system, user) = prompts::summarize_messages(&focus, language, &input.title, opts.background.as_deref(), &transcript, part);
         let base = (k as f32 * per_part) as i32;
         progress(Stage::Part { index: k + 1, total }, base);
         let r = range.clone();
@@ -252,7 +255,7 @@ pub fn summarize(
     while level.len() > 1 {
         progress(Stage::Combining, 95 - combine_share);
         let jsons: Vec<String> = level.iter().map(|d| serde_json::to_string(d).unwrap_or_default()).collect();
-        let (sys0, user0) = prompts::combine_messages(&focus, language, &input.title, "");
+        let (sys0, user0) = prompts::combine_messages(&focus, language, &input.title, opts.background.as_deref(), "");
         let mut probe = vec![sys0, user0];
         probe.extend(jsons.iter().cloned());
         let c = backend.count_tokens(&probe).map_err(HarnessError::Engine)?;
@@ -270,7 +273,7 @@ pub fn summarize(
                 continue;
             }
             let joined = jsons[g.clone()].join("\n");
-            let (system, user) = prompts::combine_messages(&focus, language, &input.title, &joined);
+            let (system, user) = prompts::combine_messages(&focus, language, &input.title, opts.background.as_deref(), &joined);
             let merged = attempt(backend, (&system, &user), opts.max_output_tokens, &all, &mut |_, _| {})?;
             let group = &level[g.clone()];
             next.push(all(match merged {
@@ -360,6 +363,7 @@ mod tests {
             max_output_tokens: 300,
             provider: "local".into(),
             model_id: "test".into(),
+            background: None,
         }
     }
 

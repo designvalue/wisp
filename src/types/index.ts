@@ -833,6 +833,28 @@ export type SignInSetup = "builtIn" | "own" | "none";
 export interface CalendarAttendee {
   name: string | null;
   email: string | null;
+  /** The person who sent the invite. */
+  organizer?: boolean;
+}
+
+/** Everyone in a meeting: speakers, people the call app showed, the invite. */
+export interface MeetingPeople {
+  /** The calendar event it was recorded during, if any. */
+  eventTitle: string | null;
+  /** The invite's description as plain text (without the joining block). */
+  agenda: string | null;
+  people: MeetingPerson[];
+}
+
+export interface MeetingPerson {
+  name: string;
+  email: string | null;
+  speakerId: string | null;
+  lines: number;
+  inCall: boolean;
+  invited: boolean;
+  organizer: boolean;
+  isYou: boolean;
 }
 
 export interface UpcomingEvent {
@@ -846,6 +868,8 @@ export interface UpcomingEvent {
   attendees: CalendarAttendee[];
   calendar: string;
   source: string;
+  /** The invite's description as plain text (without the joining block). */
+  agenda: string | null;
 }
 
 /** Sign in with the computer's own password (Touch ID or the Mac password). */
