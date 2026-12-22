@@ -306,7 +306,7 @@
     const captions = [...document.querySelectorAll(".captions li[data-go]")];
     const side = [
       ["home", "Home", 6.49], ["ask", "Ask Wisp AI", 10.95], ["meetings", "Meetings", 15.41],
-      ["actions", "Actions", 19.86], ["prepare", "Prepare", 24.32], ["memory", "Memory", 28.78],
+      ["actions", "Actions", 19.86], ["prepare", "Prepare", 24.32], ["memory", "What Wisp knows", 28.78],
     ].map(([go, label, top]) => ({ go, label, box: [0.89, top, 20.27, 4.32] }));
     side.push({ go: "search", label: "Search", box: [18.66, 1.35, 2.5, 3.78] });
     const meeting = [
@@ -330,7 +330,7 @@
       meetings: { file: "meetings", name: "Meetings", says: "The list of meetings in Wisp", hits: [side, open([29.73, 31.35, 62.68, 6.08])] },
       actions: { file: "actions", name: "Actions", says: "Every to-do from every meeting, in one list", hits: [side] },
       prepare: { file: "prepare", name: "Prepare", says: "A brief for the next meeting, built from past ones", hits: [side] },
-      memory: { file: "memory", name: "Memory", says: "What Wisp remembers across meetings", hits: [side] },
+      memory: { file: "memory", name: "What Wisp knows", says: "What Wisp knows: people, companies and words from your meetings", hits: [side] },
       search: { file: "search", name: "Search", says: "Search results across every meeting in Wisp", hits: [side] },
       export: { file: "export", name: "Export", says: "The export dialog in Wisp", hits: [close] },
       redo: { file: "redo", name: "Meeting types", says: "Choosing the meeting type for a summary in Wisp", hits: [close] },
