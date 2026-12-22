@@ -21,7 +21,7 @@ const TASKS: { task: CloudTask; label: string; icon: React.ReactNode }[] = [
   { task: "summary", label: "Summaries", icon: <FileText size={17} /> },
   { task: "translate", label: "Translation", icon: <Languages size={17} /> },
   { task: "ask", label: "Ask Wisp AI", icon: <MessageCircle size={17} /> },
-  { task: "memory", label: "Memory suggestions", icon: <Brain size={17} /> },
+  { task: "memory", label: "Suggesting what Wisp should know", icon: <Brain size={17} /> },
 ];
 
 const fieldCls = "h-8 w-full rounded-lg border border-line bg-canvas px-2 text-[13px]";

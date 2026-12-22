@@ -31,7 +31,7 @@ const KIND_LABEL: Record<AskSource["kind"], string> = {
   question: "Open question",
   blocker: "Blocker",
   followup: "Follow-up",
-  memory: "Memory",
+  memory: "What Wisp knows",
 };
 
 const SUGGESTIONS = ["What did we decide last week?", "Which action items are still open?", "What are the open questions about the launch?"];

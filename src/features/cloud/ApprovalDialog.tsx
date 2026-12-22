@@ -8,7 +8,7 @@ const TASK: Record<ApprovalRequest["task"], string> = {
   summary: "summarize",
   translate: "translate",
   ask: "answer your question about",
-  memory: "suggest memories from",
+  memory: "suggest what Wisp should know from",
 };
 
 const money = (n: number) => (n < 0.01 ? "under $0.01" : `about $${n.toFixed(2)}`);

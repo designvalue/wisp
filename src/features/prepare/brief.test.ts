@@ -40,7 +40,7 @@ describe("preparation brief as Markdown", () => {
     expect(md).toContain("- Send screenshots · no owner given");
     expect(md).toContain("- Ship iOS first (proposed) (Launch sync)");
     expect(md).toContain("## Sources\n\n1. Launch sync: iOS passed review.");
-    expect(md).not.toContain("What Wisp remembers");
+    expect(md).not.toContain("What Wisp knows");
   });
 
   it("leaves out an overview that wasn't found", () => {

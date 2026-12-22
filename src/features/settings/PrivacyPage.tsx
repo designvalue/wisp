@@ -76,7 +76,7 @@ function Encryption({ status }: { status: EncryptionStatus }) {
   return (
     <Section
       title="Encryption"
-      description={`Meetings, transcripts, notes, summaries, memory and search are kept in an encrypted database${
+      description={`Meetings, transcripts, notes, summaries, what Wisp knows and search are kept in an encrypted database${
         status.recordingsSealed + status.recordingsPlain > 0 ? ", and recordings are encrypted files" : ""
       }. The key is kept in ${where}. Exports are ordinary files: keep them somewhere safe.`}
     >

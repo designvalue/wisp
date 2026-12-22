@@ -43,7 +43,7 @@ impl Task {
             Task::Summary => "summary",
             Task::Translate => "translation",
             Task::Ask => "Ask AI",
-            Task::Memory => "memory suggestions",
+            Task::Memory => "suggestions of what Wisp should know",
         }
     }
 }
@@ -437,7 +437,7 @@ pub fn preview(app: &AppHandle, task: Task, provider_id: &str, meeting_ids: &[St
     let sends: Vec<String> = match task {
         Task::Summary => vec!["The transcript text, with speaker names and line numbers".into(), "The meeting title".into(), "Wisp's instructions for the summary".into()],
         Task::Translate => vec!["The transcript text (each line once)".into(), "The summary, decisions and action items".into(), "Wisp's translation instructions".into()],
-        Task::Memory => vec!["The transcript text, with speaker names and line numbers".into(), "Wisp's instructions for memory suggestions".into()],
+        Task::Memory => vec!["The transcript text, with speaker names and line numbers".into(), "Wisp's instructions for suggesting what it should know".into()],
         Task::Ask => vec!["Your question".into(), "Short excerpts from these meetings that match it (transcript, summary, decisions, actions)".into(), "Wisp's instructions for answering with sources".into()],
     };
     let mut tokens = wisp_cloud::backend::estimate_tokens(&chars) + 1_500;

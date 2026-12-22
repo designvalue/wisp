@@ -45,6 +45,7 @@ date (the version must match `package.json`, `src-tauri/tauri.conf.json` and
 - When naming speakers, Wisp suggests the people invited to the meeting. It never names anyone on its own.
 
 ### Changed
+- **Memory is now “What Wisp knows”.** A simpler page: people, companies, projects and words as tidy cards with filters, new suggestions in one box to Keep or mark “Not right”, and “Teach Wisp” to add your own. Pause, Forget and “Forget everything” replace the old wording.
 - **Organisations in Memory.** Memory has a new kind for companies, banks, clients and partners, so a name like “SIB” is remembered as an organisation instead of a person or a term. Wisp AI uses it from now on, and you can change an existing entry's kind when you edit it.
 - **Action items go straight to your to-do list.** Wisp AI adds the action items it finds to Actions right away; there's no more confirming each one. Edit any of them, mark them done, or remove the ones you don't want, and a removed one won't come back when the summary is made again. Items waiting for review were added to your to-dos.
 - **A simpler Actions page.** Your to-dos are one table, one line each: tick, to-do, owner, due date, meeting and status, all editable in place. Search, filter by status, owner, meeting or due date, and click a column title to sort. **Add to-do** opens a small window to add one.

@@ -149,7 +149,7 @@ export function Sidebar() {
           <NavItem icon={<Library size={16} />} label="Meetings" active={is("meetings")} onClick={() => navigate({ name: "meetings" })} />
           <NavItem icon={<CheckSquare size={16} />} label="Actions" badge={openActions} active={is("actions")} onClick={() => navigate({ name: "actions" })} />
           <NavItem icon={<ClipboardList size={16} />} label="Prepare" active={is("prepare")} onClick={() => navigate({ name: "prepare" })} />
-          <NavItem icon={<Brain size={16} />} label="Memory" badge={memorySuggestions} active={is("memory")} onClick={() => navigate({ name: "memory" })} />
+          <NavItem icon={<Brain size={16} />} label="What Wisp knows" badge={memorySuggestions} active={is("memory")} onClick={() => navigate({ name: "memory" })} />
         </nav>
 
         <SpaceList />

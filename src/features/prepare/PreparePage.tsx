@@ -123,7 +123,7 @@ export function PreparePage({ subject: initial, meetingId }: { subject?: string;
               <h2 className="text-[19px] font-semibold">{brief.subject}</h2>
               <p className="text-[12.5px] text-ink-3">
                 From {brief.meetings.length} meeting{brief.meetings.length === 1 ? "" : "s"}
-                {brief.memory.length > 0 && ` and ${brief.memory.length} memor${brief.memory.length === 1 ? "y" : "ies"}`}
+                {brief.memory.length > 0 && ` and ${brief.memory.length} thing${brief.memory.length === 1 ? "" : "s"} Wisp knows`}
               </p>
             </div>
             <Button
@@ -212,7 +212,7 @@ export function PreparePage({ subject: initial, meetingId }: { subject?: string;
           )}
 
           {brief.memory.length > 0 && (
-            <Part title="What Wisp remembers">
+            <Part title="What Wisp knows">
               {brief.memory.map((e) => (
                 <Row key={e.id} onClick={() => navigate({ name: "memory" })} title={e.subject} meta={e.detail} wrap />
               ))}

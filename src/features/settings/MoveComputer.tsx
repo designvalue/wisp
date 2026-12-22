@@ -57,8 +57,8 @@ export function MoveComputer() {
           title="Export all data"
           hint={
             overview
-              ? `${overview.meetings} ${overview.meetings === 1 ? "meeting" : "meetings"} with recordings, notes, memory and settings · about ${formatBytes(overview.dataBytes)}`
-              : "Meetings, recordings, notes, memory and settings"
+              ? `${overview.meetings} ${overview.meetings === 1 ? "meeting" : "meetings"} with recordings, notes, what Wisp knows and settings · about ${formatBytes(overview.dataBytes)}`
+              : "Meetings, recordings, notes, what Wisp knows and settings"
           }
         >
           <Button variant="secondary" onClick={() => setExporting(true)}>
