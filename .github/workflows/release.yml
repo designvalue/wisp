@@ -185,8 +185,13 @@ jobs:
         shell: bash
         run: |
           cd src-tauri/target/release/bundle
+          # Git Bash on Windows has sha256sum but no shasum; macOS has shasum.
+          if command -v sha256sum >/dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
+          # `-exec ... +` makes find fail when the command does; an empty file
+          # would only fail later, at upload ("Bad Content-Length").
           find . -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) \
-            -exec shasum -a 256 {} \; | tee SHA256SUMS-${{ runner.os }}.txt
+            -exec "${sum[@]}" {} + | tee SHA256SUMS-${{ runner.os }}.txt
+          [ -s SHA256SUMS-${{ runner.os }}.txt ] || { echo "::error::No installers found to checksum"; exit 1; }
       - name: Upload checksums
         shell: bash
         env:
