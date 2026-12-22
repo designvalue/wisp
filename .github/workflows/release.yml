@@ -117,9 +117,14 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
           SHA: ${{ steps.v.outputs.sha }}
         run: |
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$SHA" \
-            --title "Wisp ${TAG#v}" --notes-file release-notes.md
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
+          # Take the id from the create call itself: looking the draft up
+          # afterwards returned nothing, and the installer jobs then built
+          # without uploading anything ("No releaseId ... skipping all uploads").
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --method POST \
+            -f tag_name="$TAG" -f target_commitish="$SHA" -f name="Wisp ${TAG#v}" \
+            -F draft=true -F body=@release-notes.md --jq .id)
+          if [ -z "$id" ]; then echo "::error::Creating the draft release returned no id"; exit 1; fi
+          echo "Draft release $TAG has id $id"
           echo "release_id=$id" >> "$GITHUB_OUTPUT"
 
   installers:
@@ -139,6 +144,12 @@ jobs:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Release to upload to
+        shell: bash
+        run: |
+          if [ -z "${{ needs.prepare.outputs.release_id }}" ]; then
+            echo "::error::No draft release id from the first job; nothing would be uploaded."; exit 1
+          fi
       - name: Stamp version ${{ needs.prepare.outputs.version }}
         shell: bash
         run: python3 scripts/set-version.py "${{ needs.prepare.outputs.version }}" --updater
