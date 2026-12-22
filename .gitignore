@@ -17,6 +17,7 @@ src-tauri/offline-models/
 
 # Written by scripts/set-version.py in the release workflow
 release-notes.md
+update-notes.md
 
 # Built installers kept locally
 /installers/

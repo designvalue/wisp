@@ -166,7 +166,9 @@ after updates, so keep wording plain.
 Releases are automatic (ADR 0009): every push to `main` that passes CI is
 built, signed and published as `MAJOR.MINOR.<commits on main>`, and
 installed copies offer it within a day. The `## [Unreleased]` notes become
-that build's release notes, so write them before pushing. To start a bigger
+that build's release notes (only the lines new since the previous release,
+shortened to the bold title and first sentence, so lead with those), so
+write them before pushing. To start a bigger
 version, change MAJOR.MINOR in `package.json`, `src-tauri/tauri.conf.json`
 and `src-tauri/Cargo.toml` (`pnpm test` fails if they disagree). Update files
 are signed with the `TAURI_SIGNING_PRIVATE_KEY` secret (owner's copy:

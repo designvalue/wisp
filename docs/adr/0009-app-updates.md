@@ -18,7 +18,10 @@
   only grows on a linear `main`, so each build is newer than the last.
   Release notes are the `## [Unreleased]` part of `CHANGELOG.md`; the build
   stamps that heading with its version, so the in-app release notes and
-  "What's new" show it.
+  "What's new" show it. The GitHub release and the "Update available" notes
+  list only the lines added since the previous `v*` tag (`main` keeps one
+  growing Unreleased section), one short line each: the bold title and its
+  first sentence, plus download links on GitHub.
 - **Pipeline** (`.github/workflows/release.yml`): CI green → draft release →
   installers for macOS, Windows and Linux with signed update files →
   `latest.json` written once by `scripts/updater-manifest.py` → published.
