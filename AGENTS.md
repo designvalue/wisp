@@ -108,6 +108,8 @@ The marketing site is not on `main`: it lives on its own `website` branch (stati
 HTML/CSS/JS, Vercel's production branch), so site changes never build or release
 the app. Work on it in a worktree: `git worktree add .site website` (`.site/` is
 git-ignored); its app screens come from `scripts/site-shots`.
+`vercel.json` on `main` turns Vercel deployments off for that branch, so a push to
+`main` can never replace the live site with the app.
 
 When adding a command: implement in Rust → register in `lib.rs`
 `generate_handler!` → add it to `COMMANDS` in `src-tauri/build.rs` and to the
