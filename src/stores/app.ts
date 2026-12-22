@@ -119,6 +119,7 @@ const IDLE: RecordingStatus = {
   paused: false,
   micMuted: false,
   mutedInApp: null,
+  muteNote: null,
   recordedMs: 0,
   deviceName: null,
   deviceError: null,

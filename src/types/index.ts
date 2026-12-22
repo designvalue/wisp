@@ -139,6 +139,8 @@ export interface RecordingStatus {
   micMuted: boolean;
   /** The call app you're muted in, when Wisp follows its mute. */
   mutedInApp: string | null;
+  /** Why Wisp can't follow the call app's mute (no Accessibility access). */
+  muteNote: string | null;
   recordedMs: number;
   deviceName: string | null;
   /** Unrecovered microphone problem; Wisp keeps retrying. */

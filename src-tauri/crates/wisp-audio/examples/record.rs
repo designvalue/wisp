@@ -15,7 +15,7 @@ fn main() {
         println!("{} {}  [{}]", if d.is_default { "*" } else { " " }, d.name, d.id);
     }
     println!("system audio: {:?}", wisp_audio::system_audio_support());
-    let rec = wisp_audio::Recorder::start(wisp_audio::RecorderConfig { source, device_id: None, output_path: path, encrypt: false })
+    let rec = wisp_audio::Recorder::start(wisp_audio::RecorderConfig { source, device_id: None, output_path: path, encrypt: false, clock: None })
         .expect("start recorder");
     println!("recording {:?} from {:?}", source, rec.info());
     for _ in 0..secs * 4 {

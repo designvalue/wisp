@@ -25,6 +25,8 @@ pub struct ActiveRecording {
     pub muted_by_you: bool,
     /// The call app showing you muted (its name), when following its mute.
     pub muted_in_app: Option<String>,
+    /// Why Wisp can't follow the call app's mute right now, when it can't.
+    pub mute_note: Option<String>,
 }
 
 impl ActiveRecording {

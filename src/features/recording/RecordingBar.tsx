@@ -1,6 +1,7 @@
 import { Headphones, Mic, MicOff, Pause, Play, RefreshCw, Square, Trash2 } from "lucide-react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { IconButton, LevelMeter } from "../../components/ui";
+import { ipc } from "../../services/ipc";
 import { formatClock } from "../../lib/format";
 import { useApp } from "../../stores/app";
 
@@ -92,7 +93,7 @@ export function RecordingBar() {
           </button>
         </div>
       </div>
-      {(micProblem || recording.systemNote) && (
+      {(micProblem || recording.systemNote || recording.muteNote) && (
         <div className="flex flex-col gap-0.5 px-5 pb-2 text-[12px] leading-snug">
           {micProblem && (
             <span className="inline-flex items-center gap-1.5 text-rec">
@@ -101,6 +102,14 @@ export function RecordingBar() {
             </span>
           )}
           {recording.systemNote && <span className="text-ink-2">{recording.systemNote}</span>}
+          {recording.muteNote && (
+            <span className="text-rec">
+              {recording.muteNote}{" "}
+              <button className="underline underline-offset-2" onClick={() => void ipc.openPrivacySettings("accessibility")}>
+                Open Accessibility settings
+              </button>
+            </span>
+          )}
         </div>
       )}
     </div>

@@ -120,13 +120,51 @@ fn still_recording(app: &AppHandle, meeting_id: &str) -> bool {
     matches!(active.as_ref().ok().and_then(|a| a.as_ref()), Some(a) if a.meeting_id == meeting_id)
 }
 
+/// What the recording bar says when a call app is open but Wisp may not read
+/// it, so muting there would silently not silence your side.
+pub fn blocked_note(app_name: &str) -> String {
+    format!(
+        "Wisp can’t see whether you’re muted in {app_name}, so your side is still recorded when you mute there. \
+         Allow Wisp in System Settings → Privacy & Security → Accessibility. If Wisp is already listed, \
+         remove it with − and add it again (needed after some updates)."
+    )
+}
+
 fn follow(app: AppHandle, meeting_id: String) {
     let mut watcher = platform::Watcher::default();
     let mut current: Option<String> = None;
     let mut logged_found = std::collections::HashSet::new();
+    let mut note: Option<String> = None;
+    let mut notified = false;
+    let mut last_check: Option<std::time::Instant> = None;
     while still_recording(&app, &meeting_id) {
         let state = app.state::<AppState>();
-        let muted_in = if enabled(&state) && trusted(false) { watcher.muted_in() } else { None };
+        let on = enabled(&state);
+        let allowed = trusted(false);
+        // Not allowed to read the call app: say so instead of recording a
+        // muted person without a word (checked every few seconds).
+        if last_check.is_none_or(|t| t.elapsed() >= SEARCH_EVERY) {
+            last_check = Some(std::time::Instant::now());
+            let wanted = if on && !allowed { platform::running_apps().first().map(|n| blocked_note(n)) } else { None };
+            if wanted != note {
+                if wanted.is_some() {
+                    tracing::warn!("a call app is open but Wisp has no Accessibility access; can't follow its mute");
+                    if !notified {
+                        notified = true;
+                        crate::notify::send(
+                            &app,
+                            "Wisp can’t see your mute in the call",
+                            "Muting in the call app won’t silence your side. Allow Wisp in Privacy & Security → Accessibility.",
+                        );
+                    }
+                }
+                if crate::recording::set_mute_note(&app, wanted.clone()).is_err() {
+                    break;
+                }
+                note = wanted;
+            }
+        }
+        let muted_in = if on && allowed { watcher.muted_in() } else { None };
         for found in watcher.found_apps() {
             if logged_found.insert(found.clone()) {
                 tracing::info!(app = %found, "following the call app's mute button");
@@ -162,6 +200,11 @@ mod platform {
 
     pub fn trusted(prompt: bool) -> bool {
         ax::trusted(prompt)
+    }
+
+    /// The call apps that are running (no Accessibility needed to know).
+    pub fn running_apps() -> Vec<&'static str> {
+        APPS.iter().filter(|(_, ids)| ax::running(ids).is_some()).map(|(name, _)| *name).collect()
     }
 
     fn text(el: &AXUIElement, name: &str) -> Option<String> {
@@ -282,6 +325,10 @@ mod platform {
 
     pub fn trusted(_prompt: bool) -> bool {
         false
+    }
+
+    pub fn running_apps() -> Vec<&'static str> {
+        Vec::new()
     }
 
     #[derive(Default)]

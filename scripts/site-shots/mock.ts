@@ -452,7 +452,7 @@ const SETTINGS: Record<string, unknown> = {
   "audio.floatingWidget": true,
 };
 
-const IDLE = { active: false, meetingId: null, paused: false, micMuted: false, mutedInApp: null, recordedMs: 0, deviceName: null, deviceError: null, systemDeviceName: null, systemNote: null };
+const IDLE = { active: false, meetingId: null, paused: false, micMuted: false, mutedInApp: null, muteNote: null, recordedMs: 0, deviceName: null, deviceError: null, systemDeviceName: null, systemNote: null };
 /** For the floating widget, which only shows while a recording runs. */
 const RECORDING = { ...IDLE, active: true, meetingId: "m-live", recordedMs: 754_000, deviceName: "Built-in microphone", systemDeviceName: "Call audio" };
 const UPDATES = { current: APP_VERSION, stage: "upToDate", version: null, notes: null, progress: null, error: null, lastCheck: minutesAgo(95), checkDaily: true, autoInstall: false, supported: true };

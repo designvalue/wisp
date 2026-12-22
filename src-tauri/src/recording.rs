@@ -40,6 +40,9 @@ pub struct RecordingStatus {
     pub mic_muted: bool,
     /// The call app you're muted in, when Wisp follows its mute.
     pub muted_in_app: Option<String>,
+    /// Why Wisp can't follow the call app's mute (no Accessibility access),
+    /// so muting in the call app does not silence your side.
+    pub mute_note: Option<String>,
     pub recorded_ms: u64,
     pub device_name: Option<String>,
     /// Unrecovered microphone problem (Wisp keeps retrying).
@@ -58,6 +61,7 @@ impl RecordingStatus {
             paused: false,
             mic_muted: false,
             muted_in_app: None,
+            mute_note: None,
             recorded_ms: 0,
             device_name: None,
             device_error: None,
@@ -97,6 +101,7 @@ fn status_of(active: Option<&ActiveRecording>) -> RecordingStatus {
                 paused: l.paused,
                 mic_muted: a.mic().is_muted(),
                 muted_in_app: a.muted_in_app.clone(),
+                mute_note: a.mute_note.clone(),
                 recorded_ms: l.recorded_ms,
                 device_name: Some(a.mic().current_device_name()),
                 device_error: a.mic().device_error(),
@@ -156,9 +161,11 @@ fn track_path(state: &AppState, meeting_id: &str, source: Source) -> std::path::
 }
 
 /// Starts one source into `<recordings>/<meeting>-<channel>.wav.enc` (encrypted) and adds its row.
-fn start_track(state: &AppState, meeting_id: &str, source: Source, device_id: Option<String>) -> AppResult<Track> {
+/// `clock` is the meeting's start, shared by its tracks so they stay in step.
+fn start_track(state: &AppState, meeting_id: &str, source: Source, device_id: Option<String>, clock: Instant) -> AppResult<Track> {
     let path = track_path(state, meeting_id, source);
-    let recorder = match Recorder::start(RecorderConfig { source, device_id, output_path: Some(path.clone()), encrypt: true }) {
+    let config = RecorderConfig { source, device_id, output_path: Some(path.clone()), encrypt: true, clock: Some(clock) };
+    let recorder = match Recorder::start(config) {
         Ok(r) => r,
         Err(e) => {
             let _ = std::fs::remove_file(&path);
@@ -216,7 +223,11 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
         }
     }
 
-    let mic = match start_track(&state, &meeting.id, Source::Microphone, input_device(&state)) {
+    // One clock for both tracks: the call track's device opens later than the
+    // microphone's, and without a shared start it would run early, doubling
+    // the sound on playback and hiding the echo from the echo canceller.
+    let clock = Instant::now();
+    let mic = match start_track(&state, &meeting.id, Source::Microphone, input_device(&state), clock) {
         Ok(t) => t,
         Err(e) => {
             // Nothing was captured; do not leave an empty meeting behind.
@@ -228,7 +239,7 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
     let mut tracks = vec![mic];
     let mut system_note = None;
     if capture_system_enabled(&state) {
-        match start_track(&state, &meeting.id, Source::System, None) {
+        match start_track(&state, &meeting.id, Source::System, None, clock) {
             Ok(t) => tracks.push(t),
             Err(e) => {
                 tracing::warn!(error = %e, "system audio not captured; recording microphone only");
@@ -255,6 +266,7 @@ pub fn start_from(app: &AppHandle, title: Option<String>, source: &str) -> AppRe
         system_note,
         muted_by_you: false,
         muted_in_app: None,
+        mute_note: None,
     });
     let s = status_of(active.as_ref());
     drop(active);
@@ -360,6 +372,18 @@ pub fn set_app_muted(app: &AppHandle, muted_in: Option<String>) -> AppResult<()>
     if let Ok(db) = state.db() {
         let _ = db.log_privacy_event("followed_call_mute", Some(&meeting_id), Some(&what));
     }
+    broadcast(app, &s);
+    Ok(())
+}
+
+/// Shows (or clears) why Wisp can't follow the call app's mute.
+pub fn set_mute_note(app: &AppHandle, note: Option<String>) -> AppResult<()> {
+    let state = app.state::<AppState>();
+    let mut active = state.active()?;
+    let a = active.as_mut().ok_or_else(|| AppError::msg("No recording in progress"))?;
+    a.mute_note = note;
+    let s = status_of(active.as_ref());
+    drop(active);
     broadcast(app, &s);
     Ok(())
 }
@@ -553,7 +577,7 @@ pub fn start_audio_test(app: &AppHandle, source: Source, device_id: Option<Strin
     }
     stop_mic_test(&state);
     let device_id = if source == Source::Microphone { device_id.or_else(|| input_device(&state)) } else { None };
-    let recorder = Recorder::start(RecorderConfig { source, device_id, output_path: None, encrypt: false }).map_err(|e| {
+    let recorder = Recorder::start(RecorderConfig { source, device_id, output_path: None, encrypt: false, clock: None }).map_err(|e| {
         let e = AppError::from(e);
         if source == Source::System {
             AppError::msg(system_audio_hint(&e).replace("Recording your microphone only: ", "").replace("Recording your microphone only. ", ""))

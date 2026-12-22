@@ -160,7 +160,10 @@
 - [x] Noise suppression for loud rooms (Settings → Recording → "Remove background noise", after stop)
 - [x] Mute my side (recording bar): your track recorded as silence, clock kept
 - [x] Mute with the call app: follow Teams/Zoom/Webex/Slack/… mute button via macOS Accessibility (`call_mute.rs`)
+- [x] Tracks on one clock (2026-12-22): both tracks count from the meeting's start, and audio after a quiet spell on the call is placed where it was heard (`align_pad`). Before, the call track started late and slipped 100–400 ms after every pause; echo removal then managed ~5 dB instead of ~60 dB
+- [x] Mute with the call app: when a call app is open but Wisp has no Accessibility access, the recording bar and a notification say so (ad-hoc signed updates can drop the permission)
 - [ ] Mute with the call app: verify on a real Teams and Zoom call; browser calls (Meet) not covered
+- [ ] Verify the one-clock fix on a real call with speakers (no headphones): playback not doubled, echo removed
 - [x] Take notes (meeting without recording) and Upload transcript next to Record on Home and Meetings
 - [x] Speaker names from the call app: participant labels read while recording (`call_names.rs`), matched to the call's speakers after transcription (`wisp_storage::callnames`), shown as "From the call"; call people + calendar invitees offered when naming
 - [ ] Speaker names from the call app: confirm Teams' and Zoom's participant labels on a real call (label formats are best guesses)

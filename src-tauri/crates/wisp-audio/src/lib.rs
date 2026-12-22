@@ -3,8 +3,10 @@
 //! A `Recorder` captures one **source** — the microphone, or system playback
 //! (what the other people on a call sound like) — into a mono 16-bit WAV at
 //! the device's native rate. A meeting runs one recorder per source; both
-//! share the same start time and the writer pads silence for any gap, so the
-//! files stay aligned on a common clock (FR-03.03).
+//! count from the same start time (`RecorderConfig::clock`) and the writer
+//! pads silence for any gap, so the files stay aligned on a common clock
+//! (FR-03.03). That matters for more than playback: the call track is the
+//! reference the echo canceller uses on the microphone track.
 //!
 //! System playback uses CPAL loopback: Core Audio process taps on macOS 14.6+
 //! (asks for "capture audio from other apps", no screen recording), WASAPI
@@ -231,6 +233,10 @@ pub struct RecorderConfig {
     /// Write a sealed (encrypted) recording with the key installed through
     /// `wisp_crypto::install` instead of a plain WAV.
     pub encrypt: bool,
+    /// The meeting's start, shared by all its tracks: sample 0 of every file
+    /// is this moment, so a track whose device opened later starts with
+    /// silence instead of running early. `None`: when this stream opens.
+    pub clock: Option<Instant>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -430,6 +436,8 @@ fn frames_to_ms(frames: u64, rate: u32) -> u64 {
 struct Chunk {
     generation: u32,
     samples: Vec<f32>,
+    /// When the device delivered it (it may wait in the queue a while).
+    at: Instant,
 }
 
 struct Opened {
@@ -463,6 +471,23 @@ fn open_stream(config: &RecorderConfig, generation: u32, tx: SyncSender<Chunk>, 
 /// device, a loopback tap that idles when nothing plays) so the file stays on
 /// the meeting clock. Normal callback latency is far below this.
 const GAP_PAD: Duration = Duration::from_millis(400);
+/// When audio arrives further behind the meeting clock than this, the rest
+/// of the gap is filled first, so the audio lands where it was heard.
+/// Without it, every quiet spell on the call (the loopback tap sends
+/// nothing) left the call track up to `GAP_PAD` early, and the echo
+/// canceller lost track of the echo in the microphone track.
+const ALIGN_SLACK: Duration = Duration::from_millis(40);
+
+/// Frames of silence to write before a chunk of `chunk` frames so that it
+/// ends at `due` (the meeting clock when it was captured), given `written`.
+fn align_pad(due: u64, written: u64, chunk: u64, slack: u64) -> u64 {
+    let behind = due.saturating_sub(written + chunk);
+    if behind > slack {
+        behind - slack / 2
+    } else {
+        0
+    }
+}
 /// How often to check whether the system default device changed.
 const DEFAULT_POLL: Duration = Duration::from_secs(2);
 const RETRY: Duration = Duration::from_secs(1);
@@ -508,8 +533,9 @@ fn capture_thread(
     let mut stream_device_id = current.device_id.take();
     let follow_default = config.source == Source::System || config.device_id.is_none();
 
-    // Meeting clock: wall time spent not paused.
-    let mut active = Duration::ZERO;
+    // Meeting clock: wall time spent not paused, counted from the meeting's
+    // start when one is shared, so a later-opened track begins with silence.
+    let mut active = config.clock.map(|c| c.elapsed()).unwrap_or(Duration::ZERO);
     let mut tick = Instant::now();
     let mut last_flush = Instant::now();
     let mut last_poll = Instant::now();
@@ -538,6 +564,21 @@ fn capture_thread(
         match rx.recv_timeout(Duration::from_millis(50)) {
             Ok(chunk) if chunk.generation == generation => {
                 let out = converter.process(&chunk.samples);
+                // Where this chunk belongs on the meeting clock: now, less
+                // the time it waited in the queue.
+                let arrived = Instant::now();
+                let since = if shared.paused.load(Ordering::Relaxed) { Duration::ZERO } else { arrived - tick };
+                let due = (active + since).saturating_sub(arrived.saturating_duration_since(chunk.at));
+                let due = (due.as_secs_f64() * file_rate as f64) as u64;
+                let slack = (ALIGN_SLACK.as_secs_f64() * file_rate as f64) as u64;
+                let pad = align_pad(due, shared.frames_written.load(Ordering::Relaxed), out.len() as u64, slack);
+                if pad > 0 {
+                    if let Err(e) = write(&mut writer, &vec![0.0; pad as usize]) {
+                        io_error = Some(e);
+                        break;
+                    }
+                    padded_frames += pad;
+                }
                 if let Err(e) = write(&mut writer, &out) {
                     io_error = Some(e);
                     break;
@@ -751,7 +792,7 @@ where
             shared.rms_bits.store(rms.to_bits(), Ordering::Relaxed);
             shared.peak_bits.store(peak.to_bits(), Ordering::Relaxed);
             // Never block the realtime thread.
-            if let Err(TrySendError::Full(_)) = tx.try_send(Chunk { generation, samples: mono }) {
+            if let Err(TrySendError::Full(_)) = tx.try_send(Chunk { generation, samples: mono, at: Instant::now() }) {
                 shared.dropped_chunks.fetch_add(1, Ordering::Relaxed);
             }
         },
@@ -769,4 +810,36 @@ where
         None,
     )?;
     Ok(stream)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::align_pad;
+
+    #[test]
+    fn audio_on_time_is_written_as_it_comes() {
+        // 48 kHz: 480-frame chunks, 40 ms slack = 1920 frames.
+        assert_eq!(align_pad(48_480, 48_000, 480, 1920), 0);
+        // A little callback jitter is not a gap.
+        assert_eq!(align_pad(49_000, 48_000, 480, 1920), 0);
+        // Ahead of the clock (a device running fast): never trimmed, never padded.
+        assert_eq!(align_pad(40_000, 48_000, 480, 1920), 0);
+    }
+
+    #[test]
+    fn audio_after_a_quiet_spell_lands_where_it_was_heard() {
+        // The call went quiet for a second and the idle padding stopped
+        // ~100–400 ms short: the rest is filled before the new audio, leaving
+        // half the slack for normal callback latency.
+        let pad = align_pad(96_000, 80_000, 480, 1920);
+        assert_eq!(pad, 96_000 - 80_000 - 480 - 960);
+        assert_eq!(80_000 + pad + 480, 96_000 - 960);
+    }
+
+    #[test]
+    fn a_track_that_opened_late_starts_with_silence() {
+        // The call track's device opened 300 ms after the meeting started.
+        let pad = align_pad(14_400 + 480, 0, 480, 1920);
+        assert_eq!(pad, 14_400 - 960);
+    }
 }
