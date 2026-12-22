@@ -570,6 +570,26 @@ pub fn edit_summary(app: AppHandle, state: State<'_, AppState>, id: String, payl
     Ok(())
 }
 
+/// A meeting's summary history, newest (current) first.
+#[tauri::command]
+pub fn summary_versions(state: State<'_, AppState>, meeting_id: String) -> AppResult<Vec<wisp_storage::SummaryVersion>> {
+    Ok(state.db()?.summary_versions(&meeting_id)?)
+}
+
+/// One summary from the history, to read.
+#[tauri::command]
+pub fn summary_version(state: State<'_, AppState>, id: String) -> AppResult<wisp_storage::Summary> {
+    state.db()?.summary(&id)?.ok_or_else(|| AppError::msg("That version is gone."))
+}
+
+/// Makes an older summary current again; the one it replaces stays in the history.
+#[tauri::command]
+pub fn restore_summary(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
+    let meeting = state.db()?.restore_summary(&id)?;
+    crate::knowledge::touch(&app, &meeting);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn delete_decision(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
     let meeting = state.db()?.meeting_of("decision", &id)?;

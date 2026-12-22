@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-restore-summary"
+description = "Enables the restore_summary command without any pre-configured scope."
+commands.allow = ["restore_summary"]
+
+[[permission]]
+identifier = "deny-restore-summary"
+description = "Denies the restore_summary command without any pre-configured scope."
+commands.deny = ["restore_summary"]

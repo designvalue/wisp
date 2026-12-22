@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Check,
   Copy,
+  History,
   Loader2,
   RotateCcw,
   Sparkles,
@@ -21,6 +22,7 @@ import { summaryStageLabel, summaryToMarkdown } from "../../lib/summary";
 import { errorMessage, events, ipc } from "../../services/ipc";
 import { useApp } from "../../stores/app";
 import { HandoffDialog } from "../cloud/HandoffDialog";
+import { SummaryVersions } from "./SummaryVersions";
 import { PROVIDER_NAMES, useCloud } from "../cloud/useCloud";
 import type {
   LiveNotes,
@@ -140,6 +142,7 @@ export function SummaryView({
   const document = payload?.document ?? null;
   const [showOriginal, setShowOriginal] = useState(false);
   const [redo, setRedo] = useState(false);
+  const [versions, setVersions] = useState(false);
   const [saveState, setSaveState] = useState<"saved" | "saving" | null>(null);
   useEffect(() => setShowOriginal(false), [summary?.id]);
   // The summary is a document you can type in; it saves itself.
@@ -205,6 +208,7 @@ export function SummaryView({
           ...(transcriptReady
             ? [{ label: "Summarize with another AI tool", icon: <ArrowLeftRight size={14} />, onClick: () => setHandoff(true) }]
             : []),
+          ...(summary ? [{ label: "Summary versions…", icon: <History size={14} />, onClick: () => setVersions(true) }] : []),
         ];
   useEffect(() => () => void (menu.current = []), [menu]);
   useEffect(() => {
@@ -306,6 +310,19 @@ export function SummaryView({
         </div>
       )}
 
+      {versions && (
+        <SummaryVersions
+          meetingId={meeting.id}
+          meetingTitle={meeting.title}
+          transcript={transcript}
+          templates={info?.templates ?? []}
+          onRestored={() => {
+            load();
+            onChanged();
+          }}
+          onClose={() => setVersions(false)}
+        />
+      )}
       {redo && info && (
         <RedoDialog
           templates={info.templates.filter((t) => t.id !== "custom")}
@@ -646,8 +663,8 @@ function RedoDialog({
         )}
         <p className={clsx("mt-4 text-[13px]", edited ? "text-rec" : "text-ink-2")}>
           {edited
-            ? "Your edits to this summary are replaced by the new one. Your to-dos and notes are kept."
-            : "New action items are added to your to-dos. To-dos you edited or removed stay that way, and your notes are kept."}
+            ? "The new summary replaces your edited one on this tab. Yours stays in Summary versions, and your to-dos and notes are kept."
+            : "New action items are added to your to-dos. To-dos you edited or removed stay that way, and your notes are kept. This summary stays in Summary versions."}
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>

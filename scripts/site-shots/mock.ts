@@ -542,6 +542,18 @@ const COMMANDS: Record<string, (args: Args) => unknown> = {
     baseName: "Launch plan sync",
   }),
   calendar_attendee_hints: () => [],
+  summary_versions: ({ meetingId }) =>
+    meetingId === LAUNCH.id
+      ? [
+          { id: INTELLIGENCE.summary.id, createdAt: INTELLIGENCE.summary.createdAt, provider: "local", modelId: "qwen3-4b-q4", template: "general", edited: false, restoredFrom: null, current: true },
+          { id: "sum-old", createdAt: "2026-12-16T10:50:00.000Z", provider: "local", modelId: "qwen3-4b-q4", template: "standup", edited: true, restoredFrom: null, current: false },
+        ]
+      : [],
+  summary_version: ({ id }) =>
+    id === "sum-old"
+      ? { ...INTELLIGENCE.summary, id: "sum-old", payload: { ...INTELLIGENCE.summary.payload, edited: true, document: "## What each person said\n- Maya: wants the launch locked today\n- Priya: needs one more week for onboarding\n## Next\n- Arjun finishes the pricing page by Friday" } }
+      : INTELLIGENCE.summary,
+  restore_summary: () => null,
   meeting_people: ({ meetingId }) =>
     meetingId === LAUNCH.id
       ? {

@@ -262,6 +262,24 @@ pub struct Job {
 }
 
 /// One AI result for a meeting: the full validated schema (PRD §10.1).
+/// One entry in a meeting's summary history (newest first), without the text.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SummaryVersion {
+    pub id: String,
+    pub created_at: String,
+    pub provider: String,
+    pub model_id: String,
+    /// The meeting type it was written for ("general", "standup", …).
+    pub template: Option<String>,
+    /// The user edited this version.
+    pub edited: bool,
+    /// Brought back from an older version (its `created_at` is when).
+    pub restored_from: Option<String>,
+    /// The one shown on the Summary tab.
+    pub current: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
@@ -321,6 +339,20 @@ fn normalized_words(s: &str) -> std::collections::HashSet<String> {
         .filter(|w| !w.is_empty())
         .map(|w| w.to_lowercase())
         .collect()
+}
+
+/// Replaces a meeting's AI decisions (the user's own stay).
+fn replace_ai_decisions(tx: &rusqlite::Transaction, meeting_id: &str, decisions: &[AiDecision], ts: &str) -> Result<()> {
+    tx.execute("DELETE FROM decisions WHERE meeting_id = ?1 AND origin = 'ai'", [meeting_id])?;
+    for d in decisions {
+        let status = if d.status == "confirmed" { "confirmed" } else { "suggested" };
+        tx.execute(
+            "INSERT INTO decisions (id, meeting_id, description, status, origin, source_segment_ids, created_at)
+             VALUES (?1, ?2, ?3, ?4, 'ai', ?5, ?6)",
+            params![new_id(), meeting_id, d.description, status, serde_json::to_string(&d.source_segment_ids)?, ts],
+        )?;
+    }
+    Ok(())
 }
 
 /// Same task in other words: ≥ 75 % of distinct content words shared, so
@@ -811,7 +843,8 @@ impl Db {
     /// list. Existing to-dos are kept; new items that repeat one, or repeat
     /// one the user removed, are skipped. The meeting title is
     /// changed only when `new_title` is given (the caller checks it is still
-    /// the automatic one). Keeps the five most recent summaries.
+    /// the automatic one). Earlier summaries stay as the meeting's summary
+    /// history (newest is current).
     #[allow(clippy::too_many_arguments)]
     pub fn save_intelligence(
         &mut self,
@@ -833,20 +866,7 @@ impl Db {
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![summary_id, meeting_id, schema_version, payload.to_string(), provider, model_id, prompt_version, ts],
         )?;
-        tx.execute(
-            "DELETE FROM summaries WHERE meeting_id = ?1 AND id NOT IN
-               (SELECT id FROM summaries WHERE meeting_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 5)",
-            [meeting_id],
-        )?;
-        tx.execute("DELETE FROM decisions WHERE meeting_id = ?1 AND origin = 'ai'", [meeting_id])?;
-        for d in decisions {
-            let status = if d.status == "confirmed" { "confirmed" } else { "suggested" };
-            tx.execute(
-                "INSERT INTO decisions (id, meeting_id, description, status, origin, source_segment_ids, created_at)
-                 VALUES (?1, ?2, ?3, ?4, 'ai', ?5, ?6)",
-                params![new_id(), meeting_id, d.description, status, serde_json::to_string(&d.source_segment_ids)?, ts],
-            )?;
-        }
+        replace_ai_decisions(&tx, meeting_id, decisions, &ts)?;
         let kept: Vec<String> = {
             let mut stmt = tx.prepare(
                 "SELECT title FROM action_items WHERE meeting_id = ?1 UNION ALL SELECT title FROM removed_actions WHERE meeting_id = ?1",
@@ -877,13 +897,92 @@ impl Db {
         Ok(saved)
     }
 
+    /// A meeting's summaries, newest (current) first.
+    pub fn summary_versions(&self, meeting_id: &str) -> Result<Vec<SummaryVersion>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, created_at, provider, model_id, payload_json FROM summaries
+             WHERE meeting_id = ?1 ORDER BY created_at DESC, rowid DESC",
+        )?;
+        let rows = stmt
+            .query_map([meeting_id], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows
+            .into_iter()
+            .enumerate()
+            .map(|(i, (id, created_at, provider, model_id, payload))| {
+                let p: serde_json::Value = serde_json::from_str(&payload).unwrap_or_default();
+                let s = |v: &serde_json::Value| v.as_str().map(str::to_string);
+                SummaryVersion {
+                    id,
+                    created_at,
+                    provider,
+                    model_id,
+                    template: s(&p["model_metadata"]["template"]),
+                    edited: p["edited"].as_bool().unwrap_or(false),
+                    restored_from: s(&p["restored_from"]),
+                    current: i == 0,
+                }
+            })
+            .collect())
+    }
+
+    /// One summary from a meeting's history.
+    pub fn summary(&self, id: &str) -> Result<Option<Summary>> {
+        self.summary_where("id = ?1", id)
+    }
+
+    /// Makes an older summary current again: a copy of it becomes the newest
+    /// version (so the one it replaces stays in the history), and the
+    /// meeting's AI decisions become that version's. To-dos are left alone.
+    /// Returns the meeting.
+    pub fn restore_summary(&mut self, id: &str) -> Result<String> {
+        let old = self.summary(id)?.ok_or_else(|| StorageError::NotFound(format!("summary {id}")))?;
+        let tx = self.conn.transaction()?;
+        let ts = now();
+        let mut payload = old.payload.clone();
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("restored_from".into(), serde_json::Value::String(old.created_at.clone()));
+        }
+        tx.execute(
+            "INSERT INTO summaries (id, meeting_id, schema_version, payload_json, provider, model_id, prompt_version, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![new_id(), old.meeting_id, old.schema_version, payload.to_string(), old.provider, old.model_id, old.prompt_version, ts],
+        )?;
+        let decisions: Vec<AiDecision> = old.payload["decisions"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|d| {
+                        Some(AiDecision {
+                            description: d["description"].as_str()?.to_string(),
+                            status: d["status"].as_str().unwrap_or("suggested").to_string(),
+                            source_segment_ids: serde_json::from_value(d["source_segment_ids"].clone()).unwrap_or_default(),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        replace_ai_decisions(&tx, &old.meeting_id, &decisions, &ts)?;
+        tx.commit()?;
+        Ok(old.meeting_id)
+    }
+
     pub fn latest_summary(&self, meeting_id: &str) -> Result<Option<Summary>> {
+        self.summary_where("meeting_id = ?1", meeting_id)
+    }
+
+    /// The newest summary matching `filter` (one `?1` parameter).
+    fn summary_where(&self, filter: &str, value: &str) -> Result<Option<Summary>> {
         let row = self
             .conn
             .query_row(
-                "SELECT id, meeting_id, schema_version, payload_json, provider, model_id, prompt_version, created_at
-                 FROM summaries WHERE meeting_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
-                [meeting_id],
+                &format!(
+                    "SELECT id, meeting_id, schema_version, payload_json, provider, model_id, prompt_version, created_at
+                     FROM summaries WHERE {filter} ORDER BY created_at DESC, rowid DESC LIMIT 1"
+                ),
+                [value],
                 |r| {
                     Ok((
                         r.get::<_, String>(0)?,

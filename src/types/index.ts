@@ -313,6 +313,20 @@ export interface IntelPayload {
   };
 }
 
+/** One entry in a meeting's summary history (newest first). */
+export interface SummaryVersion {
+  id: string;
+  createdAt: string;
+  provider: string;
+  modelId: string;
+  /** The meeting type it was written for. */
+  template: string | null;
+  edited: boolean;
+  /** When the version it was brought back from was made. */
+  restoredFrom: string | null;
+  current: boolean;
+}
+
 export interface Summary {
   id: string;
   meetingId: string;

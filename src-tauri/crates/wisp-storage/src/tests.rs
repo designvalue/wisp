@@ -1137,3 +1137,29 @@ fn search_finds_words_typed_into_an_edited_summary() {
     assert_eq!(d.search(&q("pineapple")).unwrap().len(), 1);
     assert_eq!(d.search(&q("budget")).unwrap().len(), 0, "the edited version replaces the original in search");
 }
+
+#[test]
+fn summaries_keep_their_history_and_an_old_one_can_come_back() {
+    let mut d = db();
+    let m = d.create_meeting("Sync", "manual", "completed").unwrap();
+    let payload = |n: u32| serde_json::json!({"summary": format!("Version {n}"), "decisions": [{"description": format!("Decision {n}"), "status": "confirmed", "source_segment_ids": []}], "model_metadata": {"template": if n == 1 { "general" } else { "standup" }}});
+    let dec = |n: u32| AiDecision { description: format!("Decision {n}"), status: "confirmed".into(), source_segment_ids: vec![] };
+    for n in 1..=7 {
+        d.save_intelligence(&m.id, &payload(n), "local", "qwen", "1", &[dec(n)], &[], None).unwrap();
+    }
+    let versions = d.summary_versions(&m.id).unwrap();
+    assert_eq!(versions.len(), 7, "nothing is dropped");
+    assert!(versions[0].current && !versions[1].current);
+    let first = versions.last().unwrap().clone();
+    assert_eq!(first.template.as_deref(), Some("general"));
+    assert_eq!(d.summary(&first.id).unwrap().unwrap().payload["summary"], "Version 1");
+
+    assert_eq!(d.restore_summary(&first.id).unwrap(), m.id);
+    let now = d.latest_summary(&m.id).unwrap().unwrap();
+    assert_eq!(now.payload["summary"], "Version 1");
+    assert_eq!(d.decisions(&m.id).unwrap().iter().map(|x| x.description.as_str()).collect::<Vec<_>>(), ["Decision 1"]);
+    let versions = d.summary_versions(&m.id).unwrap();
+    assert_eq!(versions.len(), 8, "the replaced one stays in the history");
+    assert_eq!(versions[0].restored_from.as_deref(), Some(first.created_at.as_str()));
+    assert!(d.restore_summary("nope").is_err());
+}

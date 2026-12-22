@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-summary-versions"
+description = "Enables the summary_versions command without any pre-configured scope."
+commands.allow = ["summary_versions"]
+
+[[permission]]
+identifier = "deny-summary-versions"
+description = "Denies the summary_versions command without any pre-configured scope."
+commands.deny = ["summary_versions"]

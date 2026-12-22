@@ -10,6 +10,8 @@ import type {
   CallMuteAccess,
   LiveNotes,
   IntelPayload,
+  Summary,
+  SummaryVersion,
   ActionItem,
   ActionPatch,
   AiInfo,
@@ -165,6 +167,9 @@ export const ipc = {
   liveNotes: (meetingId: string) => invoke<LiveNotes | null>("live_notes", { meetingId }),
   /** Saves the user's edits to a summary; it is then marked as edited. */
   editSummary: (id: string, payload: IntelPayload) => invoke<void>("edit_summary", { id, payload }),
+  summaryVersions: (meetingId: string) => invoke<SummaryVersion[]>("summary_versions", { meetingId }),
+  summaryVersion: (id: string) => invoke<Summary>("summary_version", { id }),
+  restoreSummary: (id: string) => invoke<void>("restore_summary", { id }),
   aiInfo: () => invoke<AiInfo>("ai_info"),
   exportInfo: (meetingId: string) => invoke<ExportInfo>("export_info", { meetingId }),
   exportMeeting: (meetingId: string, request: ExportRequest) =>

@@ -151,6 +151,7 @@
 
 - [ ] Detection: test on Windows and Linux machines, and browser calls (Meet in Chrome/Safari) end to end on macOS
 - [ ] Calendar-assisted detection (FR-04.09, P1)
+- [x] Summary versions: every summary kept (no more five-version cap), "Summary versions…" in the Summary tab's "…" menu to read and restore one (a copy becomes current, its decisions return; to-dos untouched)
 - [x] Invite details (ADR 0017): agenda (description without the joining block) and organizer from every calendar source, stored (v18); invite window from Home's Coming up; "N people" on a meeting (speakers, call app, invitees); agenda and names as `<background>` for local summaries and live notes
 - [ ] Summarize a real recorded call (tested so far on an inserted 20-line transcript)
 - [ ] Better decision/action separation and note dedupe for small models (prompt or validation)
